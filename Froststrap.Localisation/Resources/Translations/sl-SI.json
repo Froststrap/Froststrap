@@ -823,7 +823,6 @@
   "Menu_RegionSelector_ServerSize": "Velikost strežnika:",
   "Menu_RegionSelector_SmallServers": "Majhni strežniki",
   "Menu_RegionSelector_Title": "Izbirnik regije",
-  "Menu_Restart": "Ponovni zagon",
   "Menu_Save": "Shrani",
   "Menu_SearchBar_AutoJoin": "Avtomatski način: Iskanje najboljše regije za vas...",
   "Menu_SearchBar_JoinError": "Pridružitev igri ni uspela: {0}",

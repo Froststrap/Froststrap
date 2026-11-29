@@ -603,16 +603,32 @@ namespace Froststrap.UI.Elements.Base
             ApplyLocale();
         }
 
+        public static void ApplyLocaleToAll()
+        {
+            if (Application.Current is not { } app)
+                return;
+
+            if (Locale.CurrentCulture.Name.StartsWith("th", StringComparison.Ordinal))
+                app.Resources["ContentFontFamily"] = new Avalonia.Media.FontFamily("Noto Sans Thai");
+            else
+                app.Resources.Remove("ContentFontFamily");
+
+            if (app.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop)
+                return;
+
+            foreach (var window in desktop.Windows)
+            {
+                if (window is AvaloniaWindow avaloniaWindow)
+                    avaloniaWindow.ApplyLocale();
+            }
+        }
+
         private void ApplyLocale()
         {
-            if (Locale.RightToLeft)
-            {
-                FlowDirection = FlowDirection.RightToLeft;
-            }
-            else if (Locale.CurrentCulture.Name.StartsWith("th", StringComparison.Ordinal))
-            {
+            FlowDirection = Locale.RightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+
+            if (Locale.CurrentCulture.Name.StartsWith("th", StringComparison.Ordinal))
                 Application.Current?.Resources["ContentFontFamily"] = new Avalonia.Media.FontFamily("Noto Sans Thai");
-            }
         }
 
         protected override void OnClosed(EventArgs e)

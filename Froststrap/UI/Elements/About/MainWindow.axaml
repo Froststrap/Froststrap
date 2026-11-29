@@ -7,13 +7,13 @@ SPDX-License-Identifier: MPL-2.0
 <base:AvaloniaWindow xmlns="https://github.com/avaloniaui"
                      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                      xmlns:base="using:Froststrap.UI.Elements.Base"
-                     xmlns:resources="using:Froststrap.Localisation"
+                     xmlns:l="using:Froststrap.UI.Localisation"
                      xmlns:vm="using:Froststrap.UI.ViewModels.About"
                      xmlns:ui="using:FluentAvalonia.UI.Controls"
                      xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
                      x:Class="Froststrap.UI.Elements.About.MainWindow"
                      x:DataType="vm:MainWindowViewModel"
-                     Title="{x:Static resources:Strings.About_Title}"
+                     Title="{l:Tr About_Title}"
                      MinWidth="740" Width="740" Height="440"
                      WindowStartupLocation="CenterScreen" CanResize="True">
 
@@ -39,13 +39,13 @@ SPDX-License-Identifier: MPL-2.0
                     </Style>
                 </ui:FANavigationView.Styles>
                 <ui:FANavigationView.MenuItems>
-                    <ui:FANavigationViewItem Tag="about" Content="{x:Static resources:Strings.Menu_About_Title}">
+                    <ui:FANavigationViewItem Tag="about" Content="{l:Tr Menu_About_Title}">
                         <ui:FANavigationViewItem.Icon>
                             <ic:Lucide Icon="CircleAlert" Width="20" Height="20" />
                         </ui:FANavigationViewItem.Icon>
                     </ui:FANavigationViewItem>
 
-                    <ui:FANavigationViewItem Tag="licenses" Content="{x:Static resources:Strings.About_Licenses_Title}">
+                    <ui:FANavigationViewItem Tag="licenses" Content="{l:Tr About_Licenses_Title}">
                         <ui:FANavigationViewItem.Icon>
                             <ic:Lucide Icon="Copyright" Width="20" Height="20" />
                         </ui:FANavigationViewItem.Icon>
@@ -53,7 +53,7 @@ SPDX-License-Identifier: MPL-2.0
                 </ui:FANavigationView.MenuItems>
 
                 <ui:FANavigationView.FooterMenuItems>
-                    <ui:FANavigationViewItem Tag="onboarding" Content="{x:Static resources:Strings.About_Onboarding_Title}">
+                    <ui:FANavigationViewItem Tag="onboarding" Content="{l:Tr About_Onboarding_Title}">
                         <ui:FANavigationViewItem.Icon>
                             <ic:Lucide Icon="Rocket" Width="20" Height="20" />
                         </ui:FANavigationViewItem.Icon>

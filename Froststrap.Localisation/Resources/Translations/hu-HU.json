@@ -823,7 +823,6 @@
   "Menu_RegionSelector_ServerSize": "A szerver mérete:",
   "Menu_RegionSelector_SmallServers": "Kis szerver",
   "Menu_RegionSelector_Title": "Régióválasztó",
-  "Menu_Restart": "Újraindítás",
   "Menu_Save": "Mentés",
   "Menu_SearchBar_AutoJoin": "Automatikus mód: Az Ön számára legmegfelelőbb régió keresése...",
   "Menu_SearchBar_JoinError": "Nem sikerült csatlakozni a játékhoz: {0}",

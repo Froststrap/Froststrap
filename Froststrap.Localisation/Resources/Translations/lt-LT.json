@@ -832,7 +832,6 @@
   "Menu_RegionSelector_ServerSize": "Serverio dydis:",
   "Menu_RegionSelector_SmallServers": "Maži serveriai",
   "Menu_RegionSelector_Title": "Regiono pasirinkimas",
-  "Menu_Restart": "Paleisti iš naujo",
   "Menu_Save": "Išsaugoti",
   "Menu_SearchBar_AutoJoin": "Automatinis režimas: Ieškoma jums tinkamiausio regiono...",
   "Menu_SearchBar_JoinError": "Nepavyko prisijungti prie žaidimo: {0}",

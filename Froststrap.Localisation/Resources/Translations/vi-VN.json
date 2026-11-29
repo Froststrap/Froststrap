@@ -828,7 +828,6 @@
   "Menu_RegionSelector_ServerSize": "Dung lượng máy chủ:",
   "Menu_RegionSelector_SmallServers": "Máy chủ nhỏ",
   "Menu_RegionSelector_Title": "Chọn khu vực",
-  "Menu_Restart": "Khởi động lại",
   "Menu_Save": "Lưu",
   "Menu_SearchBar_AutoJoin": "Chế độ tự động: Đang tìm kiếm khu vực phù hợp nhất cho bạn...",
   "Menu_SearchBar_JoinError": "Không thể tham gia trò chơi: {0}",

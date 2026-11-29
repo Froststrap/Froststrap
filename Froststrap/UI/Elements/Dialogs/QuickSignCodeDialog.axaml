@@ -8,10 +8,10 @@ SPDX-License-Identifier: MPL-2.0
                      xmlns="https://github.com/avaloniaui"
                      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                      xmlns:base="using:Froststrap.UI.Elements.Base"
-                     xmlns:resources="using:Froststrap.Localisation"
+                     xmlns:l="using:Froststrap.UI.Localisation"
                      xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
                      xmlns:controls="using:Froststrap.UI.Elements.Controls"
-                     Title="{x:Static resources:Strings.Menu_Dialog_QuickSignIn_Title}"
+                     Title="{l:Tr Menu_Dialog_QuickSignIn_Title}"
                      Width="450"
                      Height="345"
                      MinWidth="450"
@@ -26,7 +26,7 @@ SPDX-License-Identifier: MPL-2.0
                 <TextBlock
                     FontSize="18"
                     FontWeight="SemiBold"
-                    Text="{x:Static resources:Strings.Menu_Dialog_QuickSignIn_Title}" />
+                    Text="{l:Tr Menu_Dialog_QuickSignIn_Title}" />
             </StackPanel>
 
             <controls:MarkdownTextBlock
@@ -35,7 +35,7 @@ SPDX-License-Identifier: MPL-2.0
                 Margin="0,0,0,12"
                 FontSize="14"
                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                MarkdownText="{Binding Source={x:Static resources:Strings.Menu_QuickSignIn_Instruction}, Converter={StaticResource StringFormatConverter}, ConverterParameter=https://www.roblox.com/crossdevicelogin/ConfirmCode}"
+                MarkdownText="{l:Tr Menu_QuickSignIn_Instruction, Args='https://www.roblox.com/crossdevicelogin/ConfirmCode'}"
                 TextWrapping="Wrap"
                 IsVisible="True" />
 
@@ -79,7 +79,7 @@ SPDX-License-Identifier: MPL-2.0
                         Foreground="{DynamicResource SystemFillColorAttentionBrush}"/>
                     <TextBlock
                         x:Name="StatusText"
-                        Text="{x:Static resources:Strings.Menu_QuickSignIn_Waiting}"
+                        Text="{l:Tr Menu_QuickSignIn_Waiting}"
                         TextWrapping="Wrap"
                         FontSize="13"
                         Foreground="{DynamicResource TextFillColorPrimaryBrush}"
@@ -104,14 +104,14 @@ SPDX-License-Identifier: MPL-2.0
                     Margin="0,0,8,0"
                     HorizontalAlignment="Right"
                     Click="Copy_Click"
-                    Content="{x:Static resources:Strings.Common_Copy}"/>
+                    Content="{l:Tr Common_Copy}"/>
 
                 <Button
                     Grid.Column="2"
                     MinWidth="100"
                     HorizontalAlignment="Right"
                     Click="Close_Click"
-                    Content="{x:Static resources:Strings.Common_Close}"/>
+                    Content="{l:Tr Common_Close}"/>
             </Grid>
         </Border>
     </Grid>

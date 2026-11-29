@@ -825,7 +825,6 @@
   "Menu_RegionSelector_ServerSize": "Μέγεθος διακομιστή:",
   "Menu_RegionSelector_SmallServers": "Μικροί διακομιστές",
   "Menu_RegionSelector_Title": "Επιλογή περιοχής",
-  "Menu_Restart": "Επανεκκίνηση",
   "Menu_Save": "Αποθήκευση",
   "Menu_SearchBar_AutoJoin": "Αυτόματη λειτουργία: Αναζήτηση της βέλτιστης περιοχής για εσάς...",
   "Menu_SearchBar_JoinError": "Αποτυχία συμμετοχής στο παιχνίδι: {0}",

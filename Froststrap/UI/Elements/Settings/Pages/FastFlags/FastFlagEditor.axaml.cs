@@ -18,7 +18,7 @@ using System.Runtime.CompilerServices;
 
 namespace Froststrap.UI.Elements.Settings.Pages.FastFlags
 {
-    internal sealed partial class FastFlagEditor : UserControl, INotifyPropertyChanged, IDisposable
+    internal sealed partial class FastFlagEditor : UserControl, INotifyPropertyChanged, IDisposable, ILanguageAware
     {
         private readonly ResettableObservableCollection<FastFlag> _fastFlagList = [];
         private bool _showPresets = true;
@@ -51,6 +51,7 @@ namespace Froststrap.UI.Elements.Settings.Pages.FastFlags
         public FastFlagEditor()
         {
             InitializeComponent();
+            LanguageObservers.Track(this);
 
             DataGrid.Columns[1].SortKey = o => ((FastFlag)o!).Name;
             DataGrid.Columns[2].SortKey = o => ((FastFlag)o!).Value;
@@ -117,6 +118,8 @@ namespace Froststrap.UI.Elements.Settings.Pages.FastFlags
                 }
             }
         }
+
+        public void OnLanguageChanged() => UpdateTotalFlagsCount();
 
         public void UpdateTotalFlagsCount()
         {

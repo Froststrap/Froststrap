@@ -8,7 +8,7 @@ SPDX-License-Identifier: MPL-2.0
     x:Class="Froststrap.UI.Elements.Settings.Pages.ShortcutsPage"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:resources="using:Froststrap.Localisation"
+    xmlns:l="using:Froststrap.UI.Localisation"
     xmlns:ui="using:FluentAvalonia.UI.Controls"
     xmlns:vm="using:Froststrap.UI.ViewModels.Settings"
     xmlns:apis="using:Froststrap.Models.APIs.Roblox"
@@ -20,55 +20,55 @@ SPDX-License-Identifier: MPL-2.0
     <ScrollViewer VerticalScrollBarVisibility="Hidden">
         <StackPanel Margin="14,10">
             <controls:ToggleOption
-                Header="{x:Static resources:Strings.Menu_Shortcuts_ExtractIcons_Title}"
-                Description="{Binding Source={x:Static resources:Strings.Menu_Shortcuts_ExtractIcons_Description}, Converter={StaticResource StringFormatConverter}, ConverterParameter='https://bloxstraplabs.com/wiki/info/using-roblox-icons-for-shortcuts/'}"
+                Header="{l:Tr Menu_Shortcuts_ExtractIcons_Title}"
+                Description="{l:Tr Menu_Shortcuts_ExtractIcons_Description, Args='https://bloxstraplabs.com/wiki/info/using-roblox-icons-for-shortcuts/'}"
                 HelpLink="https://bloxstraplabs.com/wiki/info/using-roblox-icons-for-shortcuts/"
                 IsChecked="{Binding ExtractIconsTask.NewState}" />
 
             <controls:SectionHeader
-                Title="{x:Static resources:Strings.Menu_Shortcuts_General_Title}"
-                Description="{x:Static resources:Strings.Menu_Shortcuts_General_Description}"
+                Title="{l:Tr Menu_Shortcuts_General_Title}"
+                Description="{l:Tr Menu_Shortcuts_General_Description}"
                 Margin="0,4,0,4" />
 
             <Grid x:Name="ShortcutsGrid" ColumnDefinitions="*,*" ColumnSpacing="8">
                 <controls:ToggleOption
                     x:Name="DesktopOption"
                     Grid.Column="0"
-                    Header="{x:Static resources:Strings.Common_Shortcuts_Desktop}"
+                    Header="{l:Tr Common_Shortcuts_Desktop}"
                     IsChecked="{Binding DesktopIconTask.NewState}" />
 
                 <controls:ToggleOption
                     x:Name="StartMenuOption"
                     Grid.Column="1"
-                    Header="{x:Static resources:Strings.Common_Shortcuts_StartMenu}"
+                    Header="{l:Tr Common_Shortcuts_StartMenu}"
                     IsVisible="{x:Static gv:GlobalViewModel.IsWindows}"
                     IsChecked="{Binding StartMenuIconTask.NewState}" />
             </Grid>
 
             <controls:SectionHeader
-                Title="{x:Static resources:Strings.Menu_Shortcuts_Function_Title}"
-                Description="{x:Static resources:Strings.Menu_Shortcuts_Function_Description}" />
+                Title="{l:Tr Menu_Shortcuts_Function_Title}"
+                Description="{l:Tr Menu_Shortcuts_Function_Description}" />
 
             <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
-                <controls:ToggleOption Grid.Column="0" Header="{x:Static resources:Strings.LaunchMenu_LaunchRoblox}" IsChecked="{Binding PlayerIconTask.NewState}" />
+                <controls:ToggleOption Grid.Column="0" Header="{l:Tr LaunchMenu_LaunchRoblox}" IsChecked="{Binding PlayerIconTask.NewState}" />
 
                 <controls:ToggleOption
                     Grid.Column="1"
-                    Header="{x:Static resources:Strings.LaunchMenu_LaunchRobloxStudio}"
+                    Header="{l:Tr LaunchMenu_LaunchRobloxStudio}"
                     IsChecked="{Binding StudioIconTask.NewState}" />
 
-                <controls:ToggleOption Grid.Column="2" Header="{x:Static resources:Strings.Menu_Title}" IsChecked="{Binding SettingsIconTask.NewState}" />
+                <controls:ToggleOption Grid.Column="2" Header="{l:Tr Menu_Title}" IsChecked="{Binding SettingsIconTask.NewState}" />
             </Grid>
 
             <controls:SectionHeader
-                Title="{x:Static resources:Strings.Common_Miscellaneous}"
-                Description="{x:Static resources:Strings.Menu_Shortcuts_Misc_Description}" />
+                Title="{l:Tr Common_Miscellaneous}"
+                Description="{l:Tr Menu_Shortcuts_Misc_Description}" />
 
             <controls:CardExpander
-                Header="{x:Static resources:Strings.Menu_Shortcuts_GameShortcut_Title}"
+                Header="{l:Tr Menu_Shortcuts_GameShortcut_Title}"
                 IsExpanded="True">
                 <TabControl>
-                    <TabItem Header="{x:Static resources:Strings.Menu_Shortcuts_Tab_Search}">
+                    <TabItem Header="{l:Tr Menu_Shortcuts_Tab_Search}">
                         <ui:TabItemHelper.Icon>
                             <ic:Lucide Icon="Search" />
                         </ui:TabItemHelper.Icon>
@@ -102,7 +102,7 @@ SPDX-License-Identifier: MPL-2.0
 
                             <StackPanel Spacing="8">
                                 <Label
-                                    Content="{x:Static resources:Strings.Menu_Shortcuts_SearchForGame}"
+                                    Content="{l:Tr Menu_Shortcuts_SearchForGame}"
                                     FontWeight="SemiBold" />
 
                                 <AutoCompleteBox
@@ -115,7 +115,7 @@ SPDX-License-Identifier: MPL-2.0
                                     SelectedItem="{Binding SelectedSearchResult, Mode=TwoWay}"
                                     IsDropDownOpen="{Binding IsSearchFlyoutOpen, Mode=TwoWay}"
                                     FilterMode="None"
-                                    PlaceholderText="{x:Static resources:Strings.Menu_RegionSelector_FindGame}">
+                                    PlaceholderText="{l:Tr Menu_RegionSelector_FindGame}">
                                     <AutoCompleteBox.ItemTemplate>
                                         <DataTemplate DataType="apis:OmniSearchContent">
                                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
@@ -194,7 +194,7 @@ SPDX-License-Identifier: MPL-2.0
                                 </AutoCompleteBox>
 
                                 <TextBlock
-                                    Text="{x:Static resources:Strings.Menu_Shortcuts_SearchForGame_Description}"
+                                    Text="{l:Tr Menu_Shortcuts_SearchForGame_Description}"
                                     FontSize="12"
                                     TextWrapping="Wrap"
                                     Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
@@ -203,7 +203,7 @@ SPDX-License-Identifier: MPL-2.0
                             <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
                                 <StackPanel Grid.Column="0" Spacing="4">
                                     <Label
-                                        Content="{x:Static resources:Strings.Menu_Shortcuts_ServerInstanceId}"
+                                        Content="{l:Tr Menu_Shortcuts_ServerInstanceId}"
                                         FontSize="12"
                                         Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                     <TextBox
@@ -213,7 +213,7 @@ SPDX-License-Identifier: MPL-2.0
 
                                 <StackPanel Grid.Column="1" Spacing="4">
                                     <Label
-                                        Content="{x:Static resources:Strings.Menu_Shortcuts_PrivateAccessCode}"
+                                        Content="{l:Tr Menu_Shortcuts_PrivateAccessCode}"
                                         FontSize="12"
                                         Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                     <TextBox
@@ -225,7 +225,7 @@ SPDX-License-Identifier: MPL-2.0
                             <StackPanel Orientation="Horizontal" Spacing="16">
                                 <controls:IconButton
                                     Icon="Plus"
-                                    Content="{x:Static resources:Strings.Menu_Shortcuts_CreateShortcut}"
+                                    Content="{l:Tr Menu_Shortcuts_CreateShortcut}"
                                     Command="{Binding CreateGameShortcutCommand}" />
                                 <TextBlock
                                     Text="{Binding ShortcutStatus}"
@@ -236,7 +236,7 @@ SPDX-License-Identifier: MPL-2.0
                         </StackPanel>
                     </TabItem>
 
-                    <TabItem Header="{x:Static resources:Strings.Menu_Shortcuts_Tab_Link}">
+                    <TabItem Header="{l:Tr Menu_Shortcuts_Tab_Link}">
                         <ui:TabItemHelper.Icon>
                             <ic:Lucide Icon="Link" />
                         </ui:TabItemHelper.Icon>
@@ -270,15 +270,15 @@ SPDX-License-Identifier: MPL-2.0
 
                             <StackPanel Spacing="8">
                                 <Label
-                                    Content="{x:Static resources:Strings.Menu_Shortcuts_GameLink}"
+                                    Content="{l:Tr Menu_Shortcuts_GameLink}"
                                     FontWeight="SemiBold" />
 
                                 <TextBox
                                     Text="{Binding GameLink, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                    PlaceholderText="{x:Static resources:Strings.Menu_Shortcuts_GameLink_Placeholder}" />
+                                    PlaceholderText="{l:Tr Menu_Shortcuts_GameLink_Placeholder}" />
 
                                 <TextBlock
-                                    Text="{x:Static resources:Strings.Menu_Shortcuts_GameLink_Description}"
+                                    Text="{l:Tr Menu_Shortcuts_GameLink_Description}"
                                     FontSize="12"
                                     TextWrapping="Wrap"
                                     Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
@@ -287,7 +287,7 @@ SPDX-License-Identifier: MPL-2.0
                             <StackPanel Orientation="Horizontal" Spacing="16">
                                 <controls:IconButton
                                     Icon="Plus"
-                                    Content="{x:Static resources:Strings.Menu_Shortcuts_CreateShortcut}"
+                                    Content="{l:Tr Menu_Shortcuts_CreateShortcut}"
                                     Command="{Binding CreateLinkShortcutCommand}" />
                                 <TextBlock
                                     Text="{Binding LinkShortcutStatus}"

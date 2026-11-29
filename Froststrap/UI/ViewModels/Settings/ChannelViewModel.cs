@@ -16,6 +16,8 @@ namespace Froststrap.UI.ViewModels.Settings;
 
 internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDisposable
 {
+    protected override string[] LocalizedProperties => [nameof(UpdateStatus), nameof(PlayerInfoLoadingText), nameof(StudioInfoLoadingText)];
+
     private CancellationTokenSource? _playerCts;
     private CancellationTokenSource? _studioCts;
     private CancellationTokenSource? _studioHashCts;
@@ -71,18 +73,16 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
 
     public IAsyncRelayCommand CheckForUpdatesCommand { get; }
 
-    private string _updateStatus = string.Empty;
+    private LocalizedText _updateStatus = LocalizedText.Empty;
     private bool _isCheckingForUpdates;
 
-    public string UpdateStatus
+    public string UpdateStatus => _updateStatus.ToString();
+
+    private void SetUpdateStatus(Func<string> text)
     {
-        get => _updateStatus;
-        private set
-        {
-            _updateStatus = value;
-            OnPropertyChanged(nameof(UpdateStatus));
-            OnPropertyChanged(nameof(HasUpdateStatus));
-        }
+        _updateStatus = new(text);
+        OnPropertyChanged(nameof(UpdateStatus));
+        OnPropertyChanged(nameof(HasUpdateStatus));
     }
 
     public bool HasUpdateStatus => !string.IsNullOrEmpty(UpdateStatus);
@@ -107,7 +107,7 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
 
         if (UpdaterManager.IsCiBuild)
         {
-            UpdateStatus = Strings.Menu_Deployment_CheckForUpdates_UpToDate;
+            SetUpdateStatus(() => Strings.Menu_Deployment_CheckForUpdates_UpToDate);
             return;
         }
 
@@ -115,13 +115,13 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
 
         try
         {
-            UpdateStatus = Strings.Menu_Deployment_CheckForUpdates_Checking;
+            SetUpdateStatus(() => Strings.Menu_Deployment_CheckForUpdates_Checking);
 
             var updater = new UpdaterManager(PreReleaseUpdatesEnabled);
 
             if (!updater.IsInstalled)
             {
-                UpdateStatus = Strings.Menu_Deployment_CheckForUpdates_NotSupported;
+                SetUpdateStatus(() => Strings.Menu_Deployment_CheckForUpdates_NotSupported);
                 return;
             }
 
@@ -129,7 +129,7 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
 
             if (update is null)
             {
-                UpdateStatus = Strings.Menu_Deployment_CheckForUpdates_UpToDate;
+                SetUpdateStatus(() => Strings.Menu_Deployment_CheckForUpdates_UpToDate);
                 return;
             }
 
@@ -140,14 +140,14 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
 
             if (result != MessageBoxResult.Yes)
             {
-                UpdateStatus = Strings.Menu_Deployment_CheckForUpdates_UpToDate;
+                SetUpdateStatus(() => Strings.Menu_Deployment_CheckForUpdates_UpToDate);
                 return;
             }
 
-            UpdateStatus = string.Format(
+            SetUpdateStatus(() => string.Format(
                 CultureInfo.CurrentCulture,
                 Strings.Menu_Deployment_CheckForUpdates_Downloading,
-                update.TargetFullRelease.Version);
+                update.TargetFullRelease.Version));
 
             await updater.DownloadUpdatesAsync(update);
             App.SavePendingUpdateNotes(update);
@@ -156,7 +156,7 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
         catch (Exception ex)
         {
             App.Logger.Error(ex, "Manual update check failed: ");
-            UpdateStatus = Strings.Menu_Deployment_CheckForUpdates_Failed;
+            SetUpdateStatus(() => Strings.Menu_Deployment_CheckForUpdates_Failed);
         }
         finally
         {
@@ -277,7 +277,7 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
             if (isStudio)
             {
                 StudioShowLoadingError = false;
-                StudioInfoLoadingText = Strings.Menu_Channel_Switcher_Fetching;
+                _studioInfoLoadingText = new(() => Strings.Menu_Channel_Switcher_Fetching);
                 StudioDeployInfo = null;
                 OnPropertyChanged(nameof(StudioShowLoadingError));
                 OnPropertyChanged(nameof(StudioInfoLoadingText));
@@ -286,7 +286,7 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
             else
             {
                 PlayerShowLoadingError = false;
-                PlayerInfoLoadingText = Strings.Menu_Channel_Switcher_Fetching;
+                _playerInfoLoadingText = new(() => Strings.Menu_Channel_Switcher_Fetching);
                 PlayerDeployInfo = null;
                 OnPropertyChanged(nameof(PlayerShowLoadingError));
                 OnPropertyChanged(nameof(PlayerInfoLoadingText));
@@ -337,25 +337,28 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
         {
             if (token.IsCancellationRequested) return;
 
-            string errorText;
+            LocalizedText errorText;
             if (ex.StatusCode.HasValue && ex.StatusCode.Value == HttpStatusCode.Unauthorized)
-                errorText = Strings.Menu_Channel_Switcher_Unauthorized;
+                errorText = new(() => Strings.Menu_Channel_Switcher_Unauthorized);
             else if (ex.StatusCode.HasValue)
-                errorText = $"HTTP error {(int)ex.StatusCode.Value}";
+            {
+                int statusCode = (int)ex.StatusCode.Value;
+                errorText = new(() => $"HTTP error {statusCode}");
+            }
             else
-                errorText = "An unknown HTTP error occurred.";
+                errorText = new(() => "An unknown HTTP error occurred.");
 
             if (isStudio)
             {
                 StudioShowLoadingError = true;
-                StudioInfoLoadingText = errorText;
+                _studioInfoLoadingText = errorText;
                 OnPropertyChanged(nameof(StudioShowLoadingError));
                 OnPropertyChanged(nameof(StudioInfoLoadingText));
             }
             else
             {
                 PlayerShowLoadingError = true;
-                PlayerInfoLoadingText = errorText;
+                _playerInfoLoadingText = errorText;
                 OnPropertyChanged(nameof(PlayerShowLoadingError));
                 OnPropertyChanged(nameof(PlayerInfoLoadingText));
             }
@@ -366,14 +369,14 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
             if (isStudio)
             {
                 StudioShowLoadingError = true;
-                StudioInfoLoadingText = Strings.Menu_Deployment_FailedToLoadChannelData;
+                _studioInfoLoadingText = new(() => Strings.Menu_Deployment_FailedToLoadChannelData);
                 OnPropertyChanged(nameof(StudioShowLoadingError));
                 OnPropertyChanged(nameof(StudioInfoLoadingText));
             }
             else
             {
                 PlayerShowLoadingError = true;
-                PlayerInfoLoadingText = Strings.Menu_Deployment_FailedToLoadChannelData;
+                _playerInfoLoadingText = new(() => Strings.Menu_Deployment_FailedToLoadChannelData);
                 OnPropertyChanged(nameof(PlayerShowLoadingError));
                 OnPropertyChanged(nameof(PlayerInfoLoadingText));
             }
@@ -386,8 +389,10 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
 
     public bool PlayerShowLoadingError { get; set; }
     public bool StudioShowLoadingError { get; set; }
-    public string PlayerInfoLoadingText { get; private set; } = "";
-    public string StudioInfoLoadingText { get; private set; } = "";
+    private LocalizedText _playerInfoLoadingText = LocalizedText.Empty;
+    private LocalizedText _studioInfoLoadingText = LocalizedText.Empty;
+    public string PlayerInfoLoadingText => _playerInfoLoadingText.ToString();
+    public string StudioInfoLoadingText => _studioInfoLoadingText.ToString();
     public bool PlayerShowChannelWarning { get; set; }
     public bool StudioShowChannelWarning { get; set; }
 
@@ -534,17 +539,12 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
         SetPlayerHashState(VersionHashValidationState.Idle, string.Empty);
     }
 
-    public static IReadOnlyDictionary<string, ChannelChangeMode> ChannelChangeModes => new Dictionary<string, ChannelChangeMode>
-    {
-        { Strings.Menu_Channel_ChangeAction_Automatic, ChannelChangeMode.Automatic },
-        { Strings.Menu_Channel_ChangeAction_Prompt, ChannelChangeMode.Prompt },
-        { Strings.Menu_Channel_ChangeAction_Ignore, ChannelChangeMode.Ignore },
-    };
+    public static IReadOnlyList<ChannelChangeMode> ChannelChangeModes { get; } = Enum.GetValues<ChannelChangeMode>();
 
-    public static string SelectedChannelChangeMode
+    public static ChannelChangeMode SelectedChannelChangeMode
     {
-        get => ChannelChangeModes.FirstOrDefault(x => x.Value == App.Settings.Prop.ChannelChangeMode).Key;
-        set => App.Settings.Prop.ChannelChangeMode = ChannelChangeModes[value];
+        get => App.Settings.Prop.ChannelChangeMode;
+        set => App.Settings.Prop.ChannelChangeMode = value;
     }
 
     public static bool ForceRobloxReinstallation

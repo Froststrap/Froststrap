@@ -818,7 +818,6 @@
   "Menu_RegionSelector_ServerSize": "Tamaño del servidor:",
   "Menu_RegionSelector_SmallServers": "Servidores pequeños",
   "Menu_RegionSelector_Title": "Selector de región",
-  "Menu_Restart": "Reiniciar",
   "Menu_Save": "Guardar",
   "Menu_SearchBar_AutoJoin": "Modo automático: Buscando la mejor zona para ti...",
   "Menu_SearchBar_JoinError": "No se ha podido entrar en la partida: {0}",

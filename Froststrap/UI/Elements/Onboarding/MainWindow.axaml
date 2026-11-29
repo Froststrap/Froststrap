@@ -10,9 +10,9 @@ SPDX-License-Identifier: MPL-2.0
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:base="using:Froststrap.UI.Elements.Base"
     xmlns:controls="using:Froststrap.UI.Elements.Controls"
-    xmlns:resources="using:Froststrap.Localisation"
+    xmlns:l="using:Froststrap.UI.Localisation"
     xmlns:vm="using:Froststrap.UI.ViewModels.Onboarding"
-    Title="{x:Static resources:Strings.Onboarding_Title}"
+    Title="{l:Tr Onboarding_Title}"
     Width="725"
     Height="600"
     MinWidth="640"
@@ -45,7 +45,7 @@ SPDX-License-Identifier: MPL-2.0
                     Margin="0,0,8,0"
                     Command="{Binding BackPageCommand}"
                     IsEnabled="{Binding BackButtonEnabled}"
-                    Content="{x:Static resources:Strings.Common_Back}"/>
+                    Content="{l:Tr Common_Back}"/>
                 <Button
                     Grid.Column="2"
                     Width="{Binding ButtonWidth}"

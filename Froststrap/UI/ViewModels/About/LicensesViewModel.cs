@@ -22,6 +22,12 @@ namespace Froststrap.UI.ViewModels.About
             LoadLicenseData();
         }
 
+        public override void OnLanguageChanged()
+        {
+            Licenses.Clear();
+            LoadLicenseData();
+        }
+
         private void LoadLicenseData()
         {
             Licenses.Add(new LicenseItem

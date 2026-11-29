@@ -564,6 +564,7 @@ internal sealed partial class App : Application
             platformSettings.ColorValuesChanged += OnSystemColorValuesChanged;
 
         Locale.Set(locale);
+        UI.Localisation.LanguageState.Initialise();
         LoadRemoteTranslations();
 
         if (Settings.Prop.DisableAnimations)

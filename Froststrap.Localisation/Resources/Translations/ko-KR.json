@@ -831,7 +831,6 @@
   "Menu_RegionSelector_ServerSize": "서버 크기:",
   "Menu_RegionSelector_SmallServers": "소형 서버",
   "Menu_RegionSelector_Title": "지역 선택기",
-  "Menu_Restart": "다시 시작",
   "Menu_Save": "저장",
   "Menu_SearchBar_AutoJoin": "자동 모드: 사용자에게 가장 적합한 지역을 찾고 있습니다...",
   "Menu_SearchBar_JoinError": "게임에 참여하지 못했습니다: {0}",

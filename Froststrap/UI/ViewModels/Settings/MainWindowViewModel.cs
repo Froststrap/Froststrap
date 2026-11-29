@@ -18,12 +18,13 @@ namespace Froststrap.UI.ViewModels.Settings;
 
 internal sealed class BreadcrumbItemModel
 {
-    public string Content { get; set; } = string.Empty;
+    public LocalizedText Text { get; init; } = LocalizedText.Empty;
+    public string Content => Text.ToString();
     public string? Tag { get; set; }
     public bool IsLast { get; set; }
 }
 
-internal sealed class MainWindowViewModel : ObservableObject
+internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware
 {
     private bool _isNotLinux = !OperatingSystem.IsLinux();
     public bool IsNotLinux { get => _isNotLinux; }
@@ -31,9 +32,17 @@ internal sealed class MainWindowViewModel : ObservableObject
     private int _titlebarSpaceHeight = OperatingSystem.IsMacOS() ? 52 : 40;
     public int TitlebarSpaceHeight { get => _titlebarSpaceHeight; }
     private Thickness _titlebarPadding = OperatingSystem.IsMacOS() ? new Thickness(95, 0, 12, 0) : OperatingSystem.IsLinux() ? new Thickness(8, 0) : new Thickness(8, 0, 140, 0);
-    public Thickness TitlebarPadding { get => _titlebarPadding; }
+
+    // the traffic lights and caption buttons don't mirror in right-to-left, so the space kept for them can't either
+    public Thickness TitlebarPadding => Locale.RightToLeft
+        ? new Thickness(_titlebarPadding.Right, _titlebarPadding.Top, _titlebarPadding.Left, _titlebarPadding.Bottom)
+        : _titlebarPadding;
     private Thickness _openSidebarTitleMargin = OperatingSystem.IsMacOS() ? new Thickness(56, 0, 0, 0) : new Thickness(155, 0, 0, 0);
-    public Thickness OpenSidebarTitleMargin { get => _openSidebarTitleMargin; }
+
+    // lines the title up with the page content; in right-to-left the titlebar padding is swapped, so make up the difference
+    public Thickness OpenSidebarTitleMargin => Locale.RightToLeft
+        ? new Thickness(_openSidebarTitleMargin.Left + _titlebarPadding.Left - _titlebarPadding.Right, _openSidebarTitleMargin.Top, _openSidebarTitleMargin.Right, _openSidebarTitleMargin.Bottom)
+        : _openSidebarTitleMargin;
     private int _iconButtonSize = OperatingSystem.IsMacOS() ? 28 : 24;
     public int IconButtonSize { get => _iconButtonSize; }
     private int _iconButtonIconSize = OperatingSystem.IsMacOS() ? 14 : 14;
@@ -107,11 +116,11 @@ internal sealed class MainWindowViewModel : ObservableObject
     private string _selectedPage = "integrations";
     public string SelectedPage { get => _selectedPage; set => SetProperty(ref _selectedPage, value); }
 
-    private string _currentPageTitle = Strings.Menu_Integrations_Title;
-    public string CurrentPageTitle { get => _currentPageTitle; set => SetProperty(ref _currentPageTitle, value); }
+    private LocalizedText _currentPageTitle = new(() => Strings.Menu_Integrations_Title);
+    public string CurrentPageTitle => _currentPageTitle.ToString();
 
-    private string _currentPageDescription = "";
-    public string CurrentPageDescription { get => _currentPageDescription; set => SetProperty(ref _currentPageDescription, value); }
+    private LocalizedText _currentPageDescription = LocalizedText.Empty;
+    public string CurrentPageDescription => _currentPageDescription.ToString();
 
     public SearchBarViewModel SearchBar { get; }
 
@@ -164,7 +173,6 @@ internal sealed class MainWindowViewModel : ObservableObject
     public ICommand OpenAboutCommand { get; }
     public ICommand SaveSettingsCommand { get; }
     public ICommand SaveAndLaunchSettingsCommand { get; }
-    public ICommand RestartAppCommand { get; }
     public ICommand CloseWindowCommand { get; }
     public ICommand BreadcrumbItemClickedCommand { get; }
 
@@ -177,13 +185,13 @@ internal sealed class MainWindowViewModel : ObservableObject
     public MainWindowViewModel()
     {
         _breadcrumbItems.CollectionChanged += OnBreadcrumbsChanged;
+        LanguageObservers.Track(this);
 
         SetLaunchModeCommand = new RelayCommand<LaunchMode>(mode => SelectedLaunchMode = mode);
 
         OpenAboutCommand = new RelayCommand(OpenAbout);
         SaveSettingsCommand = new RelayCommand(SaveSettings);
         SaveAndLaunchSettingsCommand = new RelayCommand(SaveAndLaunchSettings);
-        RestartAppCommand = new RelayCommand(RestartApp);
         CloseWindowCommand = new RelayCommand(CloseWindow);
         BreadcrumbItemClickedCommand = new RelayCommand<BreadcrumbItemModel>(HandleBreadcrumbItemClicked);
         SearchBar = new();
@@ -208,60 +216,60 @@ internal sealed class MainWindowViewModel : ObservableObject
             ["custommods"] = () => new ModsViewModel()
         };
 
-        NavigateToIntegrationsCommand = new RelayCommand(() => Navigate("integrations", Strings.Menu_Integrations_Title, Strings.Menu_Integrations_Description, _pageFactories["integrations"]));
-        NavigateToBootstrapperCommand = new RelayCommand(() => Navigate("bootstrapper", Strings.Menu_Bootstrapper_Title, Strings.Menu_Bootstrapper_Description, _pageFactories["bootstrapper"]));
-        NavigateToLinuxSettingsCommand = new RelayCommand(() => Navigate("linuxsettings", Strings.Menu_LinuxSettings_Title, null!, _pageFactories["linuxsettings"]));
-        NavigateToPresetModsCommand = new RelayCommand(() => Navigate("mods", Strings.Menu_PresetMods_Title, Strings.Menu_PresetMods_Description, _pageFactories["mods"]));
-        NavigateToFastFlagsCommand = new RelayCommand(() => Navigate("fastflags", Strings.Menu_FastFlags_Title, Strings.Menu_FastFlags_Description, _pageFactories["fastflags"]));
-        NavigateToAppearanceCommand = new RelayCommand(() => Navigate("appearance", Strings.Menu_Appearance_Title, Strings.Menu_Appearance_Description, _pageFactories["appearance"]));
-        NavigateToRegionSelectorCommand = new RelayCommand(() => Navigate("regionselector", Strings.Menu_RegionSelector_Title, Strings.Menu_RegionSelector_Description, _pageFactories["regionselector"]));
-        NavigateToGlobalSettingsCommand = new RelayCommand(() => Navigate("globalsettings", Strings.Menu_GlobalSettings_Title, Strings.Menu_GBSEditor_Description, _pageFactories["globalsettings"]));
-        NavigateToShortcutsCommand = new RelayCommand(() => Navigate("shortcuts", Strings.Common_Shortcuts, Strings.Menu_Shortcuts_Description, _pageFactories["shortcuts"]));
-        NavigateToQuickPlayCommand = new RelayCommand(() => Navigate("quickplay", Strings.Menu_QuickPlay_Title, Strings.Menu_QuickPlay_Description, _pageFactories["quickplay"]));
-        NavigateToChannelsCommand = new RelayCommand(() => Navigate("channels", Strings.Common_Deployment, Strings.Menu_Channel_Description, _pageFactories["channels"]));
+        NavigateToIntegrationsCommand = new RelayCommand(() => Navigate("integrations", () => Strings.Menu_Integrations_Title, () => Strings.Menu_Integrations_Description, _pageFactories["integrations"]));
+        NavigateToBootstrapperCommand = new RelayCommand(() => Navigate("bootstrapper", () => Strings.Menu_Bootstrapper_Title, () => Strings.Menu_Bootstrapper_Description, _pageFactories["bootstrapper"]));
+        NavigateToLinuxSettingsCommand = new RelayCommand(() => Navigate("linuxsettings", () => Strings.Menu_LinuxSettings_Title, null, _pageFactories["linuxsettings"]));
+        NavigateToPresetModsCommand = new RelayCommand(() => Navigate("mods", () => Strings.Menu_PresetMods_Title, () => Strings.Menu_PresetMods_Description, _pageFactories["mods"]));
+        NavigateToFastFlagsCommand = new RelayCommand(() => Navigate("fastflags", () => Strings.Menu_FastFlags_Title, () => Strings.Menu_FastFlags_Description, _pageFactories["fastflags"]));
+        NavigateToAppearanceCommand = new RelayCommand(() => Navigate("appearance", () => Strings.Menu_Appearance_Title, () => Strings.Menu_Appearance_Description, _pageFactories["appearance"]));
+        NavigateToRegionSelectorCommand = new RelayCommand(() => Navigate("regionselector", () => Strings.Menu_RegionSelector_Title, () => Strings.Menu_RegionSelector_Description, _pageFactories["regionselector"]));
+        NavigateToGlobalSettingsCommand = new RelayCommand(() => Navigate("globalsettings", () => Strings.Menu_GlobalSettings_Title, () => Strings.Menu_GBSEditor_Description, _pageFactories["globalsettings"]));
+        NavigateToShortcutsCommand = new RelayCommand(() => Navigate("shortcuts", () => Strings.Common_Shortcuts, () => Strings.Menu_Shortcuts_Description, _pageFactories["shortcuts"]));
+        NavigateToQuickPlayCommand = new RelayCommand(() => Navigate("quickplay", () => Strings.Menu_QuickPlay_Title, () => Strings.Menu_QuickPlay_Description, _pageFactories["quickplay"]));
+        NavigateToChannelsCommand = new RelayCommand(() => Navigate("channels", () => Strings.Common_Deployment, () => Strings.Menu_Channel_Description, _pageFactories["channels"]));
 
         NavigateToGlobalSettingsEditorCommand = new RelayCommand(() =>
         {
             ObservableCollection<BreadcrumbItemModel> crumbs = [
-                new() { Content = Strings.Menu_GlobalSettings_Title, Tag = "globalsettings" },
-                new() { Content = Strings.Common_Editor, Tag = null, IsLast = true }
+                new() { Text = new(() => Strings.Menu_GlobalSettings_Title), Tag = "globalsettings" },
+                new() { Text = new(() => Strings.Common_Editor), Tag = null, IsLast = true }
             ];
-            Navigate("globalsettingseditor", Strings.Common_Editor, Strings.Menu_GlobalSettingsEditor_Description, _pageFactories["globalsettingseditor"], crumbs);
+            Navigate("globalsettingseditor", () => Strings.Common_Editor, () => Strings.Menu_GlobalSettingsEditor_Description, _pageFactories["globalsettingseditor"], crumbs);
         });
 
         NavigateToFastFlagEditorCommand = new RelayCommand(() =>
         {
             ObservableCollection<BreadcrumbItemModel> crumbs = [
-                new() { Content = Strings.Menu_FastFlags_Title, Tag = "fastflags" },
-                new() { Content = Strings.Common_Editor, Tag = null, IsLast = true }
+                new() { Text = new(() => Strings.Menu_FastFlags_Title), Tag = "fastflags" },
+                new() { Text = new(() => Strings.Common_Editor), Tag = null, IsLast = true }
             ];
-            Navigate("fastflageditor", Strings.Common_Editor, Strings.Menu_FastFlagEditor_Description, _pageFactories["fastflageditor"], crumbs);
+            Navigate("fastflageditor", () => Strings.Common_Editor, () => Strings.Menu_FastFlagEditor_Description, _pageFactories["fastflageditor"], crumbs);
         });
 
         NavigateToCommunityModsCommand = new RelayCommand(() =>
         {
             ObservableCollection<BreadcrumbItemModel> crumbs = [
-                new() { Content = Strings.Menu_PresetMods_Title, Tag = "mods" },
-                new() { Content = Strings.Menu_CommunityMods_Title, Tag = null, IsLast = true }
+                new() { Text = new(() => Strings.Menu_PresetMods_Title), Tag = "mods" },
+                new() { Text = new(() => Strings.Menu_CommunityMods_Title), Tag = null, IsLast = true }
             ];
-            Navigate("communitymods", Strings.Menu_CommunityMods_Title, Strings.Menu_CommunityMods_Description, _pageFactories["communitymods"], crumbs);
+            Navigate("communitymods", () => Strings.Menu_CommunityMods_Title, () => Strings.Menu_CommunityMods_Description, _pageFactories["communitymods"], crumbs);
         });
 
         NavigateToModGeneratorCommand = new RelayCommand(() =>
         {
-            Navigate("modgenerator", Strings.Menu_ModGenerator_Title, Strings.Menu_ModGenerator_Description, _pageFactories["modgenerator"], [
-                new() { Content = Strings.Menu_PresetMods_Title, Tag = "mods" },
-                new() { Content = Strings.Menu_ModGenerator_Title, Tag = null, IsLast = true }
+            Navigate("modgenerator", () => Strings.Menu_ModGenerator_Title, () => Strings.Menu_ModGenerator_Description, _pageFactories["modgenerator"], [
+                new() { Text = new(() => Strings.Menu_PresetMods_Title), Tag = "mods" },
+                new() { Text = new(() => Strings.Menu_ModGenerator_Title), Tag = null, IsLast = true }
             ]);
         });
 
         NavigateToMyModsCommand = new RelayCommand(() =>
         {
             ObservableCollection<BreadcrumbItemModel> crumbs = [
-                new() { Content = Strings.Menu_PresetMods_Title, Tag = "mods" },
-                new() { Content = Strings.Menu_Mods_Title, Tag = null, IsLast = true }
+                new() { Text = new(() => Strings.Menu_PresetMods_Title), Tag = "mods" },
+                new() { Text = new(() => Strings.Menu_Mods_Title), Tag = null, IsLast = true }
             ];
-            Navigate("custommods", Strings.Menu_Mods_Title, Strings.Menu_Mods_InfoBar, _pageFactories["custommods"], crumbs);
+            Navigate("custommods", () => Strings.Menu_Mods_Title, () => Strings.Menu_Mods_InfoBar, _pageFactories["custommods"], crumbs);
         });
 
         var lastPageName = App.State.Prop.LastPage;
@@ -273,14 +281,16 @@ internal sealed class MainWindowViewModel : ObservableObject
         SelectedLaunchMode = App.State.Prop.LastLaunchMode;
     }
 
-    private void Navigate(string pageId, string title, string description, Func<object> createViewModel, ObservableCollection<BreadcrumbItemModel>? customBreadcrumbs = null)
+    private void Navigate(string pageId, Func<string> title, Func<string>? description, Func<object> createViewModel, ObservableCollection<BreadcrumbItemModel>? customBreadcrumbs = null)
     {
         try
         {
             object viewModel = GetOrCreatePage(pageId, createViewModel);
             SelectedPage = pageId;
-            CurrentPageTitle = title;
-            CurrentPageDescription = description;
+            _currentPageTitle = new(title);
+            _currentPageDescription = description is null ? LocalizedText.Empty : new(description);
+            OnPropertyChanged(nameof(CurrentPageTitle));
+            OnPropertyChanged(nameof(CurrentPageDescription));
             CurrentPageIcon = _pageIconMap.TryGetValue(pageId, out var icon) ? icon : LucideIconNames.CircleQuestionMark;
             BreadcrumbItems = customBreadcrumbs ?? [];
             CurrentPage = viewModel;
@@ -496,12 +506,17 @@ internal sealed class MainWindowViewModel : ObservableObject
         }
     }
 
-    public void RestartApp()
+    public void OnLanguageChanged()
     {
-        SaveSettings();
+        OnPropertyChanged(nameof(CurrentPageTitle));
+        OnPropertyChanged(nameof(CurrentPageDescription));
+        OnPropertyChanged(nameof(LaunchButtonText));
+        OnPropertyChanged(nameof(PlayerMenuItemText));
+        OnPropertyChanged(nameof(TitlebarPadding));
+        OnPropertyChanged(nameof(OpenSidebarTitleMargin));
 
-        CloseAction = NextAction.LaunchSettings;
-        CloseWindow();
+        if (BreadcrumbItems.Count > 0)
+            BreadcrumbItems = [.. BreadcrumbItems];
     }
 
     private void HandleBreadcrumbItemClicked(BreadcrumbItemModel? item)

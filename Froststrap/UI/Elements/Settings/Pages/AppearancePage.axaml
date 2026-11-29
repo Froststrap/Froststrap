@@ -9,7 +9,7 @@ SPDX-License-Identifier: MPL-2.0
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Froststrap.UI.Elements.Controls"
-    xmlns:resources="using:Froststrap.Localisation"
+    xmlns:l="using:Froststrap.UI.Localisation"
     xmlns:gv="using:Froststrap.UI.ViewModels"
     xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
     xmlns:vm="using:Froststrap.UI.ViewModels.Settings"
@@ -21,12 +21,12 @@ SPDX-License-Identifier: MPL-2.0
         <StackPanel Margin="14,10">
             <controls:SectionHeader
                 Title="Froststrap"
-                Description="{x:Static resources:Strings.Menu_Appearance_Froststrap_Description}"
+                Description="{l:Tr Menu_Appearance_Froststrap_Description}"
                 Margin="0,4,0,4" />
 
             <controls:CardExpander
-                Header="{x:Static resources:Strings.Menu_Appearance_Custom_Theme_Title}"
-                Description="{x:Static resources:Strings.Menu_Appearance_Custom_Theme_Description}"
+                Header="{l:Tr Menu_Appearance_Custom_Theme_Title}"
+                Description="{l:Tr Menu_Appearance_Custom_Theme_Description}"
                 IsExpanded="{Binding CustomThemeExpanded, Mode=OneWay}"
                 Classes="NoUserExpansion">
                 <controls:CardExpander.HeaderContent>
@@ -40,8 +40,8 @@ SPDX-License-Identifier: MPL-2.0
                 <StackPanel>
                     <StackPanel IsVisible="{Binding IsColorTheme}">
                         <controls:OptionControl
-                            Header="{x:Static resources:Strings.Common_Angle}"
-                            Description="{x:Static resources:Strings.Menu_Appearance_Angle_Description}">
+                            Header="{l:Tr Common_Angle}"
+                            Description="{l:Tr Menu_Appearance_Angle_Description}">
                             <NumericUpDown
                                 Width="160"
                                 Minimum="0"
@@ -51,14 +51,14 @@ SPDX-License-Identifier: MPL-2.0
                         </controls:OptionControl>
 
                         <controls:OptionControl
-                            Header="{x:Static resources:Strings.Menu_Appearance_CustomColors}"
-                            Description="{x:Static resources:Strings.Menu_Appearance_CustomColors_Description}">
+                            Header="{l:Tr Menu_Appearance_CustomColors}"
+                            Description="{l:Tr Menu_Appearance_CustomColors_Description}">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <Button
-                                    Content="{x:Static resources:Strings.Menu_Appearance_ResetDefault}"
+                                    Content="{l:Tr Menu_Appearance_ResetDefault}"
                                     Command="{Binding ResetGradientCommand}" />
                                 <Button
-                                    Content="{x:Static resources:Strings.Menu_ModGenerator_AddStop}"
+                                    Content="{l:Tr Menu_ModGenerator_AddStop}"
                                     Command="{Binding AddGradientStopCommand}"
                                     Classes="accent" />
                             </StackPanel>
@@ -73,7 +73,7 @@ SPDX-License-Identifier: MPL-2.0
                                             ColumnSpacing="8"
                                             VerticalAlignment="Center">
                                             <TextBlock
-                                                Text="{x:Static resources:Strings.Common_Offset}"
+                                                Text="{l:Tr Common_Offset}"
                                                 FontWeight="SemiBold"
                                                 VerticalAlignment="Center" />
                                             <Slider
@@ -93,12 +93,12 @@ SPDX-License-Identifier: MPL-2.0
                                                 VerticalAlignment="Center" />
                                             <Button
                                                 Grid.Column="4"
-                                                Content="{x:Static resources:Strings.Common_ColorPicker}"
+                                                Content="{l:Tr Common_ColorPicker}"
                                                 Command="{Binding $parent[ItemsControl].((vm:AppearanceViewModel)DataContext).OpenColorPickerCommand}"
                                                 CommandParameter="{Binding $self}" />
                                             <Button
                                                 Grid.Column="5"
-                                                Content="{x:Static resources:Strings.Common_Remove}"
+                                                Content="{l:Tr Common_Remove}"
                                                 IsEnabled="{Binding $parent[ItemsControl].((vm:AppearanceViewModel)DataContext).CanRemoveGradientStop}"
                                                 Command="{Binding $parent[ItemsControl].((vm:AppearanceViewModel)DataContext).RemoveGradientStopCommand}"
                                                 CommandParameter="{Binding}" />
@@ -109,15 +109,15 @@ SPDX-License-Identifier: MPL-2.0
                         </ItemsControl>
 
                         <controls:OptionControl
-                            Header="{x:Static resources:Strings.Menu_Appearance_ShareColors_Title}"
-                            Description="{x:Static resources:Strings.Menu_Appearance_ShareColors_Description}">
+                            Header="{l:Tr Menu_Appearance_ShareColors_Title}"
+                            Description="{l:Tr Menu_Appearance_ShareColors_Description}">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <Button
-                                    Content="{x:Static resources:Strings.Common_Import}"
+                                    Content="{l:Tr Common_Import}"
                                     Command="{Binding ImportGradientCommand}"
                                     CommandParameter="{Binding $parent[TopLevel]}" />
                                 <Button
-                                    Content="{x:Static resources:Strings.Common_Export}"
+                                    Content="{l:Tr Common_Export}"
                                     Command="{Binding ExportGradientCommand}"
                                     CommandParameter="{Binding $parent[TopLevel]}" />
                             </StackPanel>
@@ -126,8 +126,8 @@ SPDX-License-Identifier: MPL-2.0
 
                     <StackPanel IsVisible="{Binding IsImageTheme}">
                         <controls:OptionControl
-                            Header="{x:Static resources:Strings.Menu_Appearance_BackgroundImage}"
-                            Description="{x:Static resources:Strings.Menu_Appearance_BackgroundImage_Description}">
+                            Header="{l:Tr Menu_Appearance_BackgroundImage}"
+                            Description="{l:Tr Menu_Appearance_BackgroundImage_Description}">
                             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Width="360">
                                 <TextBox
                                     Text="{Binding BackgroundImagePath}"
@@ -136,19 +136,19 @@ SPDX-License-Identifier: MPL-2.0
                                     VerticalContentAlignment="Center" />
                                 <Button
                                     Grid.Column="1"
-                                    Content="{x:Static resources:Strings.Common_Browse}"
+                                    Content="{l:Tr Common_Browse}"
                                     Command="{Binding SelectImageCommand}"
                                     CommandParameter="{Binding $parent[TopLevel]}" />
                                 <Button
                                     Grid.Column="2"
-                                    Content="{x:Static resources:Strings.Common_Clear}"
+                                    Content="{l:Tr Common_Clear}"
                                     Command="{Binding ClearImageCommand}" />
                             </Grid>
                         </controls:OptionControl>
 
                         <controls:OptionControl
-                            Header="{x:Static resources:Strings.Menu_Appearance_StretchMode_Title}"
-                            Description="{x:Static resources:Strings.Menu_Appearance_StretchMode_Description}">
+                            Header="{l:Tr Menu_Appearance_StretchMode_Title}"
+                            Description="{l:Tr Menu_Appearance_StretchMode_Description}">
                             <ComboBox
                                 MinWidth="200"
                                 ItemsSource="{Binding BackgroundStretches}"
@@ -157,8 +157,8 @@ SPDX-License-Identifier: MPL-2.0
                         </controls:OptionControl>
 
                         <controls:OptionControl
-                            Header="{x:Static resources:Strings.Menu_Appearance_Opacity_Title}"
-                            Description="{x:Static resources:Strings.Menu_Appearance_Opacity_Description}">
+                            Header="{l:Tr Menu_Appearance_Opacity_Title}"
+                            Description="{l:Tr Menu_Appearance_Opacity_Description}">
                             <Grid ColumnDefinitions="*,50" ColumnSpacing="8" Width="260">
                                 <Slider
                                     Minimum="0"
@@ -177,8 +177,8 @@ SPDX-License-Identifier: MPL-2.0
             </controls:CardExpander>
 
             <controls:CardExpander
-                Header="{x:Static resources:Strings.Menu_Appearance_AccentColor_Title}"
-                Description="{x:Static resources:Strings.Menu_Appearance_AccentColor_Description}"
+                Header="{l:Tr Menu_Appearance_AccentColor_Title}"
+                Description="{l:Tr Menu_Appearance_AccentColor_Description}"
                 IsExpanded="{Binding AccentColorExpanded, Mode=OneWay}"
                 Classes="NoUserExpansion">
                 <controls:CardExpander.HeaderContent>
@@ -190,13 +190,13 @@ SPDX-License-Identifier: MPL-2.0
                 </controls:CardExpander.HeaderContent>
 
                 <controls:OptionControl
-                    Header="{x:Static resources:Strings.Menu_Appearance_AccentColor_Custom}"
+                    Header="{l:Tr Menu_Appearance_AccentColor_Custom}"
                     IsVisible="{Binding IsCustomAccentColor}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <Border Width="32" CornerRadius="4" Background="{Binding CustomAccentColor}" />
                         <TextBox Width="110" Text="{Binding CustomAccentColor}" VerticalContentAlignment="Center" />
                         <Button
-                            Content="{x:Static resources:Strings.Common_ColorPicker}"
+                            Content="{l:Tr Common_ColorPicker}"
                             Command="{Binding OpenAccentColorPickerCommand}"
                             CommandParameter="{Binding $self}" />
                     </StackPanel>
@@ -204,13 +204,13 @@ SPDX-License-Identifier: MPL-2.0
             </controls:CardExpander>
 
             <controls:ToggleOption
-                Header="{x:Static resources:Strings.Menu_Deployment_DisableAnimations_Title}"
-                Description="{x:Static resources:Strings.Menu_Deployment_DisableAnimations_Description}"
+                Header="{l:Tr Menu_Deployment_DisableAnimations_Title}"
+                Description="{l:Tr Menu_Deployment_DisableAnimations_Description}"
                 IsChecked="{Binding DisableAnimations}" />
 
             <controls:OptionControl
-                Header="{x:Static resources:Strings.Menu_Appearance_WindowsBackdrop_Title}"
-                Description="{x:Static resources:Strings.Menu_Appearance_WindowsBackdrop_Description}"
+                Header="{l:Tr Menu_Appearance_WindowsBackdrop_Title}"
+                Description="{l:Tr Menu_Appearance_WindowsBackdrop_Description}"
                 IsVisible="{x:Static gv:GlobalViewModel.IsWindowsOrMacOS}">
                 <ComboBox
                     MinWidth="200"
@@ -219,12 +219,18 @@ SPDX-License-Identifier: MPL-2.0
             </controls:OptionControl>
 
             <controls:OptionControl
-                Header="{x:Static resources:Strings.Menu_Appearance_Language_Title}"
-                Description="{x:Static resources:Strings.Menu_Appearance_Language_Description}">
+                Header="{l:Tr Menu_Appearance_Language_Title}"
+                Description="{l:Tr Menu_Appearance_Language_Description}">
                 <ComboBox
                     MinWidth="200"
-                    ItemsSource="{Binding Languages, Mode=OneTime}"
-                    SelectedItem="{Binding SelectedLanguage, Mode=TwoWay}" />
+                    ItemsSource="{Binding Languages}"
+                    SelectedItem="{Binding SelectedLanguage, Mode=TwoWay}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="l:LanguageOption">
+                            <TextBlock Text="{Binding Name}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
             </controls:OptionControl>
 
             <controls:SectionHeader
@@ -254,14 +260,14 @@ SPDX-License-Identifier: MPL-2.0
 
                 <StackPanel IsEnabled="{Binding WindowManipulationEnabled}">
                     <controls:OptionControl
-                        Header="{x:Static resources:Strings.Menu_Appearance_RobloxTitle_Title}"
-                        Description="{x:Static resources:Strings.Menu_Appearance_RobloxTitle_Description}">
+                        Header="{l:Tr Menu_Appearance_RobloxTitle_Title}"
+                        Description="{l:Tr Menu_Appearance_RobloxTitle_Description}">
                         <TextBox Width="200" PlaceholderText="Roblox" Text="{Binding WindowTitle, Mode=TwoWay}" />
                     </controls:OptionControl>
 
                     <controls:OptionControl
-                        Header="{x:Static resources:Strings.Menu_Appearance_RobloxIcon_Title}"
-                        Description="{x:Static resources:Strings.Menu_Appearance_RobloxIcon_Description}"
+                        Header="{l:Tr Menu_Appearance_RobloxIcon_Title}"
+                        Description="{l:Tr Menu_Appearance_RobloxIcon_Description}"
                         HelpLink="https://wiki.fishstrap.app/manual/appearance/#custom-icons">
                         <Grid Width="200" ColumnDefinitions="*,Auto" ColumnSpacing="4" HorizontalAlignment="Right">
                             <ComboBox
@@ -278,8 +284,14 @@ SPDX-License-Identifier: MPL-2.0
                                                 Source="{Binding ImageSource, Mode=OneWay}" />
                                             <TextBlock
                                                 Grid.Column="1"
-                                                Text="{Binding Path=IconType, Converter={StaticResource EnumNameConverter}}"
-                                                Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                                Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+                                                <TextBlock.Text>
+                                                    <MultiBinding Converter="{StaticResource EnumNameConverter}">
+                                                        <Binding Path="IconType" />
+                                                        <Binding Source="{x:Static l:LanguageState.Instance}" Path="Version" />
+                                                    </MultiBinding>
+                                                </TextBlock.Text>
+                                            </TextBlock>
                                         </Grid>
                                     </DataTemplate>
                                 </ComboBox.ItemTemplate>
@@ -295,8 +307,8 @@ SPDX-License-Identifier: MPL-2.0
                     </controls:OptionControl>
 
                     <controls:CardExpander
-                        Header="{x:Static resources:Strings.Menu_Integrations_TitleChange_Title}"
-                        Description="{x:Static resources:Strings.Menu_Integrations_TitleChange_Description}"
+                        Header="{l:Tr Menu_Integrations_TitleChange_Title}"
+                        Description="{l:Tr Menu_Integrations_TitleChange_Description}"
                         IsExpanded="{Binding AutoChangeTitle, Mode=OneWay}"
                         Classes="NoUserExpansion">
                         <controls:CardExpander.HeaderContent>
@@ -304,27 +316,27 @@ SPDX-License-Identifier: MPL-2.0
                         </controls:CardExpander.HeaderContent>
 
                         <controls:ToggleOption
-                            Header="{x:Static resources:Strings.Menu_Integrations_TitleChangePlayer_Title}"
-                            Description="{x:Static resources:Strings.Menu_Integrations_TitleChangePlayer_Description}"
+                            Header="{l:Tr Menu_Integrations_TitleChangePlayer_Title}"
+                            Description="{l:Tr Menu_Integrations_TitleChangePlayer_Description}"
                             IsEnabled="{Binding AutoChangeTitle}"
                             IsChecked="{Binding AutoChangeTitlePlayerCounter}" />
                     </controls:CardExpander>
 
                     <controls:ToggleOption
-                        Header="{x:Static resources:Strings.Menu_Integrations_IconChange_Title}"
-                        Description="{x:Static resources:Strings.Menu_Integrations_IconChange_Description}"
+                        Header="{l:Tr Menu_Integrations_IconChange_Title}"
+                        Description="{l:Tr Menu_Integrations_IconChange_Description}"
                         IsChecked="{Binding AutoChangeIcon}" />
                 </StackPanel>
             </controls:CardExpander>
 
             <Grid ColumnDefinitions="*,128" ColumnSpacing="8">
                 <controls:SectionHeader
-                    Title="{x:Static resources:Strings.Menu_Bootstrapper_Title}"
-                    Description="{x:Static resources:Strings.Menu_Appearance_Bootstrapper_Description}"
+                    Title="{l:Tr Menu_Bootstrapper_Title}"
+                    Description="{l:Tr Menu_Appearance_Bootstrapper_Description}"
                     VerticalAlignment="Bottom" />
                 <Button
                     Grid.Column="1"
-                    Content="{x:Static resources:Strings.Menu_Appearance_Preview}"
+                    Content="{l:Tr Menu_Appearance_Preview}"
                     Command="{Binding PreviewBootstrapperCommand}"
                     HorizontalAlignment="Stretch"
                     Height="36"
@@ -333,8 +345,8 @@ SPDX-License-Identifier: MPL-2.0
             </Grid>
 
             <controls:CardExpander
-                Header="{x:Static resources:Strings.Menu_Appearance_Launcher_Title}"
-                Description="{x:Static resources:Strings.Menu_Appearance_Launcher_Description}"
+                Header="{l:Tr Menu_Appearance_Launcher_Title}"
+                Description="{l:Tr Menu_Appearance_Launcher_Description}"
                 IsExpanded="{Binding CustomThemesExpanded, Mode=OneWay}"
                 Classes="NoUserExpansion">
                 <controls:CardExpander.HeaderContent>
@@ -372,14 +384,14 @@ SPDX-License-Identifier: MPL-2.0
                         <controls:IconButton
                             Grid.Column="0"
                             Icon="Plus"
-                            Content="{x:Static resources:Strings.Common_New}"
+                            Content="{l:Tr Common_New}"
                             Command="{Binding AddCustomThemeCommand}"
                             CommandParameter="{Binding $parent[Window]}"
                             HorizontalAlignment="Stretch" />
                         <controls:IconButton
                             Grid.Column="1"
                             Icon="Trash"
-                            Content="{x:Static resources:Strings.Common_Delete}"
+                            Content="{l:Tr Common_Delete}"
                             Command="{Binding DeleteCustomThemeCommand}"
                             IsEnabled="{Binding IsCustomThemeSelected}"
                             HorizontalAlignment="Stretch"
@@ -393,7 +405,7 @@ SPDX-License-Identifier: MPL-2.0
                         Spacing="8"
                         IsVisible="{Binding IsCustomThemeSelected}">
                         <TextBlock
-                            Text="{x:Static resources:Strings.Common_Name}"
+                            Text="{l:Tr Common_Name}"
                             Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                         <TextBox Text="{Binding SelectedCustomThemeName, Mode=TwoWay}" />
 
@@ -401,26 +413,26 @@ SPDX-License-Identifier: MPL-2.0
                             <controls:IconButton
                                 Grid.Column="0"
                                 Icon="Pencil"
-                                Content="{x:Static resources:Strings.Common_Rename}"
+                                Content="{l:Tr Common_Rename}"
                                 Command="{Binding RenameCustomThemeCommand}"
                                 HorizontalAlignment="Stretch" />
                             <controls:IconButton
                                 Grid.Column="1"
                                 Icon="FilePenLine"
-                                Content="{x:Static resources:Strings.Common_Edit}"
+                                Content="{l:Tr Common_Edit}"
                                 Command="{Binding EditCustomThemeCommand}"
                                 CommandParameter="{Binding $self}"
                                 HorizontalAlignment="Stretch" />
                             <controls:IconButton
                                 Grid.Column="2"
                                 Icon="Play"
-                                Content="{x:Static resources:Strings.Menu_Appearance_Preview}"
+                                Content="{l:Tr Menu_Appearance_Preview}"
                                 Command="{Binding PreviewCustomThemeCommand}"
                                 HorizontalAlignment="Stretch" />
                             <controls:IconButton
                                 Grid.Column="3"
                                 Icon="ArrowRightFromLine"
-                                Content="{x:Static resources:Strings.Common_Export}"
+                                Content="{l:Tr Common_Export}"
                                 Command="{Binding ExportCustomThemeCommand}"
                                 CommandParameter="{Binding $self}"
                                 HorizontalAlignment="Stretch" />
@@ -428,9 +440,9 @@ SPDX-License-Identifier: MPL-2.0
 
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                             <StackPanel Spacing="4">
-                                <TextBlock Text="{x:Static resources:Strings.Menu_Appearance_ThemeCycling_Title}" />
+                                <TextBlock Text="{l:Tr Menu_Appearance_ThemeCycling_Title}" />
                                 <TextBlock
-                                    Text="{x:Static resources:Strings.Menu_Appearance_ThemeCycling_Description}"
+                                    Text="{l:Tr Menu_Appearance_ThemeCycling_Description}"
                                     FontSize="12"
                                     Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                             </StackPanel>
@@ -440,7 +452,7 @@ SPDX-License-Identifier: MPL-2.0
                         <StackPanel Spacing="8" IsVisible="{Binding IsThemeCyclingEnabled}">
                             <Grid ColumnDefinitions="100,*" ColumnSpacing="8">
                                 <TextBlock
-                                    Text="{x:Static resources:Strings.Menu_Appearance_Frequency}"
+                                    Text="{l:Tr Menu_Appearance_Frequency}"
                                     VerticalAlignment="Center" />
                                 <ComboBox
                                     Grid.Column="1"
@@ -455,7 +467,7 @@ SPDX-License-Identifier: MPL-2.0
                                 ColumnSpacing="8"
                                 IsVisible="{Binding IsIntervalValueVisible}">
                                 <TextBlock
-                                    Text="{x:Static resources:Strings.Menu_Appearance_Interval}"
+                                    Text="{l:Tr Menu_Appearance_Interval}"
                                     VerticalAlignment="Center" />
                                 <NumericUpDown
                                     Grid.Column="1"
@@ -471,7 +483,7 @@ SPDX-License-Identifier: MPL-2.0
                         Grid.Row="0"
                         Grid.RowSpan="2"
                         Grid.Column="1"
-                        Text="{x:Static resources:Strings.Menu_Appearance_CustomThemes_NoneSelected}"
+                        Text="{l:Tr Menu_Appearance_CustomThemes_NoneSelected}"
                         IsVisible="{Binding !IsCustomThemeSelected}"
                         TextAlignment="Center"
                         TextWrapping="Wrap"
@@ -482,8 +494,8 @@ SPDX-License-Identifier: MPL-2.0
 
             <controls:OptionControl
                 x:Name="IconSelector"
-                Header="{x:Static resources:Strings.Menu_Appearance_Icon_Title}"
-                Description="{x:Static resources:Strings.Menu_Appearance_Icon_Description}"
+                Header="{l:Tr Menu_Appearance_Icon_Title}"
+                Description="{l:Tr Menu_Appearance_Icon_Description}"
                 HelpLink="https://wiki.fishstrap.app/manual/appearance/#custom-icons">
                 <Grid Width="200" ColumnDefinitions="*,Auto" ColumnSpacing="4" HorizontalAlignment="Right">
                     <ComboBox
@@ -500,8 +512,14 @@ SPDX-License-Identifier: MPL-2.0
                                         Source="{Binding ImageSource, Mode=OneWay}" />
                                     <TextBlock
                                         Grid.Column="1"
-                                        Text="{Binding Path=IconType, Converter={StaticResource EnumNameConverter}}"
-                                        Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                        Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+                                        <TextBlock.Text>
+                                            <MultiBinding Converter="{StaticResource EnumNameConverter}">
+                                                <Binding Path="IconType" />
+                                                <Binding Source="{x:Static l:LanguageState.Instance}" Path="Version" />
+                                            </MultiBinding>
+                                        </TextBlock.Text>
+                                    </TextBlock>
                                 </Grid>
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
@@ -517,13 +535,13 @@ SPDX-License-Identifier: MPL-2.0
             </controls:OptionControl>
 
             <controls:ToggleOption
-                Header="{x:Static resources:Strings.Menu_Appearance_ShowInfo_Title}"
-                Description="{x:Static resources:Strings.Menu_Appearance_ShowInfo_Description}"
+                Header="{l:Tr Menu_Appearance_ShowInfo_Title}"
+                Description="{l:Tr Menu_Appearance_ShowInfo_Description}"
                 IsChecked="{Binding ShowInfo}" />
 
             <controls:OptionControl
-                Header="{x:Static resources:Strings.Menu_Appearance_CustomisationTitle_Title}"
-                Description="{x:Static resources:Strings.Menu_Appearance_CustomisationTitle_Description}">
+                Header="{l:Tr Menu_Appearance_CustomisationTitle_Title}"
+                Description="{l:Tr Menu_Appearance_CustomisationTitle_Description}">
                 <TextBox Width="200" PlaceholderText="Froststrap" Text="{Binding Title, Mode=TwoWay}" />
             </controls:OptionControl>
         </StackPanel>

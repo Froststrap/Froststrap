@@ -182,6 +182,8 @@ namespace Froststrap.UI.ViewModels.Settings
             }
         }
 
+        protected override string[] LocalizedProperties => [nameof(RenderingModeOptions), nameof(SelectedRenderingModeItem)];
+
         public static IEnumerable<KeyValuePair<RenderingMode, string>> RenderingModeOptions
         {
             get
