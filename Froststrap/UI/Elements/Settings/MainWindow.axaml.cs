@@ -115,6 +115,7 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware
             if (_viewModel == null) return;
             UpdatePageView(_viewModel.CurrentPage);
             UpdateSelectedNavigationViewItem(_viewModel.SelectedPage);
+
             _ = PrewarmPagesAsync();
         }, DispatcherPriority.Loaded);
     }
