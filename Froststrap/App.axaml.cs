@@ -515,8 +515,8 @@ internal sealed partial class App : Application
         NLog.GlobalDiagnosticsContext.Set("startTime", DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss", CultureInfo.InvariantCulture));
 
         Logger.Debug($"Starting {ProjectInfo.Name} {Version} ({Paths.Process})");
-        Logger.Debug($"OS Description: {RuntimeInformation.OSDescription}");
-        Logger.Debug($"Compiled for RID: {RuntimeInformation.RuntimeIdentifier}");
+        Logger.Debug($"OS Description: {BuildInformation.BuildIdentifiers.Description}");
+        Logger.Debug($"Compiled for arch: {BuildInformation.BuildInfoExtensions.ToDescription(BuildInformation.BuildIdentifiers.Arch)}");
         Logger.Debug($"Compiled {BuildMetadata.LocalTimestamp.ToFriendlyString()}");
 
         _clients = ClientCatalog.Build(ClientEnvironment.FromHost());
