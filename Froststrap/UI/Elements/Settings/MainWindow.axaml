@@ -44,7 +44,7 @@ SPDX-License-Identifier: MPL-2.0
     <Grid x:Name="RootGrid" RowDefinitions="Auto,*,56">
         <Border
             Grid.Row="0"
-            Height="{Binding TitlebarSpaceHeight}"
+            Height="{x:Static gv:GlobalViewModel.TitlebarHeight}"
             Padding="{Binding TitlebarPadding}"
             Background="{DynamicResource ControlFillColorDefaultBrush}"
             PointerPressed="TitleBarGrid_PointerPressed"
@@ -54,21 +54,21 @@ SPDX-License-Identifier: MPL-2.0
                     <controls:IconButton
                         Icon="PanelLeft"
                         Click="ToggleSidebar"
-                        Width="{Binding IconButtonSize}"
-                        Height="{Binding IconButtonSize}"
+                        Width="{x:Static gv:GlobalViewModel.TitlebarButtonSize}"
+                        Height="{x:Static gv:GlobalViewModel.TitlebarButtonSize}"
                         Padding="0"
                         Background="Transparent"
                         BorderThickness="0"
-                        IconSize="{Binding IconButtonIconSize}" />
+                        IconSize="14" />
                     <controls:IconButton
                         Icon="Search"
                         Click="OpenSearchOverlay"
-                        Width="{Binding IconButtonSize}"
-                        Height="{Binding IconButtonSize}"
+                        Width="{x:Static gv:GlobalViewModel.TitlebarButtonSize}"
+                        Height="{x:Static gv:GlobalViewModel.TitlebarButtonSize}"
                         Padding="0"
                         Background="Transparent"
                         BorderThickness="0"
-                        IconSize="{Binding IconButtonIconSize}" />
+                        IconSize="14" />
                     <StackPanel
                         Classes="pageTitle"
                         Classes.paneClosed="{Binding !#NavView.IsPaneOpen}"
@@ -94,8 +94,8 @@ SPDX-License-Identifier: MPL-2.0
                         </StackPanel.Styles>
                         <ic:Lucide
                             Icon="{Binding CurrentPageIcon}"
-                            Width="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IconButtonIconSize}"
-                            Height="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IconButtonIconSize}"
+                            Width="14"
+                            Height="14"
                             Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                             VerticalAlignment="Center" />
 
@@ -109,7 +109,7 @@ SPDX-License-Identifier: MPL-2.0
                                 <DataTemplate DataType="vm:BreadcrumbItemModel">
                                     <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="4">
                                         <Button
-                                            FontSize="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).TitlebarTextSize}"
+                                            FontSize="{x:Static gv:GlobalViewModel.TitlebarTextSize}"
                                             Padding="5,3"
                                             CornerRadius="6"
                                             Background="Transparent"
@@ -121,14 +121,14 @@ SPDX-License-Identifier: MPL-2.0
                                             IsVisible="{Binding !IsLast}" />
                                         <ic:Lucide
                                             Icon="ChevronRight"
-                                            Width="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).BreadcrumbChevronSize}"
-                                            Height="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).BreadcrumbChevronSize}"
+                                            Width="{x:Static gv:GlobalViewModel.BreadcrumbChevronSize}"
+                                            Height="{x:Static gv:GlobalViewModel.BreadcrumbChevronSize}"
                                             StrokeBrush="{DynamicResource TextFillColorSecondaryBrush}"
                                             VerticalAlignment="Center"
                                             Margin="4,0,0,0"
                                             IsVisible="{Binding !IsLast}" />
                                         <TextBlock
-                                            FontSize="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).TitlebarTextSize}"
+                                            FontSize="{x:Static gv:GlobalViewModel.TitlebarTextSize}"
                                             FontWeight="SemiBold"
                                             Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                             Padding="5,3"
@@ -141,7 +141,7 @@ SPDX-License-Identifier: MPL-2.0
 
                         <TextBlock
                             x:Name="PageTitleTextTitlebar"
-                            FontSize="{Binding TitlebarTextSize}"
+                            FontSize="{x:Static gv:GlobalViewModel.TitlebarTextSize}"
                             FontWeight="SemiBold"
                             Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                             Text="{Binding CurrentPageTitle}"

@@ -12,13 +12,6 @@ namespace Froststrap.UI.Elements.Settings.Pages
         {
             InitializeComponent();
             AttachedToVisualTree += (_, _) => { if (!MainWindow.IsStagingPages) App.FrostRPC?.SetPage("Shortcut"); };
-
-            Loaded += (_, _) =>
-            {
-                ShortcutsGrid.ColumnDefinitions[1].Width = OperatingSystem.IsWindows()
-                    ? new GridLength(1, GridUnitType.Star)
-                    : new GridLength(0);
-            };
         }
     }
 }

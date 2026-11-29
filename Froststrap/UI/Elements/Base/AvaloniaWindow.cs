@@ -17,6 +17,7 @@ using FluentAvalonia.Styling;
 using Froststrap.UI.Utility;
 using SkiaSharp;
 using System.Runtime.CompilerServices;
+using Froststrap.UI.ViewModels;
 
 namespace Froststrap.UI.Elements.Base
 {
@@ -100,7 +101,7 @@ namespace Froststrap.UI.Elements.Base
 
             WindowDecorations = WindowDecorations.Full;
             ExtendClientAreaToDecorationsHint = true;
-            ExtendClientAreaTitleBarHeightHint = OperatingSystem.IsMacOS() ? -1 : 40;
+            ExtendClientAreaTitleBarHeightHint = GlobalViewModel.IsMacOS ? -1 : GlobalViewModel.TitlebarHeight;
             MacOSTitleBar.SetTrafficLightOffset(this, new Point(20, 19));
             TextOptions.SetTextRenderingMode(this, TextRenderingMode.Antialias);
             if (ApplyTopPadding) _contentHost?.Margin = new Thickness(0, 36, 0, 0);
@@ -554,7 +555,7 @@ namespace Froststrap.UI.Elements.Base
 
             var selectedBackdrop = App.Settings.Prop.SelectedBackdrop;
 
-            if (OperatingSystem.IsMacOS())
+            if (GlobalViewModel.IsMacOS)
                 ApplyBlurLightFills(selectedBackdrop == WindowsBackdrops.Blur);
 
             foreach (var window in desktop.Windows)

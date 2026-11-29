@@ -13,8 +13,6 @@ namespace Froststrap.UI.ViewModels.Diagnostics;
 
 internal sealed partial class MainWindowViewModel : NotifyPropertyChangedViewModel
 {
-    public bool IsNotLinux { get; } = !OperatingSystem.IsLinux();
-    public int TitlebarSpaceHeight { get; } = OperatingSystem.IsMacOS() ? 52 : 40;
 
     public ICommand OpenFroststrapLogsCommand { get; } = new RelayCommand(() => OpenFolder(Paths.Logs));
     public ICommand OpenRobloxLogsCommand { get; } = new RelayCommand(() => OpenFolder(App.Clients.Player.Install.LogsRoot!));

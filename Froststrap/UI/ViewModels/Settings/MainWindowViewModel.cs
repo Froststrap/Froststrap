@@ -26,30 +26,15 @@ internal sealed class BreadcrumbItemModel
 
 internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware
 {
-    private bool _isNotLinux = !OperatingSystem.IsLinux();
-    public bool IsNotLinux { get => _isNotLinux; }
-
-    private int _titlebarSpaceHeight = OperatingSystem.IsMacOS() ? 52 : 40;
-    public int TitlebarSpaceHeight { get => _titlebarSpaceHeight; }
-    private Thickness _titlebarPadding = OperatingSystem.IsMacOS() ? new Thickness(95, 0, 12, 0) : OperatingSystem.IsLinux() ? new Thickness(8, 0) : new Thickness(8, 0, 140, 0);
-
     // the traffic lights and caption buttons don't mirror in right-to-left, so the space kept for them can't either
-    public Thickness TitlebarPadding => Locale.RightToLeft
-        ? new Thickness(_titlebarPadding.Right, _titlebarPadding.Top, _titlebarPadding.Left, _titlebarPadding.Bottom)
-        : _titlebarPadding;
-    private Thickness _openSidebarTitleMargin = OperatingSystem.IsMacOS() ? new Thickness(56, 0, 0, 0) : new Thickness(155, 0, 0, 0);
+    public static Thickness TitlebarPadding => Locale.RightToLeft
+        ? new Thickness(GlobalViewModel.TitlebarInset.Right, 0, GlobalViewModel.TitlebarInset.Left, 0)
+        : GlobalViewModel.TitlebarInset;
 
     // lines the title up with the page content; in right-to-left the titlebar padding is swapped, so make up the difference
-    public Thickness OpenSidebarTitleMargin => Locale.RightToLeft
-        ? new Thickness(_openSidebarTitleMargin.Left + _titlebarPadding.Left - _titlebarPadding.Right, _openSidebarTitleMargin.Top, _openSidebarTitleMargin.Right, _openSidebarTitleMargin.Bottom)
-        : _openSidebarTitleMargin;
-    private int _iconButtonSize = OperatingSystem.IsMacOS() ? 28 : 24;
-    public int IconButtonSize { get => _iconButtonSize; }
-    private int _iconButtonIconSize = OperatingSystem.IsMacOS() ? 14 : 14;
-    public int IconButtonIconSize { get => _iconButtonIconSize; }
-    private int _titlebarTextSize = OperatingSystem.IsMacOS() ? 18 : 13;
-    public int TitlebarTextSize { get => _titlebarTextSize; }
-    public int BreadcrumbChevronSize => (int)Math.Round(_titlebarTextSize * 0.625);
+    public static Thickness OpenSidebarTitleMargin => Locale.RightToLeft
+        ? new Thickness(GlobalViewModel.SidebarTitleMargin.Left + GlobalViewModel.TitlebarInset.Left - GlobalViewModel.TitlebarInset.Right, 0, 0, 0)
+        : GlobalViewModel.SidebarTitleMargin;
 
     private static readonly Dictionary<string, LucideIconNames> _pageIconMap = new()
     {

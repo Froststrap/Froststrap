@@ -15,6 +15,7 @@ using Avalonia.Styling;
 using FluentAvalonia.UI.Controls;
 using Froststrap.UI.Elements.Controls;
 using System.Xml.Linq;
+using Froststrap.UI.ViewModels;
 
 namespace Froststrap.UI.Elements.Bootstrapper
 {
@@ -502,7 +503,7 @@ namespace Froststrap.UI.Elements.Bootstrapper
             string? title = xmlElement.Attribute("Title")?.Value ?? "Froststrap";
             dialog.RootTitleBar.Title = title;
 
-            if (OperatingSystem.IsMacOS())
+            if (GlobalViewModel.IsMacOS)
             {
                 dialog.WindowDecorations = WindowDecorations.Full;
                 dialog.ExtendClientAreaToDecorationsHint = true;

@@ -7,6 +7,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
+using Froststrap.UI.ViewModels;
 
 namespace Froststrap.UI.Utility;
 
@@ -19,7 +20,7 @@ internal static class MacOSDock
 
     public static void Initialize()
     {
-        if (!OperatingSystem.IsMacOS())
+        if (!GlobalViewModel.IsMacOS)
             return;
 
         Visual.IsVisibleProperty.Changed.AddClassHandler<Window>((_, _) => Refresh());
@@ -28,7 +29,7 @@ internal static class MacOSDock
 
     public static void Refresh()
     {
-        if (!OperatingSystem.IsMacOS())
+        if (!GlobalViewModel.IsMacOS)
             return;
 
         Dispatcher.UIThread.Post(Apply, DispatcherPriority.Background);

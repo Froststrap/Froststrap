@@ -9,6 +9,7 @@ using Avalonia.Controls.Primitives;
 using System.Diagnostics.CodeAnalysis;
 using System.Xml.Linq;
 using FontFamily = Avalonia.Media.FontFamily;
+using Froststrap.UI.ViewModels;
 
 namespace Froststrap.UI.Elements.Bootstrapper
 {
@@ -157,7 +158,7 @@ namespace Froststrap.UI.Elements.Bootstrapper
 
             string themeRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(dialog.ThemeDir)) + Path.DirectorySeparatorChar;
             string fullPath = Path.GetFullPath(Path.Combine(themeRoot, path));
-            StringComparison comparison = OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+            StringComparison comparison = GlobalViewModel.IsLinux ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
 
             if (!(fullPath + Path.DirectorySeparatorChar).StartsWith(themeRoot, comparison))
                 throw new CustomThemeException("CustomTheme.Errors.PathOutsideTheme", sourcePath);

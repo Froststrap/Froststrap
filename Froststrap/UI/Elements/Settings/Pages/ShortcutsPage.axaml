@@ -30,20 +30,18 @@ SPDX-License-Identifier: MPL-2.0
                 Description="{l:Tr Menu_Shortcuts_General_Description}"
                 Margin="0,4,0,4" />
 
-            <Grid x:Name="ShortcutsGrid" ColumnDefinitions="*,*" ColumnSpacing="8">
+            <UniformGrid Rows="1" ColumnSpacing="8">
                 <controls:ToggleOption
                     x:Name="DesktopOption"
-                    Grid.Column="0"
                     Header="{l:Tr Common_Shortcuts_Desktop}"
                     IsChecked="{Binding DesktopIconTask.NewState}" />
 
                 <controls:ToggleOption
                     x:Name="StartMenuOption"
-                    Grid.Column="1"
                     Header="{l:Tr Common_Shortcuts_StartMenu}"
                     IsVisible="{x:Static gv:GlobalViewModel.IsWindows}"
                     IsChecked="{Binding StartMenuIconTask.NewState}" />
-            </Grid>
+            </UniformGrid>
 
             <controls:SectionHeader
                 Title="{l:Tr Menu_Shortcuts_Function_Title}"

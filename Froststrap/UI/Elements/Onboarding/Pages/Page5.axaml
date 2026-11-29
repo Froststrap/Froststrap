@@ -39,22 +39,18 @@ SPDX-License-Identifier: MPL-2.0
             <StackPanel>
                 <TextBlock Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{l:Tr Menu_Shortcuts_General_Description}" TextAlignment="Center" HorizontalAlignment="Center" Margin="0,0,0,8" />
 
-                <Grid x:Name="ShortcutsGrid" ColumnDefinitions="*, *">
+                <UniformGrid Rows="1" ColumnSpacing="6" Margin="0,0,4,0">
                     <controls:ToggleOption
                         x:Name="DesktopOption"
-                        Grid.Column="0"
-                        Margin="0,0,4,0"
                         Header="{l:Tr Common_Shortcuts_Desktop}"
                         IsChecked="{Binding DesktopIconTask.NewState}" />
 
                     <controls:ToggleOption
                         x:Name="StartMenuOption"
-                        Grid.Column="1"
-                        Margin="2,0,4,0"
                         IsVisible="{x:Static gv:GlobalViewModel.IsWindows}"
                         Header="{l:Tr Common_Shortcuts_StartMenu}"
                         IsChecked="{Binding StartMenuIconTask.NewState}" />
-                </Grid>
+                </UniformGrid>
 
                 <Border Height="8" />
 

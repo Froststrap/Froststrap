@@ -7,6 +7,7 @@ using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
+using Froststrap.UI.ViewModels;
 
 namespace Froststrap.UI.Utility;
 
@@ -39,7 +40,7 @@ internal static class MacOSTitleBar
     private static void Sync(Window window)
     {
         // no-op on non-macOS — safe to leave the properties in cross-platform XAML/code
-        if (!OperatingSystem.IsMacOS())
+        if (!GlobalViewModel.IsMacOS)
             return;
 
         bool wanted = GetTrafficLightOffset(window) is not null;

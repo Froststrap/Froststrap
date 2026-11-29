@@ -6,6 +6,7 @@ SPDX-License-Identifier: MPL-2.0
 
 <base:AvaloniaWindow xmlns="https://github.com/avaloniaui"
                      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                     xmlns:gv="using:Froststrap.UI.ViewModels"
                      xmlns:base="using:Froststrap.UI.Elements.Base"
                      xmlns:l="using:Froststrap.UI.Localisation"
                      xmlns:vm="using:Froststrap.UI.ViewModels.About"
@@ -20,10 +21,10 @@ SPDX-License-Identifier: MPL-2.0
     <Grid x:Name="RootGrid" RowDefinitions="Auto,*">
         <Panel
             Grid.Row="0"
-            Height="{Binding TitlebarSpaceHeight}"
+            Height="{x:Static gv:GlobalViewModel.TitlebarHeight}"
             Background="{DynamicResource ControlFillColorDefaultBrush}"
             PointerPressed="TitleBarGrid_PointerPressed"
-            IsVisible="{Binding IsNotLinux}"
+            IsVisible="{x:Static gv:GlobalViewModel.IsWindowsOrMacOS}"
         />
 
         <Grid Grid.Row="1" Name="MainGrid">
