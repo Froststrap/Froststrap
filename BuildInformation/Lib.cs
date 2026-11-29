@@ -48,9 +48,9 @@ public class BuildIdentifiers
 #if ARCH_ARM64
             return Cpu.Aarch64;
 #elif ARCH_X64
-            return Cpu.x86_64;
+            return Cpu.X86_64;
 #elif ARCH_X86
-            return Cpu.x86;
+            return Cpu.X86;
 #else
             return Cpu.Unknown;
 #endif
