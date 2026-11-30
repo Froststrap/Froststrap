@@ -217,7 +217,7 @@ SPDX-License-Identifier: MPL-2.0
 
                                 <controls:OptionControl Header="{l:Tr Menu_Integrations_Custom_AppLocation}">
                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Width="360">
-                                        <TextBox PlaceholderText="/bin/sh" Text="{Binding Location}" />
+                                        <TextBox PlaceholderText="{x:Static gv:GlobalViewModel.IntegrationLocationPlaceholder}" Text="{Binding Location}" />
                                         <controls:IconButton
                                             Grid.Column="1"
                                             Icon="Folder"
@@ -230,7 +230,7 @@ SPDX-License-Identifier: MPL-2.0
                                 <controls:OptionControl Header="{l:Tr Menu_Integrations_Custom_LaunchArgs}">
                                     <TextBox
                                         Width="360"
-                                        PlaceholderText="{l:Tr Menu_Integrations_Custom_LaunchArgs_Placeholder, Template='-c &quot;echo {0}&quot;'}"
+                                        PlaceholderText="{x:Static gv:GlobalViewModel.IntegrationArgsPlaceholder}"
                                         Text="{Binding LaunchArgs}" />
                                 </controls:OptionControl>
 

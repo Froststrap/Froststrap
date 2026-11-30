@@ -29,6 +29,13 @@ internal static class GlobalViewModel
 
     public static double TitlebarButtonSize { get; } = IsMacOS ? 28 : 24;
 
+    /// <summary>Example shell show as custom location placeholder</summary>
+    public static string IntegrationLocationPlaceholder { get; } = IsWindows ? @"cmd.exe" : "/bin/sh";
+
+    /// <summary>Example argument match <see cref="IntegrationLocationPlaceholder"/>.</summary>
+    public static string IntegrationArgsPlaceholder =>
+        $"{(IsWindows ? "/c" : "-c")} \"echo {Strings.Menu_Integrations_Custom_LaunchArgs_Placeholder}\"";
+
     public static double TitlebarTextSize { get; } = IsMacOS ? 18 : 13;
 
     public static double BreadcrumbChevronSize { get; } = Math.Round(TitlebarTextSize * 0.625);
