@@ -28,28 +28,9 @@ SPDX-License-Identifier: MPL-2.0
                 </controls:CardExpander.HeaderContent>
 
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Height="320">
-                    <ItemsControl ItemsSource="{Binding GlyphItems}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <WrapPanel HorizontalAlignment="Left" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Border Margin="4"
-                                        Padding="8"
-                                        Width="56"
-                                        Height="56"
-                                        BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-                                        BorderThickness="1"
-                                        CornerRadius="4">
-                                    <Viewbox Stretch="Uniform">
-                                        <Path Data="{Binding Data}" Fill="{Binding Brush}" Margin="0,0,10,8"/>
-                                    </Viewbox>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                    <controls:GlyphGrid ItemsSource="{Binding GlyphItems}"
+                                        GlyphMargin="0,0,10,8"
+                                        TileBorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" />
                 </ScrollViewer>
             </controls:CardExpander>
 

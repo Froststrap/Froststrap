@@ -250,32 +250,12 @@ SPDX-License-Identifier: MPL-2.0
                                     </StackPanel>
                                 </Grid>
 
-                                <ItemsControl ItemsSource="{Binding PreviewGlyphItems}"
-                                              IsVisible="{Binding !IsLoadingPreview, FallbackValue=True}">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <WrapPanel HorizontalAlignment="Center" />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Border Margin="4"
-                                                    Padding="8"
-                                                    Width="56"
-                                                    Height="56"
-                                                    Background="{DynamicResource ControlFillColorSecondaryBrush}"
-                                                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-                                                    BorderThickness="1"
-                                                    CornerRadius="4">
-                                                <Viewbox Stretch="Uniform">
-                                                    <Path Data="{Binding Data}"
-                                                          Fill="{Binding Brush}"
-                                                          Margin="0,0,10,8"/>
-                                                </Viewbox>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
+                                <controls:GlyphGrid ItemsSource="{Binding PreviewGlyphItems}"
+                                                    IsVisible="{Binding !IsLoadingPreview, FallbackValue=True}"
+                                                    TileAlignment="Center"
+                                                    GlyphMargin="0,0,10,8"
+                                                    TileBackground="{DynamicResource ControlFillColorSecondaryBrush}"
+                                                    TileBorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" />
                             </Grid>
                         </ScrollViewer>
 
