@@ -835,7 +835,6 @@
   "Menu_RegionSelector_ServerSize": "حجم الخادم:",
   "Menu_RegionSelector_SmallServers": "الخوادم الصغيرة",
   "Menu_RegionSelector_Title": "محدد المنطقة",
-  "Menu_Restart": "إعادة التشغيل",
   "Menu_Save": "حفظ",
   "Menu_SearchBar_AutoJoin": "الوضع التلقائي: البحث عن أفضل منطقة لك...",
   "Menu_SearchBar_JoinError": "فشل الانضمام إلى اللعبة: {0}",

@@ -8,6 +8,8 @@ using Avalonia.Input.Platform;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using Froststrap.Integrations;
+using Froststrap.UI.Localisation;
+using Froststrap.UI.ViewModels;
 
 namespace Froststrap.UI.Elements.ContextMenu
 {
@@ -89,7 +91,7 @@ namespace Froststrap.UI.Elements.ContextMenu
                         GameHistoryMenuItem?.SetValue(MenuItem.IsVisibleProperty, false);
                         AutoJoinRegionMenuItem?.SetValue(MenuItem.IsVisibleProperty, false);
                         SoftkeyMenuItem?.SetValue(MenuItem.IsVisibleProperty, false);
-                        CloseRobloxMenuItem?.SetValue(MenuItem.HeaderProperty, Strings.Menu_ContextMenu_CloseStudio);
+                        CloseRobloxMenuItem?.Bind(MenuItem.HeaderProperty, TrExtension.Binding(nameof(Strings.Menu_ContextMenu_CloseStudio)));
 
                         if (App.Settings.Prop.PlaytimeCounter)
                         {
@@ -104,7 +106,7 @@ namespace Froststrap.UI.Elements.ContextMenu
 
                         GameHistoryMenuItem?.SetValue(MenuItem.IsVisibleProperty, App.Settings.Prop.ShowGameHistoryMenu);
 
-                        SoftkeyMenuItem?.IsVisible = App.Settings.Prop.SoftKeyEnabled && session?.Softkey != null && OperatingSystem.IsWindows();
+                        SoftkeyMenuItem?.IsVisible = App.Settings.Prop.SoftKeyEnabled && session?.Softkey != null && GlobalViewModel.IsWindows;
                         SoftkeyMenuItem?.IsChecked = true;
                     }
 

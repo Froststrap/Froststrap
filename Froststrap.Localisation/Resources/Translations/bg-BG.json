@@ -829,7 +829,6 @@
   "Menu_RegionSelector_ServerSize": "Размер на сървъра:",
   "Menu_RegionSelector_SmallServers": "Малки сървъри",
   "Menu_RegionSelector_Title": "Избор на регион",
-  "Menu_Restart": "Рестартиране",
   "Menu_Save": "Запази",
   "Menu_SearchBar_AutoJoin": "Автоматичен режим: Търсене на най-подходящия за вас регион...",
   "Menu_SearchBar_JoinError": "Не успях да се присъединя към играта: {0}",

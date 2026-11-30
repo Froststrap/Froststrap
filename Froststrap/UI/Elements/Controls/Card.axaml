@@ -18,30 +18,9 @@ SPDX-License-Identifier: MPL-2.0
                 <BrushTransition Property="Background" Duration="0:0:0.083" />
             </Transitions>
         </Setter>
-        <Setter Property="Template">
-            <ControlTemplate>
-                <Border Name="PART_RootBorder"
-                        Background="{TemplateBinding Background}"
-                        BorderBrush="{TemplateBinding BorderBrush}"
-                        BorderThickness="{TemplateBinding BorderThickness}"
-                        CornerRadius="{TemplateBinding CornerRadius}"
-                        Padding="{TemplateBinding Padding}">
-                    <ContentPresenter Name="PART_ContentPresenter"
-                                      Content="{TemplateBinding Content}"
-                                      ContentTemplate="{TemplateBinding ContentTemplate}"
-                                      HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                      VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
-                </Border>
-            </ControlTemplate>
-        </Setter>
     </Style>
 
     <Style Selector="controls|Card:pointerover">
         <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
     </Style>
-
-    <Style Selector="controls|Card:pressed">
-        <Setter Property="Background" Value="{DynamicResource ControlFillColorTertiaryBrush}" />
-    </Style>
-
 </Styles>

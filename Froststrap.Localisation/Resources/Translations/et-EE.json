@@ -820,7 +820,6 @@
   "Menu_RegionSelector_ServerSize": "Serveri suurus:",
   "Menu_RegionSelector_SmallServers": "Väikesed serverid",
   "Menu_RegionSelector_Title": "Piirkonna valija",
-  "Menu_Restart": "Taaskäivita",
   "Menu_Save": "Salvesta",
   "Menu_SearchBar_AutoJoin": "Automaatrežiim: otsin sulle sobivaimat piirkonda...",
   "Menu_SearchBar_JoinError": "Mänguga ühinemine ebaõnnestus: {0}",

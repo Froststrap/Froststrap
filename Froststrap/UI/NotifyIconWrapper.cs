@@ -9,6 +9,7 @@ using Avalonia.Threading;
 using Froststrap.Integrations.ActivityWatcher;
 using Froststrap.UI.Elements.ContextMenu;
 using Froststrap.UI.Utility;
+using Froststrap.UI.ViewModels;
 
 namespace Froststrap.UI;
 
@@ -110,7 +111,7 @@ internal sealed class NotifyIconWrapper : IDisposable
 
     private void OnTrayIconClicked(object? sender, EventArgs e)
     {
-        if (!OperatingSystem.IsWindows())
+        if (!GlobalViewModel.IsWindows)
             return;
 
         DateTime now = DateTime.Now;

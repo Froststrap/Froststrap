@@ -806,7 +806,6 @@
   "Menu_RegionSelector_ServerSize": "Serverstorlek:",
   "Menu_RegionSelector_SmallServers": "Små servrar",
   "Menu_RegionSelector_Title": "Regionväljare",
-  "Menu_Restart": "Starta om",
   "Menu_Save": "Spara",
   "Menu_SearchBar_AutoJoin": "Automatiskt läge: Söker efter det bästa området för dig...",
   "Menu_SearchBar_JoinError": "Det gick inte att ansluta till spelet: {0}",

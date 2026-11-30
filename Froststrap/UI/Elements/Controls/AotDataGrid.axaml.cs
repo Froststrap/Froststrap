@@ -5,6 +5,7 @@
 using Avalonia;
 using Avalonia.Collections;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Layout;
@@ -107,6 +108,7 @@ namespace Froststrap.UI.Elements.Controls
         private bool _sortDescending;
         private bool _rebuilding;
         private double _headerScrollbarOffset = -1;
+        private ScrollViewer? _scrollViewer;
 
         public AotDataGrid()
         {
@@ -117,8 +119,9 @@ namespace Froststrap.UI.Elements.Controls
             _root.Children.Add(_headerBorder);
 
             _listBox.ItemsSource = _view;
-            _listBox.ItemTemplate = new FuncDataTemplate(_ => true, (item, _) => BuildRow(item), false);
+            _listBox.ItemTemplate = new FuncDataTemplate(_ => true, (_, _) => BuildRow(), true);
             _listBox.SelectionChanged += (_, e) => SelectionChanged?.Invoke(this, e);
+            _listBox.TemplateApplied += (_, _) => _scrollViewer = null;
             _listBox.LayoutUpdated += (_, _) => UpdateHeaderOffset();
             Grid.SetRow(_listBox, 1);
             _root.Children.Add(_listBox);
@@ -520,7 +523,8 @@ namespace Froststrap.UI.Elements.Controls
             return cell;
         }
 
-        private Grid BuildRow(object? item)
+        // rows are recycled: each cell follows the row's DataContext rather than holding its item
+        private Grid BuildRow()
         {
             var grid = new Grid { MinHeight = RowHeight };
 
@@ -539,14 +543,14 @@ namespace Froststrap.UI.Elements.Controls
                 grid.ColumnDefinitions.Add(definition);
                 RegisterDefinition(column, definition);
 
-                var cell = new ContentControl
+                var cell = new ContentPresenter
                 {
-                    Content = item,
                     ContentTemplate = column.CellTemplate,
                     HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                    VerticalContentAlignment = VerticalAlignment.Center,
-                    Margin = new Thickness(6, 0, 6, 0)
+                    VerticalContentAlignment = VerticalAlignment.Stretch,
+                    Margin = default
                 };
+                cell.Bind(ContentPresenter.ContentProperty, grid.GetObservable(DataContextProperty));
 
                 Grid.SetColumn(cell, index);
                 grid.Children.Add(cell);
@@ -583,7 +587,8 @@ namespace Froststrap.UI.Elements.Controls
 
         private void UpdateHeaderOffset()
         {
-            var scrollViewer = _listBox.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
+            _scrollViewer ??= _listBox.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
+            var scrollViewer = _scrollViewer;
             double offset = scrollViewer is null
                 ? 0
                 : Math.Max(0, _listBox.Bounds.Width - scrollViewer.Viewport.Width);

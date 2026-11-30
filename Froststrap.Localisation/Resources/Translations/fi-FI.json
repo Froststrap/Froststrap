@@ -821,7 +821,6 @@
   "Menu_RegionSelector_ServerSize": "Palvelimen koko:",
   "Menu_RegionSelector_SmallServers": "Pienet palvelimet",
   "Menu_RegionSelector_Title": "Alueen valinta",
-  "Menu_Restart": "Käynnistä uudelleen",
   "Menu_Save": "Tallenna",
   "Menu_SearchBar_AutoJoin": "Automaattitila: Etsitään sinulle sopivin alue...",
   "Menu_SearchBar_JoinError": "Peliin liittymistä ei onnistunut: {0}",

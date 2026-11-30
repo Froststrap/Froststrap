@@ -10,7 +10,7 @@ SPDX-License-Identifier: MPL-2.0
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Froststrap.UI.Elements.Controls"
     xmlns:models="using:Froststrap.Models"
-    xmlns:resources="using:Froststrap.Localisation"
+    xmlns:l="using:Froststrap.UI.Localisation"
     xmlns:ui="using:FluentAvalonia.UI.Controls"
     xmlns:vm="using:Froststrap.UI.ViewModels.Dialogs"
     x:DataType="vm:CommunityModInfoViewModel"
@@ -57,7 +57,7 @@ SPDX-License-Identifier: MPL-2.0
                                          Background="#66000000"
                                          BorderThickness="0"
                                          Foreground="White"
-                                         ToolTip.Tip="{x:Static resources:Strings.Common_Close}" />
+                                         ToolTip.Tip="{l:Tr Common_Close}" />
 
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" Margin="20,0,20,16" VerticalAlignment="Bottom">
                         <StackPanel Spacing="2" VerticalAlignment="Bottom">
@@ -88,25 +88,13 @@ SPDX-License-Identifier: MPL-2.0
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
 
                         <StackPanel Spacing="8" IsVisible="{Binding Mod.IsColorMod}">
-                            <TextBlock Text="{x:Static resources:Strings.Common_GlyphPreview}" FontWeight="SemiBold" />
+                            <TextBlock Text="{l:Tr Common_GlyphPreview}" FontWeight="SemiBold" />
                             <Panel>
-                                <ItemsControl ItemsSource="{Binding GlyphItems}">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <WrapPanel />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="models:GlyphItem">
-                                            <Border Width="48" Height="48" Margin="3" Padding="8" CornerRadius="6"
-                                                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1">
-                                                <Viewbox>
-                                                    <Path Data="{Binding Data}" Fill="{Binding Brush}" />
-                                                </Viewbox>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
+                                <controls:GlyphGrid ItemsSource="{Binding GlyphItems}"
+                                                    TileSize="48"
+                                                    TileMargin="3"
+                                                    TileCornerRadius="6"
+                                                    TileBorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" />
                                 <ui:FAProgressRing IsIndeterminate="True" IsVisible="{Binding IsLoadingGlyphs}" Width="24" Height="24" />
                             </Panel>
                         </StackPanel>

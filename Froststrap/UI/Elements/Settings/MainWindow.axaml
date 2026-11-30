@@ -14,11 +14,11 @@ SPDX-License-Identifier: MPL-2.0
     xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
     xmlns:local="using:Froststrap.UI.Elements.Settings"
     xmlns:enums="using:Froststrap.Enums"
-    xmlns:resources="using:Froststrap.Localisation"
+    xmlns:l="using:Froststrap.UI.Localisation"
     xmlns:transitions="using:Froststrap.UI.Utility"
     xmlns:ui="using:FluentAvalonia.UI.Controls"
     xmlns:vm="using:Froststrap.UI.ViewModels.Settings"
-    Title="{x:Static resources:Strings.Menu_Title}"
+    Title="{l:Tr Menu_Title}"
     WindowDecorationsTheme="{StaticResource SettingsWindowDecorationsTheme}"
     Width="1125"
     Height="700"
@@ -44,7 +44,7 @@ SPDX-License-Identifier: MPL-2.0
     <Grid x:Name="RootGrid" RowDefinitions="Auto,*,56">
         <Border
             Grid.Row="0"
-            Height="{Binding TitlebarSpaceHeight}"
+            Height="{x:Static gv:GlobalViewModel.TitlebarHeight}"
             Padding="{Binding TitlebarPadding}"
             Background="{DynamicResource ControlFillColorDefaultBrush}"
             PointerPressed="TitleBarGrid_PointerPressed"
@@ -54,21 +54,21 @@ SPDX-License-Identifier: MPL-2.0
                     <controls:IconButton
                         Icon="PanelLeft"
                         Click="ToggleSidebar"
-                        Width="{Binding IconButtonSize}"
-                        Height="{Binding IconButtonSize}"
+                        Width="{x:Static gv:GlobalViewModel.TitlebarButtonSize}"
+                        Height="{x:Static gv:GlobalViewModel.TitlebarButtonSize}"
                         Padding="0"
                         Background="Transparent"
                         BorderThickness="0"
-                        IconSize="{Binding IconButtonIconSize}" />
+                        IconSize="14" />
                     <controls:IconButton
                         Icon="Search"
                         Click="OpenSearchOverlay"
-                        Width="{Binding IconButtonSize}"
-                        Height="{Binding IconButtonSize}"
+                        Width="{x:Static gv:GlobalViewModel.TitlebarButtonSize}"
+                        Height="{x:Static gv:GlobalViewModel.TitlebarButtonSize}"
                         Padding="0"
                         Background="Transparent"
                         BorderThickness="0"
-                        IconSize="{Binding IconButtonIconSize}" />
+                        IconSize="14" />
                     <StackPanel
                         Classes="pageTitle"
                         Classes.paneClosed="{Binding !#NavView.IsPaneOpen}"
@@ -94,8 +94,8 @@ SPDX-License-Identifier: MPL-2.0
                         </StackPanel.Styles>
                         <ic:Lucide
                             Icon="{Binding CurrentPageIcon}"
-                            Width="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IconButtonIconSize}"
-                            Height="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IconButtonIconSize}"
+                            Width="14"
+                            Height="14"
                             Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                             VerticalAlignment="Center" />
 
@@ -109,7 +109,7 @@ SPDX-License-Identifier: MPL-2.0
                                 <DataTemplate DataType="vm:BreadcrumbItemModel">
                                     <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="4">
                                         <Button
-                                            FontSize="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).TitlebarTextSize}"
+                                            FontSize="{x:Static gv:GlobalViewModel.TitlebarTextSize}"
                                             Padding="5,3"
                                             CornerRadius="6"
                                             Background="Transparent"
@@ -121,14 +121,14 @@ SPDX-License-Identifier: MPL-2.0
                                             IsVisible="{Binding !IsLast}" />
                                         <ic:Lucide
                                             Icon="ChevronRight"
-                                            Width="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).BreadcrumbChevronSize}"
-                                            Height="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).BreadcrumbChevronSize}"
+                                            Width="{x:Static gv:GlobalViewModel.BreadcrumbChevronSize}"
+                                            Height="{x:Static gv:GlobalViewModel.BreadcrumbChevronSize}"
                                             StrokeBrush="{DynamicResource TextFillColorSecondaryBrush}"
                                             VerticalAlignment="Center"
                                             Margin="4,0,0,0"
                                             IsVisible="{Binding !IsLast}" />
                                         <TextBlock
-                                            FontSize="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).TitlebarTextSize}"
+                                            FontSize="{x:Static gv:GlobalViewModel.TitlebarTextSize}"
                                             FontWeight="SemiBold"
                                             Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                             Padding="5,3"
@@ -141,7 +141,7 @@ SPDX-License-Identifier: MPL-2.0
 
                         <TextBlock
                             x:Name="PageTitleTextTitlebar"
-                            FontSize="{Binding TitlebarTextSize}"
+                            FontSize="{x:Static gv:GlobalViewModel.TitlebarTextSize}"
                             FontWeight="SemiBold"
                             Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                             Text="{Binding CurrentPageTitle}"
@@ -170,25 +170,25 @@ SPDX-License-Identifier: MPL-2.0
             IsPaneToggleButtonVisible="False"
             PaneDisplayMode="Left">
             <ui:FANavigationView.MenuItems>
-                <ui:FANavigationViewItem Content="{x:Static resources:Strings.Menu_Integrations_Title}" Tag="integrations">
+                <ui:FANavigationViewItem Content="{l:Tr Menu_Integrations_Title}" Tag="integrations">
                     <ui:FANavigationViewItem.Icon>
                         <ic:Lucide Icon="Plus" />
                     </ui:FANavigationViewItem.Icon>
                 </ui:FANavigationViewItem>
 
-                <ui:FANavigationViewItem Content="{x:Static resources:Strings.Menu_Bootstrapper_Title}" Tag="bootstrapper">
+                <ui:FANavigationViewItem Content="{l:Tr Menu_Bootstrapper_Title}" Tag="bootstrapper">
                     <ui:FANavigationViewItem.Icon>
                         <ic:Lucide Icon="Play" />
                     </ui:FANavigationViewItem.Icon>
                 </ui:FANavigationViewItem>
 
-                <ui:FANavigationViewItem Content="{x:Static resources:Strings.Menu_QuickPlay_Title}" Tag="quickplay">
+                <ui:FANavigationViewItem Content="{l:Tr Menu_QuickPlay_Title}" Tag="quickplay">
                     <ui:FANavigationViewItem.Icon>
                         <ic:Lucide Icon="Gamepad2" />
                     </ui:FANavigationViewItem.Icon>
                 </ui:FANavigationViewItem>
 
-                <ui:FANavigationViewItem Content="{x:Static resources:Strings.Common_Deployment}" Tag="channels">
+                <ui:FANavigationViewItem Content="{l:Tr Common_Deployment}" Tag="channels">
                     <ui:FANavigationViewItem.Icon>
                         <ic:Lucide Icon="HardDriveUpload" />
                     </ui:FANavigationViewItem.Icon>
@@ -196,13 +196,13 @@ SPDX-License-Identifier: MPL-2.0
 
                 <ui:FANavigationViewItemSeparator />
 
-                <ui:FANavigationViewItem Content="{x:Static resources:Strings.Menu_PresetMods_Title}" Tag="mods">
+                <ui:FANavigationViewItem Content="{l:Tr Menu_PresetMods_Title}" Tag="mods">
                     <ui:FANavigationViewItem.Icon>
                         <ic:Lucide Icon="BookOpen" />
                     </ui:FANavigationViewItem.Icon>
                 </ui:FANavigationViewItem>
 
-                <ui:FANavigationViewItem Content="{x:Static resources:Strings.Menu_Appearance_Title}" Tag="appearance">
+                <ui:FANavigationViewItem Content="{l:Tr Menu_Appearance_Title}" Tag="appearance">
                     <ui:FANavigationViewItem.Icon>
                         <ic:Lucide Icon="Palette" />
                     </ui:FANavigationViewItem.Icon>
@@ -210,19 +210,19 @@ SPDX-License-Identifier: MPL-2.0
 
                 <ui:FANavigationViewItemSeparator />
 
-                <ui:FANavigationViewItem Content="{x:Static resources:Strings.Menu_FastFlags_Title}" Tag="fastflags">
+                <ui:FANavigationViewItem Content="{l:Tr Menu_FastFlags_Title}" Tag="fastflags">
                     <ui:FANavigationViewItem.Icon>
                         <ic:Lucide Icon="Flag" />
                     </ui:FANavigationViewItem.Icon>
                 </ui:FANavigationViewItem>
 
-                <ui:FANavigationViewItem Name="gbs" Content="{x:Static resources:Strings.Menu_GlobalSettings_Title}" Tag="globalsettings">
+                <ui:FANavigationViewItem Name="gbs" Content="{l:Tr Menu_GlobalSettings_Title}" Tag="globalsettings">
                     <ui:FANavigationViewItem.Icon>
                         <ic:Lucide Icon="PenLine" />
                     </ui:FANavigationViewItem.Icon>
                 </ui:FANavigationViewItem>
 
-                <ui:FANavigationViewItem Name="linux" IsVisible="{x:Static gv:GlobalViewModel.HasClientSettingsPage}" Content="{x:Static resources:Strings.Menu_LinuxSettings_Title}" Tag="linuxsettings">
+                <ui:FANavigationViewItem Name="linux" IsVisible="{x:Static gv:GlobalViewModel.HasClientSettingsPage}" Content="{l:Tr Menu_LinuxSettings_Title}" Tag="linuxsettings">
                     <ui:FANavigationViewItem.Icon>
                         <ic:Lucide Icon="Settings" />
                     </ui:FANavigationViewItem.Icon>
@@ -230,13 +230,13 @@ SPDX-License-Identifier: MPL-2.0
 
                 <ui:FANavigationViewItemSeparator />
 
-                <ui:FANavigationViewItem Content="{x:Static resources:Strings.Menu_RegionSelector_Title}" Tag="regionselector">
+                <ui:FANavigationViewItem Content="{l:Tr Menu_RegionSelector_Title}" Tag="regionselector">
                     <ui:FANavigationViewItem.Icon>
                         <ic:Lucide Icon="Globe" />
                     </ui:FANavigationViewItem.Icon>
                 </ui:FANavigationViewItem>
 
-                <ui:FANavigationViewItem Content="{x:Static resources:Strings.Common_Shortcuts}" Tag="shortcuts">
+                <ui:FANavigationViewItem Content="{l:Tr Common_Shortcuts}" Tag="shortcuts">
                     <ui:FANavigationViewItem.Icon>
                         <ic:Lucide Icon="Link2" />
                     </ui:FANavigationViewItem.Icon>
@@ -272,7 +272,7 @@ SPDX-License-Identifier: MPL-2.0
             Background="{DynamicResource ControlFillColorDefaultBrush}"
             BorderBrush="{DynamicResource ControlStrokeColorDefault}"
             BorderThickness="0,1,0,0">
-            <Grid ColumnDefinitions="Auto, *, Auto, Auto, Auto, Auto" ColumnSpacing="8">
+            <Grid ColumnDefinitions="Auto, *, Auto, Auto, Auto" ColumnSpacing="8">
                 <controls:IconButton
                     FontWeight="SemiBold"
                     Grid.Column="0"
@@ -281,7 +281,7 @@ SPDX-License-Identifier: MPL-2.0
                     Height="36"
                     Padding="20,0"
                     Command="{Binding OpenAboutCommand}"
-                    Content="{x:Static resources:Strings.Menu_About_Title}"
+                    Content="{l:Tr Menu_About_Title}"
                 />
                 <controls:IconButton Grid.Column="2"
                                      FontWeight="SemiBold"
@@ -298,7 +298,7 @@ SPDX-License-Identifier: MPL-2.0
                                     <ic:Lucide Icon="Gamepad2" />
                                 </MenuItem.Icon>
                             </MenuItem>
-                            <MenuItem Header="{x:Static resources:Strings.Common_Studio}" Command="{Binding SetLaunchModeCommand}"
+                            <MenuItem Header="{l:Tr Common_Studio}" Command="{Binding SetLaunchModeCommand}"
                                       CommandParameter="{x:Static enums:LaunchMode.Studio}">
                                 <MenuItem.Icon>
                                     <ic:Lucide Icon="Wrench" />
@@ -313,23 +313,15 @@ SPDX-License-Identifier: MPL-2.0
                     Height="36"
                     Padding="20,0"
                     Classes="accent"
-                    Command="{Binding RestartAppCommand}"
-                    Content="{x:Static resources:Strings.Menu_Restart}" />
+                    Command="{Binding SaveSettingsCommand}"
+                    Content="{l:Tr Menu_Save}" />
                 <Button
                     FontWeight="SemiBold"
                     Grid.Column="4"
                     Height="36"
                     Padding="20,0"
-                    Classes="accent"
-                    Command="{Binding SaveSettingsCommand}"
-                    Content="{x:Static resources:Strings.Menu_Save}" />
-                <Button
-                    FontWeight="SemiBold"
-                    Grid.Column="5"
-                    Height="36"
-                    Padding="20,0"
                     Command="{Binding CloseWindowCommand}"
-                    Content="{x:Static resources:Strings.Common_Close}" />
+                    Content="{l:Tr Common_Close}" />
             </Grid>
         </Border>
 

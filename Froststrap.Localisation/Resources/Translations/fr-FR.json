@@ -809,7 +809,6 @@
   "Menu_RegionSelector_ServerSize": "Taille du serveur :",
   "Menu_RegionSelector_SmallServers": "Petits serveurs",
   "Menu_RegionSelector_Title": "Sélection de la région",
-  "Menu_Restart": "Redémarrer",
   "Menu_Save": "Enregistrer",
   "Menu_SearchBar_AutoJoin": "Mode automatique : recherche de la région la mieux adaptée à vos besoins...",
   "Menu_SearchBar_JoinError": "Échec de la connexion à la partie : {0}",

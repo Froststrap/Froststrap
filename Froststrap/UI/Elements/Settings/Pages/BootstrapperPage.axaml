@@ -9,7 +9,7 @@ SPDX-License-Identifier: MPL-2.0
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Froststrap.UI.Elements.Controls"
-    xmlns:resources="using:Froststrap.Localisation"
+    xmlns:l="using:Froststrap.UI.Localisation"
     xmlns:vm="using:Froststrap.UI.ViewModels.Settings"
     xmlns:ui="using:FluentAvalonia.UI.Controls"
     xmlns:gv="using:Froststrap.UI.ViewModels"
@@ -18,13 +18,13 @@ SPDX-License-Identifier: MPL-2.0
     <ScrollViewer VerticalScrollBarVisibility="Hidden">
         <StackPanel Margin="14,10">
             <controls:ToggleOption
-                Header="{x:Static resources:Strings.Menu_Bootstrapper_ConfirmLaunches_Title}"
-                Description="{x:Static resources:Strings.Menu_Bootstrapper_ConfirmLaunches_Description}"
+                Header="{l:Tr Menu_Bootstrapper_ConfirmLaunches_Title}"
+                Description="{l:Tr Menu_Bootstrapper_ConfirmLaunches_Description}"
                 IsChecked="{Binding ConfirmLaunches}" />
 
             <controls:CardExpander
-                Header="{x:Static resources:Strings.Menu_Bootstrapper_EnableVirtualDisplay_Title}"
-                Description="{x:Static resources:Strings.Menu_Bootstrapper_EnableVirtualDisplay_Description}"
+                Header="{l:Tr Menu_Bootstrapper_EnableVirtualDisplay_Title}"
+                Description="{l:Tr Menu_Bootstrapper_EnableVirtualDisplay_Description}"
                 IsExpanded="{Binding LaunchWithVirtualDisplay, Mode=TwoWay}"
                 IsVisible="{x:Static gv:GlobalViewModel.IsMacOS}"
                 Classes="NoUserExpansion">
@@ -61,8 +61,8 @@ SPDX-License-Identifier: MPL-2.0
                     </controls:OptionControl>
 
                     <controls:CardExpander
-                        Header="{x:Static resources:Strings.Menu_Bootstrapper_VirtualDisplayHz_Title}"
-                        Description="{x:Static resources:Strings.Menu_Bootstrapper_VirtualDisplayHz_Description}"
+                        Header="{l:Tr Menu_Bootstrapper_VirtualDisplayHz_Title}"
+                        Description="{l:Tr Menu_Bootstrapper_VirtualDisplayHz_Description}"
                         IsExpanded="{Binding HasVirtualDisplayHzEntries, Mode=OneWay}"
                         Classes="NoUserExpansion">
                         <controls:CardExpander.HeaderContent>
@@ -71,7 +71,7 @@ SPDX-License-Identifier: MPL-2.0
                                     Width="150"
                                     Height="32"
                                     VerticalContentAlignment="Center"
-                                    PlaceholderText="{x:Static resources:Strings.Menu_Bootstrapper_VirtualDisplayHz_Placeholder}"
+                                    PlaceholderText="{l:Tr Menu_Bootstrapper_VirtualDisplayHz_Placeholder}"
                                     Text="{Binding NewVirtualDisplayHz, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
                                     <TextBox.KeyBindings>
                                         <KeyBinding Gesture="Enter" Command="{Binding AddVirtualDisplayHzCommand}" />
@@ -80,7 +80,7 @@ SPDX-License-Identifier: MPL-2.0
                                 <Button
                                     Height="32"
                                     VerticalContentAlignment="Center"
-                                    Content="{x:Static resources:Strings.Common_Add}"
+                                    Content="{l:Tr Common_Add}"
                                     Command="{Binding AddVirtualDisplayHzCommand}" />
                             </StackPanel>
                         </controls:CardExpander.HeaderContent>
@@ -97,7 +97,7 @@ SPDX-License-Identifier: MPL-2.0
                                             MinHeight="32"
                                             Padding="0"
                                             Classes="Danger"
-                                            ToolTip.Tip="{x:Static resources:Strings.Common_Remove}" />
+                                            ToolTip.Tip="{l:Tr Common_Remove}" />
                                     </controls:OptionControl>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -107,20 +107,20 @@ SPDX-License-Identifier: MPL-2.0
             </controls:CardExpander>
 
             <controls:ToggleOption
-                Header="{x:Static resources:Strings.Menu_Bootstrapper_CloseCrashHandler_Title}"
-                Description="{x:Static resources:Strings.Menu_Bootstrapper_CloseCrashHandler_Description}"
+                Header="{l:Tr Menu_Bootstrapper_CloseCrashHandler_Title}"
+                Description="{l:Tr Menu_Bootstrapper_CloseCrashHandler_Description}"
                 IsVisible="{x:Static gv:GlobalViewModel.IsWindows}"
                 IsChecked="{Binding CloseCrashHandler}" />
 
             <controls:ToggleOption
-                Header="{x:Static resources:Strings.Menu_Bootstrapper_BackgroundUpdates_Title}"
-                Description="{x:Static resources:Strings.Menu_Bootstrapper_BackgroundUpdates_Description}"
+                Header="{l:Tr Menu_Bootstrapper_BackgroundUpdates_Title}"
+                Description="{l:Tr Menu_Bootstrapper_BackgroundUpdates_Description}"
                 IsVisible="{x:Static gv:GlobalViewModel.IsWindows}"
                 IsChecked="{Binding BackgroundUpdates}" />
 
             <controls:OptionControl
-                Header="{x:Static resources:Strings.Menu_Bootstrapper_AllowCookieAccess_Title}"
-                Description="{Binding Source={x:Static resources:Strings.Menu_Bootstrapper_AllowCookieAccess_Description}, Converter={StaticResource StringFormatConverter}, ConverterParameter='https://docs.froststrap.xyz/docs/account-manager/account-access#what-froststrap-can-access'}">
+                Header="{l:Tr Menu_Bootstrapper_AllowCookieAccess_Title}"
+                Description="{l:Tr Menu_Bootstrapper_AllowCookieAccess_Description, Args='https://docs.froststrap.xyz/docs/account-manager/account-access#what-froststrap-can-access'}">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <ic:Lucide
                         Icon="TriangleAlert"
@@ -132,8 +132,8 @@ SPDX-License-Identifier: MPL-2.0
             </controls:OptionControl>
 
             <controls:CardExpander
-                Header="{x:Static resources:Strings.Menu_Bootstrapper_SoftKey_Title}"
-                Description="{x:Static resources:Strings.Menu_Bootstrapper_SoftKey_Description}"
+                Header="{l:Tr Menu_Bootstrapper_SoftKey_Title}"
+                Description="{l:Tr Menu_Bootstrapper_SoftKey_Description}"
                 IsExpanded="{Binding SoftKeyEnabled, Mode=OneWay}"
                 IsVisible="{x:Static gv:GlobalViewModel.IsWindows}"
                 Classes="NoUserExpansion">
@@ -141,8 +141,8 @@ SPDX-License-Identifier: MPL-2.0
                     <ToggleSwitch IsChecked="{Binding SoftKeyEnabled, Mode=TwoWay}" />
                 </controls:CardExpander.HeaderContent>
                 <controls:OptionControl
-                    Header="{x:Static resources:Strings.Menu_Bootstrapper_SoftKeyProfile_Title}"
-                    Description="{x:Static resources:Strings.Menu_Bootstrapper_SoftKeyProfile_Description}">
+                    Header="{l:Tr Menu_Bootstrapper_SoftKeyProfile_Title}"
+                    Description="{l:Tr Menu_Bootstrapper_SoftKeyProfile_Description}">
                     <ComboBox
                         MinWidth="200"
                         ItemsSource="{Binding SoftKeyProfiles}"
@@ -157,16 +157,16 @@ SPDX-License-Identifier: MPL-2.0
             </controls:CardExpander>
 
             <controls:CardExpander
-                Header="{x:Static resources:Strings.Menu_Bootstrapper_Experimental_BetterMatchmaking_Title}"
-                Description="{x:Static resources:Strings.Menu_Bootstrapper_Experimental_BetterMatchmaking_Description}"
+                Header="{l:Tr Menu_Bootstrapper_Experimental_BetterMatchmaking_Title}"
+                Description="{l:Tr Menu_Bootstrapper_Experimental_BetterMatchmaking_Description}"
                 IsExpanded="{Binding EnableBetterMatchmaking, Mode=OneWay}"
                 Classes="NoUserExpansion">
                 <controls:CardExpander.HeaderContent>
                     <ToggleSwitch IsChecked="{Binding EnableBetterMatchmaking, Mode=TwoWay}" />
                 </controls:CardExpander.HeaderContent>
                 <controls:OptionControl
-                    Header="{x:Static resources:Strings.Menu_Bootstrapper_PreferredRegion_Title}"
-                    Description="{x:Static resources:Strings.Menu_Bootstrapper_PreferredRegion_Description}">
+                    Header="{l:Tr Menu_Bootstrapper_PreferredRegion_Title}"
+                    Description="{l:Tr Menu_Bootstrapper_PreferredRegion_Description}">
                     <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                         <ui:FAProgressRing
                             Width="20"
@@ -182,13 +182,13 @@ SPDX-License-Identifier: MPL-2.0
             </controls:CardExpander>
 
             <controls:CardExpander
-                Header="{x:Static resources:Strings.Menu_Bootstrapper_AppStorage_Title}"
-                Description="{x:Static resources:Strings.Menu_Bootstrapper_AppStorage_Description}"
+                Header="{l:Tr Menu_Bootstrapper_AppStorage_Title}"
+                Description="{l:Tr Menu_Bootstrapper_AppStorage_Description}"
                 IsExpanded="True">
                 <StackPanel>
                     <controls:OptionControl
-                        Header="{x:Static resources:Strings.Menu_Bootstrapper_RobloxTheme_Title}"
-                        Description="{x:Static resources:Strings.Menu_Bootstrapper_RobloxTheme_Description}">
+                        Header="{l:Tr Menu_Bootstrapper_RobloxTheme_Title}"
+                        Description="{l:Tr Menu_Bootstrapper_RobloxTheme_Description}">
                         <ComboBox
                             MinWidth="200"
                             ItemsSource="{Binding RobloxThemes}"
@@ -197,20 +197,20 @@ SPDX-License-Identifier: MPL-2.0
                     </controls:OptionControl>
 
                     <controls:ToggleOption
-                        Header="{x:Static resources:Strings.Menu_Bootstrapper_EnableRobloxBackgroundApp_Title}"
-                        Description="{x:Static resources:Strings.Menu_Bootstrapper_EnableRobloxBackgroundApp_Description}"
+                        Header="{l:Tr Menu_Bootstrapper_EnableRobloxBackgroundApp_Title}"
+                        Description="{l:Tr Menu_Bootstrapper_EnableRobloxBackgroundApp_Description}"
                         IsChecked="{Binding EnableRobloxBackgroundApp}" />
                 </StackPanel>
             </controls:CardExpander>
 
             <controls:CardExpander
-                Header="{x:Static resources:Strings.Menu_Bootstrapper_CleanUp_Title}"
-                Description="{x:Static resources:Strings.Menu_Bootstrapper_CleanUp_Description}"
+                Header="{l:Tr Menu_Bootstrapper_CleanUp_Title}"
+                Description="{l:Tr Menu_Bootstrapper_CleanUp_Description}"
                 IsExpanded="True">
                 <StackPanel>
                     <controls:OptionControl
-                        Header="{x:Static resources:Strings.Menu_Bootstrapper_Cleaner_Age_Title}"
-                        Description="{x:Static resources:Strings.Menu_Bootstrapper_Cleaner_Age_Description}">
+                        Header="{l:Tr Menu_Bootstrapper_Cleaner_Age_Title}"
+                        Description="{l:Tr Menu_Bootstrapper_Cleaner_Age_Description}">
                         <ComboBox
                             MinWidth="200"
                             ItemsSource="{Binding CleanerOptions}"
@@ -219,18 +219,18 @@ SPDX-License-Identifier: MPL-2.0
                     </controls:OptionControl>
 
                     <controls:ToggleOption
-                        Header="{x:Static resources:Strings.Menu_Bootstrapper_Cleaner_Cache_Title}"
-                        Description="{x:Static resources:Strings.Menu_Bootstrapper_Cleaner_Cache_Description}"
+                        Header="{l:Tr Menu_Bootstrapper_Cleaner_Cache_Title}"
+                        Description="{l:Tr Menu_Bootstrapper_Cleaner_Cache_Description}"
                         IsChecked="{Binding CleanerCache}" />
 
                     <controls:ToggleOption
-                        Header="{x:Static resources:Strings.Menu_Bootstrapper_Cleaner_Logs_Title}"
-                        Description="{x:Static resources:Strings.Menu_Bootstrapper_Cleaner_Logs_Description}"
+                        Header="{l:Tr Menu_Bootstrapper_Cleaner_Logs_Title}"
+                        Description="{l:Tr Menu_Bootstrapper_Cleaner_Logs_Description}"
                         IsChecked="{Binding CleanerLogs}" />
 
                     <controls:ToggleOption
-                        Header="{x:Static resources:Strings.Menu_Bootstrapper_Cleaner_IncludeBloxstrap_Title}"
-                        Description="{x:Static resources:Strings.Menu_Bootstrapper_Cleaner_IncludeBloxstrap_Description}"
+                        Header="{l:Tr Menu_Bootstrapper_Cleaner_IncludeBloxstrap_Title}"
+                        Description="{l:Tr Menu_Bootstrapper_Cleaner_IncludeBloxstrap_Description}"
                         IsChecked="{Binding CleanerFroststrap}" />
                 </StackPanel>
             </controls:CardExpander>

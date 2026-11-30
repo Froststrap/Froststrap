@@ -18,6 +18,8 @@ namespace Froststrap.UI.ViewModels.Settings.Mods
 {
     internal sealed partial class ModGeneratorViewModel : NotifyPropertyChangedViewModel
     {
+        protected override string[] LocalizedProperties => [nameof(StatusText), nameof(FolderNameValidationError)];
+
         private Color _solidColor = Colors.White;
 
         public bool IsGradientMode => GradientStops.Count >= 2;
@@ -92,8 +94,8 @@ namespace Froststrap.UI.ViewModels.Settings.Mods
             }
         }
 
-        private string _statusText = "";
-        public string StatusText { get => _statusText; set => SetProperty(ref _statusText, value); }
+        private LocalizedText _statusText = LocalizedText.Empty;
+        public string StatusText { get => _statusText.ToString(); set => SetText(ref _statusText, new(() => value)); }
 
         private bool _colorCursors;
         public bool ColorCursors { get => _colorCursors; set => SetProperty(ref _colorCursors, value); }
@@ -158,15 +160,14 @@ namespace Froststrap.UI.ViewModels.Settings.Mods
             }
         }
 
-        private string _folderNameValidationError = "";
-        public string FolderNameValidationError
+        private LocalizedText _folderNameValidationError = LocalizedText.Empty;
+        public string FolderNameValidationError => _folderNameValidationError.ToString();
+
+        private void SetFolderNameValidationError(LocalizedText error)
         {
-            get => _folderNameValidationError;
-            set
-            {
-                if (SetProperty(ref _folderNameValidationError, value))
-                    OnPropertyChanged(nameof(HasFolderNameValidationError));
-            }
+            _folderNameValidationError = error;
+            OnPropertyChanged(nameof(FolderNameValidationError));
+            OnPropertyChanged(nameof(HasFolderNameValidationError));
         }
 
         private string _robloxIconImagePath = "";
@@ -258,7 +259,7 @@ namespace Froststrap.UI.ViewModels.Settings.Mods
             catch (Exception ex)
             {
                 App.Logger.Error(ex, "Failed to load font files");
-                StatusText = Strings.Menu_ModGenerator_FailedPreview;
+                SetText(ref _statusText, new(() => Strings.Menu_ModGenerator_FailedPreview), nameof(StatusText));
             }
         }
 
@@ -322,7 +323,7 @@ namespace Froststrap.UI.ViewModels.Settings.Mods
             catch (Exception ex)
             {
                 App.Logger.Error(ex, "Failed to load glyph previews");
-                StatusText = Strings.Menu_ModGenerator_FailedPreview;
+                SetText(ref _statusText, new(() => Strings.Menu_ModGenerator_FailedPreview), nameof(StatusText));
             }
         }
 
@@ -330,21 +331,21 @@ namespace Froststrap.UI.ViewModels.Settings.Mods
         {
             if (string.IsNullOrWhiteSpace(ModFolderName))
             {
-                FolderNameValidationError = "";
+                SetFolderNameValidationError(LocalizedText.Empty);
                 return;
             }
 
             if (ModFolderName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
             {
-                FolderNameValidationError = Strings.Menu_ModGeneratorName_Invalid;
+                SetFolderNameValidationError(new(() => Strings.Menu_ModGeneratorName_Invalid));
                 return;
             }
 
             string fullPath = Path.Combine(Paths.Modifications, ModFolderName);
             if (Directory.Exists(fullPath))
-                FolderNameValidationError = Strings.Menu_ModGeneratorName_Exists;
+                SetFolderNameValidationError(new(() => Strings.Menu_ModGeneratorName_Exists));
             else
-                FolderNameValidationError = "";
+                SetFolderNameValidationError(LocalizedText.Empty);
         }
 
         private static string GetNextAvailableModFolderName()
@@ -407,7 +408,7 @@ namespace Froststrap.UI.ViewModels.Settings.Mods
             IsNotGeneratingMod = false;
             IsProgressVisible = true;
             Progress = 0;
-            StatusText = Strings.Menu_ModGenerator_Starting;
+            SetText(ref _statusText, new(() => Strings.Menu_ModGenerator_Starting), nameof(StatusText));
 
             try
             {
@@ -465,7 +466,7 @@ namespace Froststrap.UI.ViewModels.Settings.Mods
                     string outputRoot = ModGenerator.OutputDirectory;
                     string infoPath = Path.Combine(outputRoot, "info.json");
 
-                    StatusText = Strings.Menu_ModGenerator_Packaging;
+                    SetText(ref _statusText, new(() => Strings.Menu_ModGenerator_Packaging), nameof(StatusText));
                     Progress = 90;
 
                     if (IncludeModifications)
@@ -487,7 +488,8 @@ namespace Froststrap.UI.ViewModels.Settings.Mods
                             File.Copy(file, target, true);
                             copiedFiles++;
 
-                            StatusText = string.Format(CultureInfo.InvariantCulture, "{0} ({1}/{2})", Strings.Menu_ModGenerator_Packaging, copiedFiles, filesToCopy.Count);
+                            (int copied, int total) = (copiedFiles, filesToCopy.Count);
+                            SetText(ref _statusText, new(() => string.Format(CultureInfo.InvariantCulture, "{0} ({1}/{2})", Strings.Menu_ModGenerator_Packaging, copied, total)), nameof(StatusText));
                             Progress = 90 + 10.0 * copiedFiles / filesToCopy.Count;
                         }
 
@@ -515,7 +517,8 @@ namespace Froststrap.UI.ViewModels.Settings.Mods
                         App.State.SaveSetting("Mods");
 
                         Progress = 100;
-                        StatusText = string.Format(CultureInfo.InvariantCulture, Strings.Menu_ModGenerator_AppliedModifications, copiedFiles);
+                        int applied = copiedFiles;
+                        SetText(ref _statusText, new(() => string.Format(CultureInfo.InvariantCulture, Strings.Menu_ModGenerator_AppliedModifications, applied)), nameof(StatusText));
                     }
                     else
                     {
@@ -537,11 +540,11 @@ namespace Froststrap.UI.ViewModels.Settings.Mods
                         {
                             await ModGenerator.ZipAsync(file.Path.LocalPath);
                             Progress = 100;
-                            StatusText = string.Format(CultureInfo.InvariantCulture, Strings.Menu_ModGenerator_SavedTo, Path.GetFileName(file.Path.LocalPath));
+                            SetText(ref _statusText, new(() => string.Format(CultureInfo.InvariantCulture, Strings.Menu_ModGenerator_SavedTo, Path.GetFileName(file.Path.LocalPath))), nameof(StatusText));
                         }
                         else
                         {
-                            StatusText = Strings.Menu_ModGenerator_Cancelled;
+                            SetText(ref _statusText, new(() => Strings.Menu_ModGenerator_Cancelled), nameof(StatusText));
                         }
                     }
                 });

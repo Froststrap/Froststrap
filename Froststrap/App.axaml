@@ -9,6 +9,7 @@ SPDX-License-Identifier: MPL-2.0
     Name="Froststrap"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:l="using:Froststrap.UI.Localisation"
     xmlns:sty="using:FluentAvalonia.Styling"
     xmlns:converters="using:Froststrap.UI.Converters"
     RequestedThemeVariant="Dark"
@@ -44,7 +45,14 @@ SPDX-License-Identifier: MPL-2.0
         <Style Selector="ComboBox.enum">
             <Setter Property="ItemTemplate">
                 <DataTemplate>
-                    <TextBlock Text="{Binding Converter={StaticResource EnumNameConverter}}" />
+                    <TextBlock>
+                        <TextBlock.Text>
+                            <MultiBinding Converter="{StaticResource EnumNameConverter}">
+                                <Binding />
+                                <Binding Source="{x:Static l:LanguageState.Instance}" Path="Version" />
+                            </MultiBinding>
+                        </TextBlock.Text>
+                    </TextBlock>
                 </DataTemplate>
             </Setter>
         </Style>

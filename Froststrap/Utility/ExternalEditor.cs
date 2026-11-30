@@ -86,7 +86,7 @@ namespace Froststrap.Utility
 
         private static IEnumerable<string> ResolveExecutables(ExternalEditorKind kind)
         {
-            HashSet<string> seen = new(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+            HashSet<string> seen = new(Paths.Comparer);
 
             foreach (string candidate in GetCandidates(kind))
             {

@@ -5,6 +5,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Froststrap.UI.Elements.Controls;
 using System.Collections.ObjectModel;
 using System.Xml.XPath;
 
@@ -100,84 +101,30 @@ namespace Froststrap.UI.Elements.Settings.Pages.GlobalSettings
             catch (TaskCanceledException) { }
         }
 
-        private void ValueTextBox_LostFocus(object? sender, RoutedEventArgs e)
+        private void Value_Committed(object? sender, EditCommittedEventArgs e)
         {
-            if (sender is TextBox textBox)
-                CommitValue(textBox);
+            if (sender is EditableText { DataContext: GlobalSetting { IsVector: false } entry } cell)
+                Save(entry, cell, "", text => entry.Value = text);
         }
 
-        private void ValueTextBox_KeyDown(object? sender, KeyEventArgs e)
+        private void VectorX_Committed(object? sender, EditCommittedEventArgs e)
         {
-            if (e.Key != Key.Enter || sender is not TextBox textBox)
-                return;
-
-            CommitValue(textBox);
-            e.Handled = true;
+            if (sender is EditableText { DataContext: GlobalSetting { IsVector: true } entry } cell)
+                Save(entry, cell, "/X", text => entry.VectorX = text);
         }
 
-        private static void CommitValue(TextBox textBox)
+        private void VectorY_Committed(object? sender, EditCommittedEventArgs e)
         {
-            if (textBox.DataContext is not GlobalSetting entry || entry.IsVector)
-                return;
-
-            string newText = textBox.Text?.Trim() ?? string.Empty;
-            entry.Value = newText;
-
-            string dynamicPath = $"{App.GlobalSettings.RootPaths["UserSettings"]}/*[@name='{entry.Name}']";
-            App.GlobalSettings.Document?.XPathSelectElement(dynamicPath)?.SetValue(newText);
+            if (sender is EditableText { DataContext: GlobalSetting { IsVector: true } entry } cell)
+                Save(entry, cell, "/Y", text => entry.VectorY = text);
         }
 
-        private void VectorXTextBox_LostFocus(object? sender, RoutedEventArgs e)
+        private static void Save(GlobalSetting entry, EditableText cell, string child, Action<string> update)
         {
-            if (sender is TextBox textBox)
-                CommitVectorX(textBox);
-        }
+            string newText = cell.Text?.Trim() ?? string.Empty;
+            update(newText);
 
-        private void VectorXTextBox_KeyDown(object? sender, KeyEventArgs e)
-        {
-            if (e.Key != Key.Enter || sender is not TextBox textBox)
-                return;
-
-            CommitVectorX(textBox);
-            e.Handled = true;
-        }
-
-        private static void CommitVectorX(TextBox textBox)
-        {
-            if (textBox.DataContext is not GlobalSetting entry || !entry.IsVector)
-                return;
-
-            string newText = textBox.Text?.Trim() ?? string.Empty;
-            entry.VectorX = newText;
-
-            string dynamicPath = $"{App.GlobalSettings.RootPaths["UserSettings"]}/*[@name='{entry.Name}']/X";
-            App.GlobalSettings.Document?.XPathSelectElement(dynamicPath)?.SetValue(newText);
-        }
-
-        private void VectorYTextBox_LostFocus(object? sender, RoutedEventArgs e)
-        {
-            if (sender is TextBox textBox)
-                CommitVectorY(textBox);
-        }
-
-        private void VectorYTextBox_KeyDown(object? sender, KeyEventArgs e)
-        {
-            if (e.Key != Key.Enter || sender is not TextBox textBox)
-                return;
-
-            CommitVectorY(textBox);
-            e.Handled = true;
-        }
-
-        private static void CommitVectorY(TextBox textBox)
-        {
-            if (textBox.DataContext is not GlobalSetting entry || !entry.IsVector)
-                return;
-
-            string newText = textBox.Text?.Trim() ?? string.Empty;
-            entry.VectorY = newText;
-
-            string dynamicPath = $"{App.GlobalSettings.RootPaths["UserSettings"]}/*[@name='{entry.Name}']/Y";
+            string dynamicPath = $"{App.GlobalSettings.RootPaths["UserSettings"]}/*[@name='{entry.Name}']{child}";
             App.GlobalSettings.Document?.XPathSelectElement(dynamicPath)?.SetValue(newText);
         }
 

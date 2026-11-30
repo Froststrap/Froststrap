@@ -157,9 +157,7 @@ namespace Froststrap.UI.Elements.Bootstrapper
 
             string themeRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(dialog.ThemeDir)) + Path.DirectorySeparatorChar;
             string fullPath = Path.GetFullPath(Path.Combine(themeRoot, path));
-            StringComparison comparison = OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
-
-            if (!(fullPath + Path.DirectorySeparatorChar).StartsWith(themeRoot, comparison))
+            if (!(fullPath + Path.DirectorySeparatorChar).StartsWith(themeRoot, Paths.Comparison))
                 throw new CustomThemeException("CustomTheme.Errors.PathOutsideTheme", sourcePath);
 
             return fullPath;

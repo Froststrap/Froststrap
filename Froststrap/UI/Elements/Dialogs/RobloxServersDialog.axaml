@@ -14,7 +14,7 @@ SPDX-License-Identifier: MPL-2.0
     xmlns:controls="using:Froststrap.UI.Elements.Controls"
     xmlns:models="using:Froststrap.Models"
     xmlns:dialogsVm="using:Froststrap.UI.ViewModels.Dialogs"
-    xmlns:resources="using:Froststrap.Localisation"
+    xmlns:l="using:Froststrap.UI.Localisation"
     xmlns:utility="using:Froststrap.UI.Utility"
     x:Name="RootDialog"
     x:DataType="dialogsVm:RobloxServersDialogViewModel"
@@ -42,16 +42,16 @@ SPDX-License-Identifier: MPL-2.0
 					</Border>
 					<StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
 						<TextBlock Text="{Binding GameName}" FontWeight="Bold" FontSize="16" TextTrimming="CharacterEllipsis"/>
-						<TextBlock Text="{x:Static resources:Strings.Menu_QuickPlay_SessionHistory}"
+						<TextBlock Text="{l:Tr Menu_QuickPlay_SessionHistory}"
                                    FontSize="12" Opacity="0.6"
                                    IsVisible="{Binding !IsCurrentGameApi}"/>
-						<TextBlock Text="{x:Static resources:Strings.Menu_QuickPlay_RobloxServers}"
+						<TextBlock Text="{l:Tr Menu_QuickPlay_RobloxServers}"
                                    FontSize="12" Opacity="0.6"
                                    IsVisible="{Binding IsCurrentGameApi}"/>
 					</StackPanel>
 					<StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
 						<Button Command="{Binding RefreshCommand}"
-                                ToolTip.Tip="{x:Static resources:Strings.Menu_QuickPlay_Refresh}"
+                                ToolTip.Tip="{l:Tr Menu_QuickPlay_Refresh}"
                                 Background="Transparent" BorderThickness="0">
 							<ic:Lucide Icon="RefreshCw" Height="16" Width="16" />
 						</Button>
@@ -67,7 +67,7 @@ SPDX-License-Identifier: MPL-2.0
 					<StackPanel Spacing="16" HorizontalAlignment="Center" VerticalAlignment="Center">
 						<ui:FAProgressRing IsActive="{Binding IsLoading}" Width="40" Height="40"
                                            Foreground="{DynamicResource SystemAccentColor}"/>
-						<TextBlock Text="{x:Static resources:Strings.Menu_QuickPlay_LoadingServers}" FontSize="12" Opacity="0.7"/>
+						<TextBlock Text="{l:Tr Menu_QuickPlay_LoadingServers}" FontSize="12" Opacity="0.7"/>
 					</StackPanel>
 				</Grid>
 				<ScrollViewer IsVisible="{Binding !IsLoading}"
@@ -86,7 +86,7 @@ SPDX-License-Identifier: MPL-2.0
 												<Border Margin="4,0,0,0" Padding="5,1" CornerRadius="4"
                                                         Background="{DynamicResource AccentButtonBackground}"
                                                         IsVisible="{Binding IsLatest}">
-													<TextBlock Text="{x:Static resources:Strings.Menu_QuickPlay_Latest}"
+													<TextBlock Text="{l:Tr Menu_QuickPlay_Latest}"
                                                                Foreground="{DynamicResource AccentButtonForeground}"
                                                                FontSize="8" />
 												</Border>

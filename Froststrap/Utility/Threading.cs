@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
 using System.ComponentModel;
-using System.Runtime.InteropServices;
 
 namespace Froststrap.Utility;
 
@@ -19,7 +18,7 @@ internal sealed class Threading
     {
         try
         {
-            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+            if (OperatingSystem.IsWindows())
             {
                 var psi = new ProcessStartInfo
                 {
@@ -34,7 +33,7 @@ internal sealed class Threading
 
                 Process.Start(psi);
             }
-            else if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+            else if (OperatingSystem.IsLinux())
             {
                 string target = select ? (Path.GetDirectoryName(path) ?? path) : path;
 
@@ -46,7 +45,7 @@ internal sealed class Threading
 
                 Process.Start(psi);
             }
-            else if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
+            else if (OperatingSystem.IsMacOS())
             {
                 var psi = new ProcessStartInfo("open")
                 {
@@ -67,7 +66,7 @@ internal sealed class Threading
             if (ex.NativeErrorCode != (int)ErrorCode.CO_E_APPNOTFOUND)
                 throw;
 
-            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+            if (OperatingSystem.IsWindows())
             {
                 Process.Start(new ProcessStartInfo
                 {

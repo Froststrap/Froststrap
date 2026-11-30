@@ -18,6 +18,8 @@ namespace Froststrap.UI.ViewModels.Settings.Mods
 {
     internal sealed partial class ModsViewModel : NotifyPropertyChangedViewModel
     {
+        protected override string[] LocalizedProperties => [nameof(PreviewStatus)];
+
         private ModConfig? _selectedMod;
         public ModConfig? SelectedMod
         {
@@ -74,11 +76,11 @@ namespace Froststrap.UI.ViewModels.Settings.Mods
             set => SetProperty(ref _isLoadingPreview, value);
         }
 
-        private string _previewStatus = string.Empty;
+        private LocalizedText _previewStatus = LocalizedText.Empty;
         public string PreviewStatus
         {
-            get => _previewStatus;
-            set => SetProperty(ref _previewStatus, value);
+            get => _previewStatus.ToString();
+            set => SetText(ref _previewStatus, new(() => value));
         }
 
         private bool _isPreviewOpen;
@@ -685,7 +687,7 @@ namespace Froststrap.UI.ViewModels.Settings.Mods
             }
 
             IsLoadingPreview = true;
-            PreviewStatus = Strings.Menu_Mods_Preview_Loading;
+            SetText(ref _previewStatus, new(() => Strings.Menu_Mods_Preview_Loading), nameof(PreviewStatus));
             PreviewGlyphItems = [];
 
             try
@@ -694,7 +696,7 @@ namespace Froststrap.UI.ViewModels.Settings.Mods
 
                 if (brush == null)
                 {
-                    PreviewStatus = Strings.Menu_Mods_Preview_NoColor;
+                    SetText(ref _previewStatus, new(() => Strings.Menu_Mods_Preview_NoColor), nameof(PreviewStatus));
                     IsLoadingPreview = false;
                     HasFontPreview = false;
                     return;
@@ -737,14 +739,15 @@ namespace Froststrap.UI.ViewModels.Settings.Mods
                     }
                 }
 
-                PreviewStatus = string.Format(CultureInfo.InvariantCulture, Strings.Menu_Mods_Preview_LoadingFont, _currentFontVariant);
+                var fontVariant = _currentFontVariant;
+                SetText(ref _previewStatus, new(() => string.Format(CultureInfo.InvariantCulture, Strings.Menu_Mods_Preview_LoadingFont, fontVariant)), nameof(PreviewStatus));
                 await LoadGlyphsWithColorAsync(brush, _currentFontVariant);
-                PreviewStatus = Strings.Menu_Mods_Preview_Loaded;
+                SetText(ref _previewStatus, new(() => Strings.Menu_Mods_Preview_Loaded), nameof(PreviewStatus));
             }
             catch (Exception ex)
             {
                 App.Logger.Error(ex, "Failed to load mod font preview");
-                PreviewStatus = string.Format(CultureInfo.InvariantCulture, Strings.Menu_Mods_Preview_Failed, ex.Message);
+                SetText(ref _previewStatus, new(() => string.Format(CultureInfo.InvariantCulture, Strings.Menu_Mods_Preview_Failed, ex.Message)), nameof(PreviewStatus));
                 PreviewGlyphItems = [];
             }
             finally

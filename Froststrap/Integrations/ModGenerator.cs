@@ -60,7 +60,73 @@ namespace Froststrap.Integrations
             }
         }
 
-        private static string BuildConfig(Options options)
+        private const string PackageCdn = "https://setup.rbxcdn.com";
+        private static readonly string[] Packages = ["extracontent-luapackages", "extracontent-textures", "content-textures2"];
+
+        private static async Task<(string Version, string Hash)> GetStudioVersionAsync()
+        {
+            var info = await Deployment.GetInfo(Deployment.DefaultChannel, binaryTypeOverride: "WindowsStudio64");
+            string hash = info.VersionGuid.StartsWith("version-", StringComparison.Ordinal) ? info.VersionGuid["version-".Length..] : info.VersionGuid;
+
+            if (hash.Length == 0 || !hash.All(char.IsAsciiLetterOrDigit))
+                throw new InvalidOperationException($"Unexpected Roblox version '{info.VersionGuid}'");
+
+            return (info.Version, hash);
+        }
+
+        /// The native library can't download, so fetch the packages it reads from the cache
+        private static async Task DownloadPackagesAsync(string hash, Action<Progress> onProgress)
+        {
+            Directory.CreateDirectory(CacheDirectory);
+
+            var missing = Packages
+                .Select(kind => (Url: $"{PackageCdn}/version-{hash}-{kind}.zip", Path: Path.Combine(CacheDirectory, $"{kind}-{hash}.zip")))
+                .Where(package => !File.Exists(package.Path) || new FileInfo(package.Path).Length == 0)
+                .ToList();
+
+            if (missing.Count == 0)
+                return;
+
+            var responses = await Task.WhenAll(missing.Select(package => App.HttpClient.GetAsync(new Uri(package.Url), HttpCompletionOption.ResponseHeadersRead)));
+
+            try
+            {
+                foreach (var response in responses)
+                    response.EnsureSuccessStatusCode();
+
+                ulong total = (ulong)responses.Sum(response => response.Content.Headers.ContentLength ?? 0);
+                long done = 0;
+                onProgress(new Progress(Stage.Downloading, 0, total));
+
+                await Task.WhenAll(missing.Zip(responses).Select(async pair =>
+                {
+                    var ((_, path), response) = pair;
+                    string part = path + ".part";
+
+                    await using (var source = await response.Content.ReadAsStreamAsync())
+                    await using (var file = File.Create(part))
+                    {
+                        byte[] buffer = new byte[64 * 1024];
+                        int read;
+                        while ((read = await source.ReadAsync(buffer)) > 0)
+                        {
+                            await file.WriteAsync(buffer.AsMemory(0, read));
+                            onProgress(new Progress(Stage.Downloading, (ulong)Interlocked.Add(ref done, read), total));
+                        }
+                    }
+
+                    File.Move(part, path, true);
+                    App.Logger.Info($"Downloaded {Path.GetFileName(path)}");
+                }));
+            }
+            finally
+            {
+                foreach (var response in responses)
+                    response.Dispose();
+            }
+        }
+
+        private static string BuildConfig(Options options, string robloxVersion, string versionHash)
         {
             bool hasIcon = !string.IsNullOrWhiteSpace(options.RobloxIconPath) && File.Exists(options.RobloxIconPath);
 
@@ -80,7 +146,9 @@ namespace Froststrap.Integrations
                 ["customLogo"] = string.IsNullOrWhiteSpace(options.RobloxIconPath) ? null : options.RobloxIconPath,
                 ["customSpinner"] = string.IsNullOrWhiteSpace(options.SpinnerPath) ? null : options.SpinnerPath,
                 ["mappings"] = RemoteMappings(),
-                ["generatorVersion"] = App.InternalVersion
+                ["generatorVersion"] = App.InternalVersion,
+                ["robloxVersion"] = robloxVersion,
+                ["versionHash"] = versionHash
             };
             return config.ToJsonString();
         }
@@ -124,12 +192,17 @@ namespace Froststrap.Integrations
         }
 
         /// Generates the mod into `OutputDirectory`
-        public static Task GenerateAsync(Options options, Action<Progress> onProgress)
+        public static async Task GenerateAsync(Options options, Action<Progress> onProgress)
         {
             DeleteLegacyFiles();
-            string config = BuildConfig(options);
-            App.Logger.Info($"Generating mod (color: {options.Color}, angle: {options.Angle}, bands: {options.Bands})");
-            return Task.Run(() => Froststrap.Backend.ModGeneratorNative.Generate(config, (stage, done, total) => onProgress(new Progress((Stage)stage, done, total))));
+            onProgress(new Progress(Stage.Downloading, 0, 0));
+
+            var (robloxVersion, hash) = await GetStudioVersionAsync();
+            await DownloadPackagesAsync(hash, onProgress);
+
+            string config = BuildConfig(options, robloxVersion, hash);
+            App.Logger.Info($"Generating mod for Roblox {robloxVersion} (color: {options.Color}, angle: {options.Angle}, bands: {options.Bands})");
+            await Task.Run(() => Froststrap.Backend.ModGeneratorNative.Generate(config, (stage, done, total) => onProgress(new Progress((Stage)stage, done, total))));
         }
 
         public static Task ZipAsync(string destination)

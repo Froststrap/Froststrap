@@ -3,7 +3,6 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 
 namespace Froststrap.Integrations.AccountManager;
@@ -64,7 +63,7 @@ internal static class AccountSecurity
         if (string.IsNullOrEmpty(text))
             return string.Empty;
 
-        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+        if (!OperatingSystem.IsWindows())
             return text;
 
         try
@@ -91,7 +90,7 @@ internal static class AccountSecurity
             return false;
 
         // Legacy Linux/macOS credentials were stored as plaintext.
-        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+        if (!OperatingSystem.IsWindows())
         {
             unprotected = text;
             return true;

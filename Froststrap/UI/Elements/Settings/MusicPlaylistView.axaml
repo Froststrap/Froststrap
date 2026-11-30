@@ -10,13 +10,13 @@ SPDX-License-Identifier: MPL-2.0
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="clr-namespace:Froststrap.UI.Elements.Controls"
     xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
-    xmlns:resources="using:Froststrap.Localisation"
+    xmlns:l="using:Froststrap.UI.Localisation"
     xmlns:vm="clr-namespace:Froststrap.UI.ViewModels.Settings"
     x:DataType="vm:MusicPlaylistViewModel">
 
     <Panel>
         <TextBlock
-            Text="{x:Static resources:Strings.Menu_Appearance_BackgroundMusic_NoTracks}"
+            Text="{l:Tr Menu_Appearance_BackgroundMusic_NoTracks}"
             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
             TextWrapping="Wrap"
             IsVisible="{Binding !HasTracks}" />
@@ -81,7 +81,7 @@ SPDX-License-Identifier: MPL-2.0
                                 Classes="on"
                                 VerticalAlignment="Center"
                                 IsVisible="{Binding IsNowPlaying}"
-                                ToolTip.Tip="{x:Static resources:Strings.Menu_Appearance_BackgroundMusic_NowPlaying}" />
+                                ToolTip.Tip="{l:Tr Menu_Appearance_BackgroundMusic_NowPlaying}" />
                         </Grid>
                     </DataTemplate>
                 </ListBox.ItemTemplate>
@@ -147,7 +147,7 @@ SPDX-License-Identifier: MPL-2.0
                     Grid.Row="1"
                     Grid.ColumnSpan="2"
                     Icon="Play"
-                    Content="{x:Static resources:Strings.Menu_MusicControls_Play}"
+                    Content="{l:Tr Menu_MusicControls_Play}"
                     Command="{Binding PlayCommand}"
                     HorizontalAlignment="Left"
                     Classes="accent" />
