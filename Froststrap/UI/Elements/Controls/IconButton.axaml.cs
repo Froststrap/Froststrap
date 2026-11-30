@@ -109,6 +109,7 @@ namespace Froststrap.UI.Elements.Controls
 
             if (!ReferenceEquals(child, _pair))
                 _pair?.Children.Clear();
+            else if (_pair is null) { }
             else if (_pair.Children.Count != 2 || !ReferenceEquals(_pair.Children[0], icon) || !ReferenceEquals(_pair.Children[1], label))
             {
                 _layoutRoot.Child = null;
