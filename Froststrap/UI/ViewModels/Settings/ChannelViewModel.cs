@@ -33,6 +33,7 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
         BrowsePlayerVersionHashCommand = new AsyncRelayCommand<object?>(BrowsePlayerVersionHashAsync);
         BrowseStudioVersionHashCommand = new AsyncRelayCommand<object?>(BrowseStudioVersionHashAsync);
         CheckForUpdatesCommand = new AsyncRelayCommand(CheckForUpdatesAsync);
+        RestartOnboardingCommand = new RelayCommand(RestartOnboarding);
         BrowseStorageDirectoryCommand = new AsyncRelayCommand<object?>(BrowseStorageDirectoryAsync);
         MoveStorageDirectoryCommand = new AsyncRelayCommand(MoveStorageDirectoryAsync, () => !_isMoving);
     }
@@ -72,6 +73,21 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
     public IAsyncRelayCommand<object?> BrowseStudioVersionHashCommand { get; }
 
     public IAsyncRelayCommand CheckForUpdatesCommand { get; }
+
+    public IRelayCommand RestartOnboardingCommand { get; }
+
+    private void RestartOnboarding()
+    {
+        try
+        {
+            var onboardingWindow = new Froststrap.UI.Elements.Onboarding.MainWindow();
+            onboardingWindow.Show();
+        }
+        catch (Exception ex)
+        {
+            App.Logger.Error(ex, "Failed to start onboarding");
+        }
+    }
 
     private LocalizedText _updateStatus = LocalizedText.Empty;
     private bool _isCheckingForUpdates;

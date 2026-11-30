@@ -27,48 +27,6 @@ SPDX-License-Identifier: MPL-2.0
                 </StackPanel>
             </Grid>
 
-            <WrapPanel HorizontalAlignment="Center" Orientation="Horizontal">
-                <controls:IconButton
-                    Icon="SquareArrowOutUpRight"
-                    VerticalAlignment="Center"
-                    Padding="14,8"
-                    IconSize="18"
-                    Margin="0,0,8,0"
-                    Content="{l:Tr Menu_About_GithubRepository}"
-                    Command="{x:Static models:GlobalViewModel.OpenWebpageCommand}"
-                    CommandParameter="https://github.com/Froststrap/Froststrap" />
-
-                <controls:IconButton
-                    Icon="CircleQuestionMark"
-                    VerticalAlignment="Center"
-                    Padding="14,8"
-                    IconSize="18"
-                    Margin="0,0,8,0"
-                    Content="{l:Tr Menu_About_HelpInformation}"
-                    Command="{x:Static models:GlobalViewModel.OpenWebpageCommand}"
-                    CommandParameter="https://bloxstraplabs.com/wiki/" />
-
-                <controls:IconButton
-                    Icon="Flag"
-                    VerticalAlignment="Center"
-                    Padding="14,8"
-                    IconSize="18"
-                    Margin="0,0,8,0"
-                    Content="{l:Tr Menu_About_ReportIssue}"
-                    Command="{x:Static models:GlobalViewModel.OpenWebpageCommand}"
-                    CommandParameter="https://github.com/Froststrap/Froststrap/issues" />
-
-                <controls:IconButton
-                    Icon="Users"
-                    VerticalAlignment="Center"
-                    Padding="14,8"
-                    IconSize="18"
-                    Margin="0,0,8,0"
-                    Content="{l:Tr Menu_About_DiscordServer}"
-                    Command="{x:Static models:GlobalViewModel.OpenWebpageCommand}"
-                    CommandParameter="https://discord.gg/KdR9vpRcUN" />
-            </WrapPanel>
-
             <StackPanel>
                 <TextBlock Text="{l:Tr Menu_About_BuildInfo}" FontWeight="Bold" FontSize="20" Margin="0,16,0,0" />
 

@@ -76,6 +76,9 @@ namespace Froststrap.UI.Elements.About
             _ => null
         };
 
+        private void ToggleSidebar(object? sender, Avalonia.Interactivity.RoutedEventArgs e) =>
+            NavView.IsPaneOpen = !NavView.IsPaneOpen;
+
         private void UpdateSelectedNavigationViewItem(string selectedTag)
         {
             var navView = this.FindControl<FANavigationView>("NavView");
@@ -114,10 +117,6 @@ namespace Froststrap.UI.Elements.About
 
                     case "licenses":
                         _viewModel?.NavigateToLicensesCommand.Execute(null);
-                        break;
-
-                    case "onboarding":
-                        _viewModel?.RestartOnboardingCommand.Execute(null);
                         break;
                 }
             }

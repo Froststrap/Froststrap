@@ -79,6 +79,16 @@ SPDX-License-Identifier: MPL-2.0
                 IsChecked="{Binding TestModeEnabled}" />
 
             <controls:OptionControl
+                Header="{l:Tr Menu_Deployment_Onboarding_Title}"
+                Description="{l:Tr Menu_Deployment_Onboarding_Description}">
+                <Button
+                    Content="{l:Tr Menu_Deployment_Onboarding_Button}"
+                    Command="{Binding RestartOnboardingCommand}"
+                    HorizontalAlignment="Right"
+                    Classes="accent" />
+            </controls:OptionControl>
+
+            <controls:OptionControl
                 Header="{l:Tr Menu_Deployment_MoveInstallation_Title}"
                 Description="{l:Tr Menu_Deployment_MoveInstallation_Description}"
                 IsVisible="{x:Static gv:GlobalViewModel.IsWindowsOrMacOS}">
