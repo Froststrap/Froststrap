@@ -119,7 +119,7 @@ buildDotnetModule {
 
   cargoDeps = rustPlatform.fetchCargoVendor {
     src = "${src}/backend";
-    hash = "sha256-/pyk7zjH7vZ+M3Zh/iaUW2jaewZp0yURE6ePsoK/fY8=";
+    hash = "sha256-yxqFZa90FPc6CB13AkY6gjY86wVcMeHMQwB07R5eE98=";
   };
 
   nativeBuildInputs = [
