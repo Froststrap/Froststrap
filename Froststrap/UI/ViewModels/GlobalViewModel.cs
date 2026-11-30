@@ -30,7 +30,7 @@ internal static class GlobalViewModel
     public static double TitlebarButtonSize { get; } = IsMacOS ? 28 : 24;
 
     /// <summary>Example shell show as custom location placeholder</summary>
-    public static string IntegrationLocationPlaceholder { get; } = IsWindows ? @"C:\Windows\System32\cmd.exe" : "/bin/sh";
+    public static string IntegrationLocationPlaceholder { get; } = IsWindows ? @"cmd.exe" : "/bin/sh";
 
     /// <summary>Example argument match <see cref="IntegrationLocationPlaceholder"/>.</summary>
     public static string IntegrationArgsPlaceholder =>
