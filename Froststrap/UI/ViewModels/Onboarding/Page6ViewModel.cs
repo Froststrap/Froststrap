@@ -47,6 +47,12 @@ namespace Froststrap.UI.ViewModels.Onboarding
             LoadFaqData();
         }
 
+        public override void OnLanguageChanged()
+        {
+            FaqItems.Clear();
+            LoadFaqData();
+        }
+
         private void LoadFaqData()
         {
             FaqItems.Add(new FaqItem

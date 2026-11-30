@@ -805,7 +805,6 @@
   "Menu_RegionSelector_ServerSize": "Servergröße:",
   "Menu_RegionSelector_SmallServers": "Kleine Server",
   "Menu_RegionSelector_Title": "Regionsauswahl",
-  "Menu_Restart": "Neustart",
   "Menu_Save": "Speichern",
   "Menu_SearchBar_AutoJoin": "Automatikmodus: Suche nach dem für Sie am besten geeigneten Gebiet...",
   "Menu_SearchBar_JoinError": "Der Beitritt zum Spiel ist fehlgeschlagen: {0}",

@@ -802,7 +802,6 @@
   "Menu_RegionSelector_ServerSize": "Serverstørrelse:",
   "Menu_RegionSelector_SmallServers": "Små servere",
   "Menu_RegionSelector_Title": "Regionsvælger",
-  "Menu_Restart": "Genstart",
   "Menu_Save": "Gem",
   "Menu_SearchBar_AutoJoin": "Automatisk tilstand: Søger efter det bedste område til dig...",
   "Menu_SearchBar_JoinError": "Det lykkedes ikke at deltage i spillet: {0}",

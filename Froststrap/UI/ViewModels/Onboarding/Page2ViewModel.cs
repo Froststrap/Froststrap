@@ -22,14 +22,14 @@ namespace Froststrap.UI.ViewModels.Onboarding
             InitializeGradientStops();
         }
 
-        public static IEnumerable<WindowsBackdrops> BackdropOptions => Enum.GetValues<WindowsBackdrops>().Where(IsBackdropSupported);
+        public static IEnumerable<WindowsBackdrops> BackdropOptions => Enum.GetValues<WindowsBackdrops>().Where(GlobalViewModel.IsBackdropSupported);
 
         public WindowsBackdrops SelectedBackdrop
         {
             get => App.Settings.Prop.SelectedBackdrop;
             set
             {
-                var newValue = IsBackdropSupported(value) ? value : WindowsBackdrops.None;
+                var newValue = GlobalViewModel.IsBackdropSupported(value) ? value : WindowsBackdrops.None;
                 if (App.Settings.Prop.SelectedBackdrop != newValue)
                 {
                     App.Settings.Prop.SelectedBackdrop = newValue;
@@ -37,25 +37,6 @@ namespace Froststrap.UI.ViewModels.Onboarding
                     AvaloniaWindow.UpdateBackdropForAllWindows();
                 }
             }
-        }
-
-        private static bool IsBackdropSupported(WindowsBackdrops backdrop)
-        {
-            if (OperatingSystem.IsMacOS())
-                return backdrop is WindowsBackdrops.None or WindowsBackdrops.Blur;
-
-            if (!OperatingSystem.IsWindows())
-                return backdrop == WindowsBackdrops.None;
-
-            if (backdrop == WindowsBackdrops.Blur)
-                return false;
-
-            return backdrop switch
-            {
-                WindowsBackdrops.Mica => OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000),
-                WindowsBackdrops.Acrylic => OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763),
-                _ => true
-            };
         }
 
         public IEnumerable<Theme> Themes { get; } = Enum.GetValues<Theme>();

@@ -37,7 +37,7 @@ namespace Froststrap.UI.ViewModels.Settings
         private string _selectedRegion = Strings.Common_Auto;
         private bool _isLoading;
         private bool _isGameSearchLoading;
-        private string _loadingMessage = "";
+        private LocalizedText _loadingMessage = LocalizedText.Empty;
         private bool _hasValidCookies;
         private string _searchQuery = "";
         private OmniSearchContent? _selectedSearchResult;
@@ -134,8 +134,8 @@ namespace Froststrap.UI.ViewModels.Settings
 
         public string LoadingMessage
         {
-            get => _loadingMessage;
-            set => SetProperty(ref _loadingMessage, value);
+            get => _loadingMessage.ToString();
+            set => SetText(ref _loadingMessage, new(() => value));
         }
 
         public bool HasValidCookies
@@ -280,6 +280,26 @@ namespace Froststrap.UI.ViewModels.Settings
             IsSearchFlyoutOpen = false;
         }
 
+        protected override string[] LocalizedProperties => [nameof(LoadingMessage), nameof(ServerListMessage)];
+
+        public override void OnLanguageChanged()
+        {
+            base.OnLanguageChanged();
+
+            bool auto = _regions.Count == 0 || string.IsNullOrEmpty(_selectedRegion) || _selectedRegion == _regions[0];
+
+            if (_regions.Count == 0)
+            {
+                SelectedRegion = Strings.Common_Auto;
+                return;
+            }
+
+            string selected = auto ? Strings.Common_Auto : _selectedRegion;
+            SelectedRegion = "";
+            Regions = [Strings.Common_Auto, .. _regions.Skip(1)];
+            Dispatcher.UIThread.Post(() => SelectedRegion = selected, DispatcherPriority.Background);
+        }
+
         public string? SelectedRegion
         {
             get => _selectedRegion;
@@ -338,7 +358,7 @@ namespace Froststrap.UI.ViewModels.Settings
             }
 
             IsLoading = true;
-            LoadingMessage = Strings.Menu_RegionSelector_LoadingDatacenters;
+            SetText(ref _loadingMessage, new(() => Strings.Menu_RegionSelector_LoadingDatacenters), nameof(LoadingMessage));
 
             var apiResult = await _fetcher!.GetDatacentersAsync();
             if (apiResult != null)
@@ -346,7 +366,8 @@ namespace Froststrap.UI.ViewModels.Settings
                 var (regions, dcMap) = apiResult.Value;
                 PopulateRegions(regions, dcMap);
                 await SaveDatacentersToCacheAsync(dcMap);
-                LoadingMessage = string.Format(CultureInfo.InvariantCulture, Strings.Menu_RegionSelector_LoadedRegions, Regions.Count);
+                int regionCount = Regions.Count;
+                SetText(ref _loadingMessage, new(() => string.Format(CultureInfo.InvariantCulture, Strings.Menu_RegionSelector_LoadedRegions, regionCount)), nameof(LoadingMessage));
                 IsLoading = false;
                 await Task.Delay(800);
                 LoadingMessage = "";
@@ -358,14 +379,14 @@ namespace Froststrap.UI.ViewModels.Settings
             {
                 var (regions, dcMap) = staleCache.Value;
                 PopulateRegions(regions, dcMap);
-                LoadingMessage = Strings.Menu_RegionSelector_UsingCachedData;
+                SetText(ref _loadingMessage, new(() => Strings.Menu_RegionSelector_UsingCachedData), nameof(LoadingMessage));
                 IsLoading = false;
                 await Task.Delay(1500);
                 LoadingMessage = "";
                 return;
             }
 
-            LoadingMessage = Strings.Menu_RegionSelector_FailedToLoadDatacenters;
+            SetText(ref _loadingMessage, new(() => Strings.Menu_RegionSelector_FailedToLoadDatacenters), nameof(LoadingMessage));
             IsLoading = false;
         }
 
@@ -395,7 +416,7 @@ namespace Froststrap.UI.ViewModels.Settings
 
             HasSearched = true;
             IsLoading = true;
-            LoadingMessage = Strings.Menu_RegionSelector_SearchingServers;
+            SetText(ref _loadingMessage, new(() => Strings.Menu_RegionSelector_SearchingServers), nameof(LoadingMessage));
             Servers.Clear();
             _displayedServerIds.Clear();
             _regionCursors.Clear();

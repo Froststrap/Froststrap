@@ -17,6 +17,7 @@ namespace Froststrap.UI.Utility
     {
         private readonly Dictionary<string, List<SearchBarItem>> _pageIndexCache = [];
 
+        public void Clear() => _pageIndexCache.Clear();
 
         public List<SearchBarItem> ScanRenderedPageForElements(Control pageView, string pageTag)
         {

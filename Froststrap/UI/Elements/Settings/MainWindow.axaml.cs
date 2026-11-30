@@ -33,7 +33,7 @@ using System.ComponentModel;
 
 namespace Froststrap.UI.Elements.Settings;
 
-internal sealed partial class MainWindow : Base.AvaloniaWindow
+internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware
 {
     protected override bool ApplyTopPadding => false;
     public static MainWindow? Instance { get; private set; }
@@ -72,6 +72,15 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow
     {
         Instance = this;
         InitializeComponent();
+        LanguageObservers.Track(this);
+    }
+
+    public void OnLanguageChanged()
+    {
+        _indexedPageTags.Clear();
+        _searchIndexBuilder.Clear();
+        _viewModel?.SearchBar.SetSearchIndex([]);
+        _isIndexingAllPagesStarted = false;
     }
 
     public MainWindow(bool showAlreadyRunningWarning) : this()
@@ -106,6 +115,7 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow
             if (_viewModel == null) return;
             UpdatePageView(_viewModel.CurrentPage);
             UpdateSelectedNavigationViewItem(_viewModel.SelectedPage);
+
             _ = PrewarmPagesAsync();
         }, DispatcherPriority.Loaded);
     }
@@ -168,7 +178,7 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow
                 if (ReferenceEquals(stagingArea.Child, view) && !_indexedPageTags.Contains(pageTag)
                     && _pageInfo.TryGetValue(pageTag, out var info))
                 {
-                    IndexPage(view, pageTag, info.Title, info.Icon);
+                    IndexPage(view, pageTag, info.Title(), info.Icon);
                     _indexedPageTags.Add(pageTag);
                 }
             }
@@ -336,17 +346,17 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow
         };
     }
 
-    private readonly Dictionary<string, (string Title, LucideIconNames Icon)> _pageInfo = new()
+    private readonly Dictionary<string, (Func<string> Title, LucideIconNames Icon)> _pageInfo = new()
     {
-        ["integrations"] = (Strings.Menu_Integrations_Title, LucideIconNames.Plus),
-        ["bootstrapper"] = (Strings.Menu_Bootstrapper_Title, LucideIconNames.Play),
-        ["linuxsettings"] = (Strings.Menu_LinuxSettings_Title, LucideIconNames.Settings),
-        ["mods"] = (Strings.Menu_PresetMods_Title, LucideIconNames.BookOpen),
-        ["fastflags"] = (Strings.Menu_FastFlags_Title, LucideIconNames.Flag),
-        ["appearance"] = (Strings.Menu_Appearance_Title, LucideIconNames.Palette),
-        ["globalsettings"] = (Strings.Menu_GlobalSettings_Title, LucideIconNames.PenLine),
-        ["shortcuts"] = (Strings.Common_Shortcuts, LucideIconNames.Link2),
-        ["channels"] = (Strings.Common_Deployment, LucideIconNames.HardDriveUpload)
+        ["integrations"] = (() => Strings.Menu_Integrations_Title, LucideIconNames.Plus),
+        ["bootstrapper"] = (() => Strings.Menu_Bootstrapper_Title, LucideIconNames.Play),
+        ["linuxsettings"] = (() => Strings.Menu_LinuxSettings_Title, LucideIconNames.Settings),
+        ["mods"] = (() => Strings.Menu_PresetMods_Title, LucideIconNames.BookOpen),
+        ["fastflags"] = (() => Strings.Menu_FastFlags_Title, LucideIconNames.Flag),
+        ["appearance"] = (() => Strings.Menu_Appearance_Title, LucideIconNames.Palette),
+        ["globalsettings"] = (() => Strings.Menu_GlobalSettings_Title, LucideIconNames.PenLine),
+        ["shortcuts"] = (() => Strings.Common_Shortcuts, LucideIconNames.Link2),
+        ["channels"] = (() => Strings.Common_Deployment, LucideIconNames.HardDriveUpload)
     };
 
     private void UpdatePageView(object? viewModel)
@@ -393,7 +403,7 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow
             if (!string.IsNullOrEmpty(pageTag) && _pageInfo.TryGetValue(pageTag, out var info)
                 && !_indexedPageTags.Contains(pageTag))
             {
-                IndexPage(view, pageTag, info.Title, info.Icon);
+                IndexPage(view, pageTag, info.Title(), info.Icon);
                 _indexedPageTags.Add(pageTag);
             }
 
@@ -748,7 +758,7 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow
                     await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
 
                     var (title, icon) = _pageInfo[pageTag];
-                    IndexPage(view, pageTag, title, icon);
+                    IndexPage(view, pageTag, title(), icon);
                     _indexedPageTags.Add(pageTag);
 
                     container.Child = null;

@@ -9,8 +9,8 @@ SPDX-License-Identifier: MPL-2.0
                      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                      xmlns:base="using:Froststrap.UI.Elements.Base"
                      xmlns:md="using:Froststrap.UI.Elements.Controls"
-                     xmlns:resources="using:Froststrap.Localisation"
-                     Title="{x:Static resources:Strings.Dialog_Exception_Title}"
+                     xmlns:l="using:Froststrap.UI.Localisation"
+                     Title="{l:Tr Dialog_Exception_Title}"
                      Width="600"
                      SizeToContent="Height"
                      WindowStartupLocation="CenterScreen">
@@ -22,7 +22,7 @@ SPDX-License-Identifier: MPL-2.0
                    Source="avares://Froststrap/Resources/MessageBox/Error.png" RenderOptions.BitmapInterpolationMode="HighQuality" />
 
             <StackPanel Grid.Column="1">
-                <TextBlock Text="{x:Static resources:Strings.Dialog_Exception_Info_1}"
+                <TextBlock Text="{l:Tr Dialog_Exception_Info_1}"
                            FontSize="18" TextWrapping="Wrap" />
 
                 <TextBox x:Name="ErrorTextBox" Padding="8" Margin="0,16,0,0"
@@ -42,12 +42,12 @@ SPDX-License-Identifier: MPL-2.0
                            Foreground="{DynamicResource TextFillColorTertiaryBrush}" Margin="0,0,8,0" />
 
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                    <Button x:Name="CopyLogButton" Content="{x:Static resources:Strings.Dialog_Exception_CopyLog}" />
+                    <Button x:Name="CopyLogButton" Content="{l:Tr Dialog_Exception_CopyLog}" />
                     <Button x:Name="ReportExceptionButton"
-                            Content="{x:Static resources:Strings.Dialog_Exception_Report}"
+                            Content="{l:Tr Dialog_Exception_Report}"
                             Margin="6,0,0,0" />
                     <Button x:Name="LocateLogFileButton"
-                            Content="{x:Static resources:Strings.Common_OpenLogFile}"
+                            Content="{l:Tr Common_OpenLogFile}"
                             Margin="6,0,0,0" />
                 </StackPanel>
             </Grid>

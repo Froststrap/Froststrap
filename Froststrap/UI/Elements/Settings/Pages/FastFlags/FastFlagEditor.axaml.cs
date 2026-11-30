@@ -18,7 +18,7 @@ using System.Runtime.CompilerServices;
 
 namespace Froststrap.UI.Elements.Settings.Pages.FastFlags
 {
-    internal sealed partial class FastFlagEditor : UserControl, INotifyPropertyChanged, IDisposable
+    internal sealed partial class FastFlagEditor : UserControl, INotifyPropertyChanged, IDisposable, ILanguageAware
     {
         private readonly ResettableObservableCollection<FastFlag> _fastFlagList = [];
         private bool _showPresets = true;
@@ -51,6 +51,7 @@ namespace Froststrap.UI.Elements.Settings.Pages.FastFlags
         public FastFlagEditor()
         {
             InitializeComponent();
+            LanguageObservers.Track(this);
 
             DataGrid.Columns[1].SortKey = o => ((FastFlag)o!).Name;
             DataGrid.Columns[2].SortKey = o => ((FastFlag)o!).Value;
@@ -117,6 +118,8 @@ namespace Froststrap.UI.Elements.Settings.Pages.FastFlags
                 }
             }
         }
+
+        public void OnLanguageChanged() => UpdateTotalFlagsCount();
 
         public void UpdateTotalFlagsCount()
         {
@@ -613,61 +616,24 @@ namespace Froststrap.UI.Elements.Settings.Pages.FastFlags
             ReloadList();
         }
 
-        private void Cell_DoubleTapped(object? sender, TappedEventArgs e)
+        private void Name_Committed(object? sender, EditCommittedEventArgs e)
         {
-            if (sender is not Panel panel)
+            if (sender is not EditableText { DataContext: FastFlag entry })
                 return;
 
-            if (panel.Children.OfType<TextBox>().FirstOrDefault() is not TextBox textBox)
-                return;
-
-            textBox.IsHitTestVisible = true;
-            textBox.Focusable = true;
-            textBox.Focus();
-            textBox.SelectAll();
-            e.Handled = true;
-        }
-
-        private void NameTextBox_LostFocus(object? sender, RoutedEventArgs e)
-        {
-            if (sender is TextBox textBox)
-            {
-                CommitName(textBox);
-                textBox.Focusable = false;
-                textBox.IsHitTestVisible = false;
-            }
-        }
-
-        private void NameTextBox_KeyDown(object? sender, KeyEventArgs e)
-        {
-            if (e.Key != Key.Enter || sender is not TextBox textBox)
-                return;
-
-            CommitName(textBox);
-            textBox.Focusable = false;
-            textBox.IsHitTestVisible = false;
-            Focus();
-            e.Handled = true;
-        }
-
-        private void CommitName(TextBox textBox)
-        {
-            if (textBox.DataContext is not FastFlag entry)
-                return;
-
-            string newText = textBox.Text?.Trim() ?? string.Empty;
+            string newText = e.NewText?.Trim() ?? string.Empty;
             string oldName = entry.Name;
 
             if (newText == oldName || string.IsNullOrEmpty(newText))
             {
-                textBox.Text = oldName;
+                e.Reject = true;
                 return;
             }
 
             if (App.FastFlags.GetValue(newText) is not null)
             {
                 _ = Frontend.ShowMessageBox(Strings.Menu_FastFlagEditor_AlreadyExists, MessageBoxImage.Information);
-                textBox.Text = oldName;
+                e.Reject = true;
                 return;
             }
 
@@ -690,34 +656,12 @@ namespace Froststrap.UI.Elements.Settings.Pages.FastFlags
                 ReloadList();
         }
 
-        private void ValueTextBox_LostFocus(object? sender, RoutedEventArgs e)
+        private void Value_Committed(object? sender, EditCommittedEventArgs e)
         {
-            if (sender is TextBox textBox)
-            {
-                CommitValue(textBox);
-                textBox.Focusable = false;
-                textBox.IsHitTestVisible = false;
-            }
-        }
-
-        private void ValueTextBox_KeyDown(object? sender, KeyEventArgs e)
-        {
-            if (e.Key != Key.Enter || sender is not TextBox textBox)
+            if (sender is not EditableText { DataContext: FastFlag entry })
                 return;
 
-            CommitValue(textBox);
-            textBox.Focusable = false;
-            textBox.IsHitTestVisible = false;
-            Focus();
-            e.Handled = true;
-        }
-
-        private static void CommitValue(TextBox textBox)
-        {
-            if (textBox.DataContext is not FastFlag entry)
-                return;
-
-            string newValue = textBox.Text?.Trim() ?? string.Empty;
+            string newValue = e.NewText?.Trim() ?? string.Empty;
             if (newValue == entry.Value)
                 return;
 

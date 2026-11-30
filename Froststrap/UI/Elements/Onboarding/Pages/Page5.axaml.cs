@@ -25,13 +25,6 @@ namespace Froststrap.UI.Elements.Onboarding.Pages
 
             Loaded += OnLoaded;
             Unloaded += OnUnloaded;
-
-            Loaded += (_, _) =>
-            {
-                ShortcutsGrid.ColumnDefinitions[1].Width = OperatingSystem.IsWindows()
-                    ? new GridLength(1, GridUnitType.Star)
-                    : new GridLength(0);
-            };
         }
 
         private void OnLoaded(object? sender, RoutedEventArgs e)

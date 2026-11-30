@@ -7,7 +7,7 @@ using Avalonia.Data.Converters;
 
 namespace Froststrap.UI.Converters
 {
-    internal sealed class EnumNameConverter : IValueConverter
+    internal sealed class EnumNameConverter : IValueConverter, IMultiValueConverter
     {
         [UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "Enum member lookup targets the app's own rooted enum types, so their members are always preserved.")]
         public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
@@ -39,6 +39,9 @@ namespace Froststrap.UI.Converters
 
             return Translations.Get($"{trimmedTypeName}.{stringVal}");
         }
+
+        public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture) =>
+            values.Count > 0 ? Convert(values[0], targetType, parameter, culture) : null;
 
         public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
         {

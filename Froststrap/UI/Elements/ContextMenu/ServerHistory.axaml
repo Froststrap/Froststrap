@@ -9,11 +9,11 @@ SPDX-License-Identifier: MPL-2.0
                      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                      xmlns:base="using:Froststrap.UI.Elements.Base"
                      xmlns:controls="using:Froststrap.UI.Elements.Controls"
-                     xmlns:resources="using:Froststrap.Localisation"
+                     xmlns:l="using:Froststrap.UI.Localisation"
                      xmlns:ui="using:FluentAvalonia.UI.Controls"
                      xmlns:vm="using:Froststrap.UI.ViewModels.ContextMenu"
                      x:DataType="vm:ServerHistoryViewModel"
-                     Title="{x:Static resources:Strings.ContextMenu_GameHistory_Title}"
+                     Title="{l:Tr ContextMenu_GameHistory_Title}"
                      Width="580" Height="420"
                      MinWidth="420" MinHeight="420"
                      WindowStartupLocation="CenterScreen">
@@ -45,7 +45,7 @@ SPDX-License-Identifier: MPL-2.0
 
         <TextBlock Grid.Row="0"
                    Margin="16,8,16,0"
-                   Text="{x:Static resources:Strings.ContextMenu_GameHistory_Description}"
+                   Text="{l:Tr ContextMenu_GameHistory_Description}"
                    TextWrapping="Wrap" />
 
         <TextBlock Grid.Row="1"
@@ -90,19 +90,19 @@ SPDX-License-Identifier: MPL-2.0
                                 <StackPanel Margin="0,10,0,0" Orientation="Horizontal" Spacing="8">
                                     <controls:IconButton
                                         Icon="Play"
-                                        Content="{x:Static resources:Strings.ContextMenu_GameHistory_Rejoin}"
+                                        Content="{l:Tr ContextMenu_GameHistory_Rejoin}"
                                         Command="{Binding RejoinServerCommand}"
                                         Classes="Primary" />
 
                                     <controls:IconButton
                                         Icon="Link2"
-                                        Content="{x:Static resources:Strings.Common_Deeplink}"
+                                        Content="{l:Tr Common_Deeplink}"
                                         Command="{Binding CopyDeeplinkCommand}"
                                         CommandParameter="{Binding $self}"/>
 
                                     <controls:IconButton
                                         Icon="Clipboard"
-                                        Content="{x:Static resources:Strings.Common_ServerID}"
+                                        Content="{l:Tr Common_ServerID}"
                                         Command="{Binding CopyServerIdCommand}"
                                         CommandParameter="{Binding $self}"/>
 

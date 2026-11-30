@@ -10,6 +10,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using Froststrap.UI.Elements.Base;
 using Froststrap.UI.Elements.Bootstrapper;
 using Froststrap.UI.Elements.Dialogs;
+using Froststrap.UI.Localisation;
 using System.IO.Compression;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -99,37 +100,23 @@ namespace Froststrap.UI.ViewModels.Settings
             }
         }
 
-        public static IReadOnlyList<string> Languages => Locale.GetLanguages();
+        public static IReadOnlyList<LanguageOption> Languages => LanguageOption.All;
 
-        public string SelectedLanguage
+        public LanguageOption SelectedLanguage
         {
-            get
-            {
-                string identifier = App.Settings.Prop.Locale;
-                if (identifier == "nil")
-                    return Strings.Common_SystemDefault;
-
-                return Locale.SupportedLocales.TryGetValue(identifier, out var value)
-                    ? value
-                    : Strings.Common_SystemDefault;
-            }
+            get => LanguageOption.Find(App.Settings.Prop.Locale);
             set
             {
-                string? identifier = Locale.SupportedLocales.FirstOrDefault(x => x.Value == value).Key;
+                if (value is null || value.Identifier == App.Settings.Prop.Locale)
+                    return;
 
-                if (identifier == null && value == Strings.Common_SystemDefault)
-                    identifier = "nil";
+                string identifier = value.Identifier;
 
-                identifier ??= "nil";
+                App.Settings.Prop.Locale = identifier;
+                OnPropertyChanged(nameof(SelectedLanguage));
 
-                if (App.Settings.Prop.Locale != identifier)
-                {
-                    App.Settings.Prop.Locale = identifier;
-                    OnPropertyChanged(nameof(SelectedLanguage));
-
-                    Locale.Set(identifier);
-                    App.LoadRemoteTranslations();
-                }
+                Locale.Set(identifier);
+                App.LoadRemoteTranslations();
             }
         }
 
@@ -175,14 +162,14 @@ namespace Froststrap.UI.ViewModels.Settings
             }
         }
 
-        public static IEnumerable<WindowsBackdrops> BackdropOptions => Enum.GetValues<WindowsBackdrops>().Where(IsBackdropSupported);
+        public static IEnumerable<WindowsBackdrops> BackdropOptions => Enum.GetValues<WindowsBackdrops>().Where(GlobalViewModel.IsBackdropSupported);
 
         public WindowsBackdrops SelectedBackdrop
         {
             get => App.Settings.Prop.SelectedBackdrop;
             set
             {
-                var newValue = IsBackdropSupported(value) ? value : WindowsBackdrops.None;
+                var newValue = GlobalViewModel.IsBackdropSupported(value) ? value : WindowsBackdrops.None;
                 if (App.Settings.Prop.SelectedBackdrop != newValue)
                 {
                     App.Settings.Prop.SelectedBackdrop = newValue;
@@ -190,25 +177,6 @@ namespace Froststrap.UI.ViewModels.Settings
                     AvaloniaWindow.UpdateBackdropForAllWindows();
                 }
             }
-        }
-
-        private static bool IsBackdropSupported(WindowsBackdrops backdrop)
-        {
-            if (OperatingSystem.IsMacOS())
-                return backdrop is WindowsBackdrops.None or WindowsBackdrops.Blur;
-
-            if (!OperatingSystem.IsWindows())
-                return backdrop == WindowsBackdrops.None;
-
-            if (backdrop == WindowsBackdrops.Blur)
-                return false;
-
-            return backdrop switch
-            {
-                WindowsBackdrops.Mica => OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000),
-                WindowsBackdrops.Acrylic => OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763),
-                _ => true
-            };
         }
 
         public static string Title

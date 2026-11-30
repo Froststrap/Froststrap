@@ -6,6 +6,6 @@ namespace Froststrap.UI.ViewModels.Bootstrapper
 {
     internal sealed class ClassicFluentDialogViewModel(IBootstrapperDialog dialog) : BootstrapperDialogViewModel(dialog)
     {
-        public static double FooterOpacity => (OperatingSystem.IsWindows() && Environment.OSVersion.Version.Build >= 22000) ? 0.4 : 1.0;
+        public static double FooterOpacity => OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? 0.4 : 1.0;
     }
 }

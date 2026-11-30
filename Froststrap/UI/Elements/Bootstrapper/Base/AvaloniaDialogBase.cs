@@ -7,6 +7,7 @@ using Avalonia.Threading;
 using Froststrap.UI.Utility;
 using Froststrap.UI.ViewModels.Bootstrapper;
 using Avalonia.Media;
+using Froststrap.UI.ViewModels;
 
 namespace Froststrap.UI.Elements.Bootstrapper.Base
 {
@@ -98,7 +99,7 @@ namespace Froststrap.UI.Elements.Bootstrapper.Base
 
         private void ApplyTaskbarState()
         {
-            if (!OperatingSystem.IsWindows())
+            if (!GlobalViewModel.IsWindows)
                 return;
 
             IntPtr hwnd = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;

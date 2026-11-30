@@ -828,7 +828,6 @@
   "Menu_RegionSelector_ServerSize": "服务器大小：",
   "Menu_RegionSelector_SmallServers": "小型服务器",
   "Menu_RegionSelector_Title": "地区选择器",
-  "Menu_Restart": "重新启动",
   "Menu_Save": "保存",
   "Menu_SearchBar_AutoJoin": "自动模式：正在为您寻找最佳区域……",
   "Menu_SearchBar_JoinError": "无法加入游戏：{0}",

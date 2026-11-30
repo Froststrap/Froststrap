@@ -816,7 +816,6 @@
   "Menu_RegionSelector_ServerSize": "Dimensioni del server:",
   "Menu_RegionSelector_SmallServers": "Server di piccole dimensioni",
   "Menu_RegionSelector_Title": "Selezione regione",
-  "Menu_Restart": "Riavvia",
   "Menu_Save": "Salva",
   "Menu_SearchBar_AutoJoin": "Modalità automatica: ricerca della regione più adatta a te...",
   "Menu_SearchBar_JoinError": "Impossibile partecipare alla partita: {0}",
