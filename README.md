@@ -7,6 +7,10 @@
 </p>
 
 <p align="center">
+    Official website: <a href="https://froststrap.xyz"><strong>froststrap.xyz</strong></a>
+</p>
+
+<p align="center">
     <img src="./.resources/froststrap.webp" height="200" alt="Froststrap logo"/>
 </p>
 
@@ -46,7 +50,9 @@ Choose an installation method for your operating system:
 All release files are also listed under **Assets** on the [latest release][repo-latest] page.
 
 > [!CAUTION]
-> Download Froststrap binaries and executables **only** from the official repository, [Froststrap/Froststrap](https://github.com/Froststrap/Froststrap.git), or [our website](https://froststrap.xyz). Other download sources are **not affiliated** with the project and may pose a security risk.
+> Download Froststrap binaries and executables **only** from the official repository, [Froststrap/Froststrap](https://github.com/Froststrap/Froststrap.git), or our official website, [froststrap.xyz](https://froststrap.xyz). Other download sources are **not affiliated** with the project and may pose a security risk.
+>
+> **froststrap.xyz** is our **only** website. Any other domain using the Froststrap name is **not ours**.
 
 ## Platform Support
 
