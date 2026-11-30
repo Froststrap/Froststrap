@@ -10,7 +10,7 @@ SPDX-License-Identifier: MPL-2.0
                      xmlns:base="clr-namespace:Froststrap.UI.Elements.Base"
                      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
                      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-                     xmlns:resources="using:Froststrap.Localisation"
+                     xmlns:l="using:Froststrap.UI.Localisation"
                      xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
                      xmlns:vm="clr-namespace:Froststrap.UI.ViewModels.Dialogs"
                      x:DataType="vm:AccountTransferDialogViewModel"
@@ -48,14 +48,14 @@ SPDX-License-Identifier: MPL-2.0
 
             <TextBox PasswordChar="●"
                      Classes="revealPasswordButton"
-                     PlaceholderText="{x:Static resources:Strings.Menu_AccountTransfer_Password}"
+                     PlaceholderText="{l:Tr Menu_AccountTransfer_Password}"
                      Text="{Binding Password}"
                      IsEnabled="{Binding IsIdle}" />
 
             <TextBox IsVisible="{Binding IsExport}"
                      PasswordChar="●"
                      Classes="revealPasswordButton"
-                     PlaceholderText="{x:Static resources:Strings.Menu_AccountTransfer_ConfirmPassword}"
+                     PlaceholderText="{l:Tr Menu_AccountTransfer_ConfirmPassword}"
                      Text="{Binding ConfirmPassword}"
                      IsEnabled="{Binding IsIdle}" />
 
@@ -65,7 +65,7 @@ SPDX-License-Identifier: MPL-2.0
                     CornerRadius="6">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <ic:Lucide Icon="TriangleAlert" Width="16" Height="16" VerticalAlignment="Top" StrokeBrush="{DynamicResource SystemFillColorCautionBrush}" />
-                    <TextBlock Text="{x:Static resources:Strings.Menu_AccountTransfer_Export_Warning}"
+                    <TextBlock Text="{l:Tr Menu_AccountTransfer_Export_Warning}"
                                TextWrapping="Wrap"
                                MaxWidth="370" />
                 </StackPanel>
@@ -104,7 +104,7 @@ SPDX-License-Identifier: MPL-2.0
                 <Button Grid.Column="2"
                         MinWidth="100"
                         Command="{Binding CancelCommand}"
-                        Content="{x:Static resources:Strings.Common_Cancel}"
+                        Content="{l:Tr Common_Cancel}"
                         IsEnabled="{Binding CanCancel}" />
             </Grid>
         </Border>
