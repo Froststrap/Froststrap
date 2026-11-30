@@ -2,13 +2,19 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
+using System.Globalization;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input.Platform;
 using Avalonia.Media;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
+using FluentAvalonia.UI.Controls;
 using Froststrap.Integrations;
 using Froststrap.Integrations.AccountManager;
 using Froststrap.UI.Elements.Dialogs;
+using Froststrap.UI.Elements.Settings;
+using LucideAvalonia.Enum;
 using System.Collections.ObjectModel;
 
 namespace Froststrap.UI.ViewModels.Settings
@@ -17,8 +23,6 @@ namespace Froststrap.UI.ViewModels.Settings
     {
         private readonly AccountManager _accountManager = null!;
         private readonly Dictionary<long, string?> _accountAvatarUrls = [];
-
-        public event Action? OnManualAddRequested;
 
         private DispatcherTimer? _presenceTimer;
         private UserPresence? _currentPresence;
@@ -38,32 +42,134 @@ namespace Froststrap.UI.ViewModels.Settings
             set => SetProperty(ref _currentAccountAvatarUrl, value);
         }
 
-        private ObservableCollection<AccountWithAvatar> _accounts = [];
-        public ObservableCollection<AccountWithAvatar> Accounts
+        private ObservableCollection<AccountRowViewModel> _accounts = [];
+        public ObservableCollection<AccountRowViewModel> Accounts
         {
             get => _accounts;
             set => SetProperty(ref _accounts, value);
         }
 
-        private string _selectedAddMethod = Strings.Menu_AccountSelector_Login_LocalCookie;
-        public string SelectedAddMethod
+        private bool _isFlyoutOpen;
+        public bool IsFlyoutOpen
         {
-            get => _selectedAddMethod;
-            set => SetProperty(ref _selectedAddMethod, value);
-        }
-
-        private bool _isDropdownOpen;
-        public bool IsDropdownOpen
-        {
-            get => _isDropdownOpen;
+            get => _isFlyoutOpen;
             set
             {
-                if (SetProperty(ref _isDropdownOpen, value) && value)
+                if (SetProperty(ref _isFlyoutOpen, value) && value)
                 {
                     _ = RefreshAllPresencesAsync();
+                    _ = LoadAvatarsAsync();
                 }
             }
         }
+
+        private bool _largeLayout;
+        public bool LargeLayout
+        {
+            get => _largeLayout;
+            set => SetProperty(ref _largeLayout, value);
+        }
+
+        // Section expansion states
+        private bool _isSwitchExpanded = true;
+        public bool IsSwitchExpanded
+        {
+            get => _isSwitchExpanded;
+            set => SetProperty(ref _isSwitchExpanded, value);
+        }
+
+        private bool _isAddExpanded;
+        public bool IsAddExpanded
+        {
+            get => _isAddExpanded;
+            set => SetProperty(ref _isAddExpanded, value);
+        }
+
+        private bool _isMoreExpanded;
+        public bool IsMoreExpanded
+        {
+            get => _isMoreExpanded;
+            set => SetProperty(ref _isMoreExpanded, value);
+        }
+
+        // Add account flow
+        public enum AddMethod
+        {
+            QuickSignIn,
+            Browser,
+            ManualCookie,
+            LocalCookie
+        }
+
+        private AddMethodItem? _selectedAddMethod;
+        public AddMethodItem? SelectedAddMethod
+        {
+            get => _selectedAddMethod;
+            set
+            {
+                if (SetProperty(ref _selectedAddMethod, value))
+                {
+                    ResetAddFlow();
+                }
+            }
+        }
+
+        public sealed class AddMethodItem
+        {
+            public AddMethod Method { get; }
+            public string Label { get; }
+
+            public AddMethodItem(AddMethod method, string label)
+            {
+                Method = method;
+                Label = label;
+            }
+        }
+
+        public List<AddMethodItem> AddMethods { get; } = new()
+        {
+            new AddMethodItem(AddMethod.QuickSignIn, Strings.Menu_AccountSelector_QuickSignIn),
+            new AddMethodItem(AddMethod.Browser, Strings.Menu_AccountSelector_Browser),
+            new AddMethodItem(AddMethod.ManualCookie, Strings.Menu_AccountSelector_ManualCookie),
+            new AddMethodItem(AddMethod.LocalCookie, Strings.Menu_AccountSelector_Login_LocalCookie)
+        };
+
+        // Computed properties for visibility bindings (replacing converters)
+        public bool HasNoAccounts => Accounts.Count == 0;
+        public bool IsQuickSignInSelected => SelectedAddMethod?.Method == AddMethod.QuickSignIn;
+        public bool IsBrowserSelected => SelectedAddMethod?.Method == AddMethod.Browser;
+        public bool IsManualCookieSelected => SelectedAddMethod?.Method == AddMethod.ManualCookie;
+        public bool IsLocalCookieSelected => SelectedAddMethod?.Method == AddMethod.LocalCookie;
+        public bool HasQuickSignCode => !string.IsNullOrEmpty(QuickSignCode);
+        public bool NoQuickSignCode => string.IsNullOrEmpty(QuickSignCode);
+        public bool IsShowingPassword => ShowManualCookiePassword;
+        public bool IsNotShowingPassword => !ShowManualCookiePassword;
+        public bool HasManualCookieValidationResult => !string.IsNullOrEmpty(ManualCookieValidationResult);
+        public bool IsValidationSuccess => ManualCookieValidationResult == "success";
+        public bool HasManualCookiePreview => ManualCookiePreviewAccount != null;
+        public bool HasLocalCookieStatus => !string.IsNullOrEmpty(LocalCookieStatus);
+        public bool IsAccountActive(long userId) => CurrentAccount?.UserId == userId;
+
+        // Active account border styling
+        public double ActiveBorderThickness => 3;
+        public IBrush ActiveBorderBrush => Application.Current!.FindResource("SystemAccentColor") as IBrush ?? Brushes.DodgerBlue;
+
+        // Validation result styling
+        public IBrush ValidationResultBackground => IsValidationSuccess
+            ? Application.Current!.FindResource("SystemFillColorSuccessBackgroundBrush") as IBrush ?? Brushes.Green
+            : Application.Current!.FindResource("SystemFillColorAttentionBackgroundBrush") as IBrush ?? Brushes.Orange;
+
+        public IBrush ValidationResultBorderBrush => IsValidationSuccess
+            ? Application.Current!.FindResource("SystemFillColorSuccessBrush") as IBrush ?? Brushes.Green
+            : Application.Current!.FindResource("SystemFillColorAttentionBrush") as IBrush ?? Brushes.Orange;
+
+        public LucideIconNames ValidationResultIcon => IsValidationSuccess ? LucideIconNames.CircleCheck : LucideIconNames.CircleX;
+
+        public IBrush ValidationResultIconForeground => IsValidationSuccess
+            ? Application.Current!.FindResource("SystemFillColorSuccessBrush") as IBrush ?? Brushes.Green
+            : Application.Current!.FindResource("SystemFillColorAttentionBrush") as IBrush ?? Brushes.Orange;
+
+        public string ValidationResultText => IsValidationSuccess ? "Account validated successfully" : ManualCookieValidationResult ?? string.Empty;
 
         private bool _isAddingAccount;
         public bool IsAddingAccount
@@ -72,6 +178,96 @@ namespace Froststrap.UI.ViewModels.Settings
             set => SetProperty(ref _isAddingAccount, value);
         }
 
+        // Quick Sign-In state
+        private string? _quickSignCode;
+        public string? QuickSignCode
+        {
+            get => _quickSignCode;
+            private set => SetProperty(ref _quickSignCode, value);
+        }
+
+        private string _quickSignStatus = Strings.Menu_QuickSignIn_Waiting;
+        public string QuickSignStatus
+        {
+            get => _quickSignStatus;
+            private set => SetProperty(ref _quickSignStatus, value);
+        }
+
+        private DateTime _quickSignExpiration;
+        private CancellationTokenSource? _quickSignCts;
+        private QuickSignCodeDialog? _quickSignDialog;
+        private DispatcherTimer? _quickSignCountdownTimer;
+
+        // Browser state
+        private string _browserStatus = string.Empty;
+        public string BrowserStatus
+        {
+            get => _browserStatus;
+            private set => SetProperty(ref _browserStatus, value);
+        }
+
+        // Manual Cookie state
+        private string _manualCookieInput = string.Empty;
+        public string ManualCookieInput
+        {
+            get => _manualCookieInput;
+            set => SetProperty(ref _manualCookieInput, value);
+        }
+
+        private bool _isValidatingManualCookie;
+        public bool IsValidatingManualCookie
+        {
+            get => _isValidatingManualCookie;
+            private set => SetProperty(ref _isValidatingManualCookie, value);
+        }
+
+        private string? _manualCookieValidationResult;
+        public string? ManualCookieValidationResult
+        {
+            get => _manualCookieValidationResult;
+            private set => SetProperty(ref _manualCookieValidationResult, value);
+        }
+
+        private AccountManagerAccount? _manualCookiePreviewAccount;
+        public AccountManagerAccount? ManualCookiePreviewAccount
+        {
+            get => _manualCookiePreviewAccount;
+            private set
+            {
+                if (SetProperty(ref _manualCookiePreviewAccount, value))
+                {
+                    OnPropertyChanged(nameof(ManualCookiePreviewAvatarUrl));
+                }
+            }
+        }
+
+        public string? ManualCookiePreviewAvatarUrl => ManualCookiePreviewAccount != null
+            ? $"https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds={ManualCookiePreviewAccount.UserId}&size=75x75&format=Png&isCircular=true"
+            : null;
+
+        private bool _showManualCookiePassword = false;
+        public bool ShowManualCookiePassword
+        {
+            get => _showManualCookiePassword;
+            set => SetProperty(ref _showManualCookiePassword, value);
+        }
+
+        // Local Cookie state
+        private string _localCookieStatus = string.Empty;
+        public string LocalCookieStatus
+        {
+            get => _localCookieStatus;
+            private set => SetProperty(ref _localCookieStatus, value);
+        }
+
+        private bool _isLoadingLocalCookie;
+        public bool IsLoadingLocalCookie
+        {
+            get => _isLoadingLocalCookie;
+            private set => SetProperty(ref _isLoadingLocalCookie, value);
+        }
+
+        // Presence for current account
         private UserPresence? CurrentPresence
         {
             get => _currentPresence;
@@ -115,7 +311,7 @@ namespace Froststrap.UI.ViewModels.Settings
         {
             get
             {
-                if (CurrentPresence == null) return "Offline";
+                if (CurrentPresence == null) return Strings.Menu_AccountSelector_Presence_Offline;
                 return CurrentPresence.UserPresenceType switch
                 {
                     0 => Strings.Menu_AccountSelector_Presence_Offline,
@@ -127,8 +323,6 @@ namespace Froststrap.UI.ViewModels.Settings
             }
         }
 
-        public List<string> AddMethods { get; } = [Strings.Menu_AccountSelector_Login_LocalCookie, Strings.Menu_Dialog_QuickSignIn_Title, Strings.Common_Manual, Strings.Common_Browser];
-
         public string CurrentAccountDisplayName => CurrentAccount == null ? Strings.Menu_AccountSelector_NotLoggedIn : $"@{CurrentAccount.Username}";
 
         public AccountSelectorViewModel()
@@ -138,6 +332,9 @@ namespace Froststrap.UI.ViewModels.Settings
 
             _accountManager = AccountManager.Shared;
             _accountManager.ActiveAccountChanged += OnActiveAccountChanged;
+
+            // Initialize selected add method
+            SelectedAddMethod = AddMethods.FirstOrDefault(m => m.Method == AddMethod.QuickSignIn);
 
             Task.Run(async () =>
             {
@@ -221,7 +418,8 @@ namespace Froststrap.UI.ViewModels.Settings
                 foreach (var account in mgr.Accounts)
                 {
                     var url = _accountAvatarUrls.TryGetValue(account.UserId, out var u) ? u : null;
-                    Accounts.Add(new AccountWithAvatar(account, url));
+                    var row = new AccountRowViewModel(account, url, this);
+                    Accounts.Add(row);
                 }
 
                 await RefreshAllPresencesAsync();
@@ -249,6 +447,12 @@ namespace Froststrap.UI.ViewModels.Settings
                 else
                 {
                     CurrentPresence = null;
+                }
+
+                // Update row active states
+                foreach (var row in Accounts)
+                {
+                    row.UpdateIsActive();
                 }
             });
         }
@@ -291,38 +495,58 @@ namespace Froststrap.UI.ViewModels.Settings
 
         private async Task RefreshAllPresencesAsync()
         {
-            var tasks = Accounts.Select(async item =>
+            var tasks = Accounts.Select(async row =>
             {
                 try
                 {
-                    var presence = await AccountManager.GetUserPresenceAsync(item.UserId);
+                    var presence = await AccountManager.GetUserPresenceAsync(row.UserId);
                     await Dispatcher.UIThread.InvokeAsync(() =>
                     {
-                        item.PresenceStatus = presence?.UserPresenceType switch
-                        {
-                            0 => "Offline",
-                            1 => "Online",
-                            2 => "In Game",
-                            3 => "In Studio",
-                            _ => "Unknown"
-                        };
-                        item.PresenceBrush = presence?.UserPresenceType switch
-                        {
-                            0 => Brushes.Gray,
-                            1 => Brushes.DodgerBlue,
-                            2 => Brushes.LimeGreen,
-                            3 => Brushes.Orange,
-                            _ => Brushes.Gray
-                        };
+                        row.UpdatePresence(presence);
                     });
                 }
                 catch (Exception ex)
                 {
-                    App.Logger.Error($"Failed to fetch presence for user {item.UserId}: {ex.Message}");
+                    App.Logger.Error($"Failed to fetch presence for user {row.UserId}: {ex.Message}");
                 }
             });
             await Task.WhenAll(tasks);
         }
+
+        private async Task LoadAvatarsAsync()
+        {
+            var accountIds = Accounts.Select(a => a.UserId).ToList();
+            if (accountIds.Count == 0) return;
+
+            try
+            {
+                var avatarUrls = await _accountManager.GetAvatarUrlsBulkAsync(accountIds);
+                foreach (var kvp in avatarUrls)
+                {
+                    _accountAvatarUrls[kvp.Key] = kvp.Value;
+                    var row = Accounts.FirstOrDefault(a => a.UserId == kvp.Key);
+                    if (row != null)
+                    {
+                        row.AvatarUrl = kvp.Value;
+                    }
+                }
+
+                if (CurrentAccount != null)
+                {
+                    CurrentAccountAvatarUrl = GetAccountAvatarUrl(CurrentAccount.UserId);
+                }
+            }
+            catch (Exception ex)
+            {
+                App.Logger.Error($"Failed to load avatars: {ex.Message}");
+            }
+        }
+
+        [RelayCommand]
+        private void ToggleFlyout() => IsFlyoutOpen = !IsFlyoutOpen;
+
+        [RelayCommand]
+        private void CloseFlyout() => IsFlyoutOpen = false;
 
         public void MoveAccount(int fromIndex, int toIndex, bool persist = true)
         {
@@ -342,93 +566,403 @@ namespace Froststrap.UI.ViewModels.Settings
         }
 
         [RelayCommand]
-        private void SelectAccount(AccountWithAvatar item)
+        private void SwitchAccount(AccountRowViewModel row)
         {
-            _accountManager.SetActiveAccount(item.UserId);
-            IsDropdownOpen = false;
+            if (row == null || row.UserId == CurrentAccount?.UserId) return;
+
+            _accountManager.SetActiveAccount(row.UserId);
+            CloseFlyout();
         }
 
         [RelayCommand]
-        private void ToggleDropdown() => IsDropdownOpen = !IsDropdownOpen;
-
-        [RelayCommand]
-        private void DeleteAccount(AccountWithAvatar item)
+        private async Task RemoveAccountAsync(AccountRowViewModel row)
         {
-            _accountManager.RemoveAccount(item.Account);
-            Accounts.Remove(item);
+            if (row == null) return;
+
+            var result = await Frontend.ShowMessageBox(
+                string.Format(CultureInfo.InvariantCulture, Strings.Menu_AccountSelector_RemoveConfirm, row.Username),
+                MessageBoxImage.Warning,
+                MessageBoxButton.YesNo);
+
+            if (result == MessageBoxResult.Yes)
+            {
+                _accountManager.RemoveAccount(row.Account);
+                Accounts.Remove(row);
+            }
         }
 
         [RelayCommand]
-        private async Task AddAccount()
+        private void ReauthenticateAccount(AccountRowViewModel row)
         {
-            IsAddingAccount = true;
+            if (row == null) return;
 
+            // Expand add section and select appropriate method
+            IsAddExpanded = true;
+            IsSwitchExpanded = false;
+
+            // Try to match the method based on how the account was added
+            // For now, default to Quick Sign-In
+            SelectedAddMethod = AddMethods.FirstOrDefault(m => m.Method == AddMethod.QuickSignIn);
+        }
+
+        [RelayCommand]
+        private async Task CopyUserIdAsync(AccountRowViewModel row)
+        {
+            if (row == null) return;
+
+            var topLevel = TopLevel.GetTopLevel((Visual?)null);
+            if (topLevel?.Clipboard != null)
+            {
+                await topLevel.Clipboard.SetTextAsync(row.UserId.ToString(CultureInfo.InvariantCulture));
+                MainWindow.ShowGlobalNotification(
+                    Strings.Common_Copy,
+                    string.Format(CultureInfo.InvariantCulture, "User ID {0} copied", row.UserId),
+                    FAInfoBarSeverity.Success,
+                    2000,
+                    LucideIconNames.Check);
+            }
+        }
+
+        [RelayCommand]
+        private void OpenManageRobloxAccount()
+        {
             try
             {
-                AccountManagerAccount? newAccount = null;
-
-                if (SelectedAddMethod == Strings.Menu_Dialog_QuickSignIn_Title)
+                var psi = new System.Diagnostics.ProcessStartInfo
                 {
-                    var dialog = new QuickSignCodeDialog();
-                    var cts = new CancellationTokenSource();
-
-                    void OnDialogClosed(object? _, EventArgs __)
-                    {
-                        dialog.Closed -= OnDialogClosed;
-                        try { cts.Cancel(); }
-                        catch (ObjectDisposedException) { }
-                    }
-
-                    dialog.Closed += OnDialogClosed;
-                    dialog.Show();
-
-                    try
-                    {
-                        newAccount = await AccountManager.AddAccountByQuickSignInAsync(dialog, cts.Token);
-                    }
-                    finally
-                    {
-                        dialog.Closed -= OnDialogClosed;
-                        cts.Dispose();
-                    }
-                }
-                else if (SelectedAddMethod == Strings.Common_Browser)
-                {
-                    newAccount = await AccountManager.AddAccountByBrowserAsync();
-                }
-                else if (SelectedAddMethod == Strings.Common_Manual)
-                {
-                    OnManualAddRequested?.Invoke();
-                    return;
-                }
-                else if (SelectedAddMethod == Strings.Menu_AccountSelector_Login_LocalCookie)
-                {
-                    newAccount = await ImportFromCookieManager();
-                }
-
-                if (newAccount == null) return;
-
-                if (await HandleDuplicateAccountAsync(newAccount))
-                    return;
-
-                _accountManager.AddAccount(newAccount);
-
-                var avatarUrlMap = await _accountManager.GetAvatarUrlsBulkAsync([newAccount.UserId]);
-                var url = avatarUrlMap.GetValueOrDefault(newAccount.UserId);
-                _accountAvatarUrls[newAccount.UserId] = url;
-
-                Accounts.Add(new AccountWithAvatar(newAccount, url));
-                _accountManager.SetActiveAccount(newAccount.UserId);
-                IsDropdownOpen = false;
+                    FileName = "https://www.roblox.com/settings/account",
+                    UseShellExecute = true
+                };
+                System.Diagnostics.Process.Start(psi);
             }
             catch (Exception ex)
             {
-                App.Logger.Error($"Error adding account: {ex.Message}");
+                App.Logger.Error($"Failed to open Roblox account settings: {ex.Message}");
+            }
+        }
+
+        #region Add Account Flow
+
+        [RelayCommand]
+        private void ExpandAddSection()
+        {
+            IsAddExpanded = true;
+            IsSwitchExpanded = false;
+            ResetAddFlow();
+        }
+
+        [RelayCommand]
+        private void CollapseAddSection()
+        {
+            IsAddExpanded = false;
+            CancelAddFlow();
+        }
+
+        private void ResetAddFlow()
+        {
+            CancelAddFlow();
+
+            QuickSignCode = null;
+            QuickSignStatus = Strings.Menu_QuickSignIn_Waiting;
+            BrowserStatus = string.Empty;
+            ManualCookieInput = string.Empty;
+            ManualCookieValidationResult = null;
+            ManualCookiePreviewAccount = null;
+            LocalCookieStatus = string.Empty;
+        }
+
+        private void CancelAddFlow()
+        {
+            IsAddingAccount = false;
+
+            _quickSignCts?.Cancel();
+            _quickSignCts?.Dispose();
+            _quickSignCts = null;
+
+            _quickSignCountdownTimer?.Stop();
+            _quickSignCountdownTimer = null;
+
+            if (_quickSignDialog != null)
+            {
+                _quickSignDialog.Close();
+                _quickSignDialog = null;
+            }
+        }
+
+        [RelayCommand]
+        private async Task StartQuickSignInAsync()
+        {
+            if (IsAddingAccount) return;
+
+            IsAddingAccount = true;
+            QuickSignStatus = Strings.Menu_QuickSignIn_Waiting;
+            QuickSignCode = null;
+
+            _quickSignCts = new CancellationTokenSource();
+            _quickSignDialog = new QuickSignCodeDialog();
+
+            void OnDialogClosed(object? _, EventArgs __)
+            {
+                _quickSignDialog!.Closed -= OnDialogClosed;
+                try { _quickSignCts?.Cancel(); }
+                catch (ObjectDisposedException) { }
+            }
+
+            _quickSignDialog.Closed += OnDialogClosed;
+            _quickSignDialog.Show();
+
+            try
+            {
+                var account = await AccountManager.AddAccountByQuickSignInAsync(_quickSignDialog, _quickSignCts.Token);
+
+                _quickSignDialog.Closed -= OnDialogClosed;
+                _quickSignCts?.Dispose();
+                _quickSignCts = null;
+
+                if (account != null)
+                {
+                    await HandleNewAccountAsync(account);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // User cancelled
+            }
+            catch (Exception ex)
+            {
+                App.Logger.Error($"Quick sign-in error: {ex.Message}");
+                QuickSignStatus = $"Error: {ex.Message}";
             }
             finally
             {
                 IsAddingAccount = false;
             }
+        }
+
+        [RelayCommand]
+        private async Task StartBrowserLoginAsync()
+        {
+            if (IsAddingAccount) return;
+
+            IsAddingAccount = true;
+            BrowserStatus = "Opening browser...";
+
+            try
+            {
+                var account = await AccountManager.AddAccountByBrowserAsync();
+
+                if (account != null)
+                {
+                    await HandleNewAccountAsync(account);
+                }
+                else
+                {
+                    BrowserStatus = "Cancelled or timed out";
+                }
+            }
+            catch (Exception ex)
+            {
+                App.Logger.Error($"Browser login error: {ex.Message}");
+                BrowserStatus = $"Error: {ex.Message}";
+            }
+            finally
+            {
+                IsAddingAccount = false;
+            }
+        }
+
+        [RelayCommand]
+        private async Task ValidateManualCookieAsync()
+        {
+            if (IsValidatingManualCookie || string.IsNullOrWhiteSpace(ManualCookieInput)) return;
+
+            IsValidatingManualCookie = true;
+            ManualCookieValidationResult = null;
+            ManualCookiePreviewAccount = null;
+
+            try
+            {
+                var account = await ValidateCookieAsync(ManualCookieInput);
+
+                if (account != null)
+                {
+                    ManualCookiePreviewAccount = account;
+                    ManualCookieValidationResult = "success";
+                }
+                else
+                {
+                    ManualCookieValidationResult = Strings.Menu_ManualLogin_InvalidCookie;
+                }
+            }
+            catch (Exception ex)
+            {
+                App.Logger.Error($"Manual cookie validation error: {ex.Message}");
+                ManualCookieValidationResult = $"Error: {ex.Message}";
+            }
+            finally
+            {
+                IsValidatingManualCookie = false;
+            }
+        }
+
+        private static async Task<AccountManagerAccount?> ValidateCookieAsync(string cookie)
+        {
+            try
+            {
+                var cookieContainer = new CookieContainer();
+                using HttpClientHandler handler = new() { CookieContainer = cookieContainer, CheckCertificateRevocationList = true };
+                using HttpClient client = new(handler);
+
+                string rawValue = cookie.Contains(".ROBLOSECURITY=", StringComparison.Ordinal)
+                                    ? cookie.Split(".ROBLOSECURITY=")[1].Split(';')[0].Trim()
+                                    : cookie.Trim();
+
+                cookieContainer.Add(new Uri("https://roblox.com"), new Cookie(".ROBLOSECURITY", rawValue, "/", ".roblox.com"));
+
+                var response = await client.GetAsync(UrlBuilder.BuildApiUrl("users", "v1/users/authenticated", secure: true));
+
+                if (!response.IsSuccessStatusCode)
+                    return null;
+
+                var user = await JsonHelper.ReadFromJsonAsync<AuthenticatedUser>(response.Content);
+
+                if (user is not { Id: > 0 })
+                    return null;
+
+                return new AccountManagerAccount(rawValue, user.Id, user.Username, user.DisplayName);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.Error($"HTTP Error: {ex.Message}");
+                return null;
+            }
+        }
+
+        [RelayCommand]
+        private async Task AddManualCookieAsync()
+        {
+            if (IsAddingAccount || ManualCookiePreviewAccount == null) return;
+
+            IsAddingAccount = true;
+
+            try
+            {
+                await HandleNewAccountAsync(ManualCookiePreviewAccount);
+            }
+            finally
+            {
+                IsAddingAccount = false;
+            }
+        }
+
+        [RelayCommand]
+        private async Task LoadLocalCookieAsync()
+        {
+            if (IsLoadingLocalCookie) return;
+
+            IsLoadingLocalCookie = true;
+            LocalCookieStatus = "Loading cookies...";
+
+            try
+            {
+                var cookieManager = new CookiesManager();
+                await cookieManager.LoadCookies();
+
+                if (!cookieManager.Loaded)
+                {
+                    string error = cookieManager.State switch
+                    {
+                        CookieState.NotAllowed => Strings.Menu_CookieState_NotAllowed,
+                        CookieState.NotFound => Strings.Menu_CookieState_NotFound,
+                        CookieState.Invalid => Strings.Menu_CookieState_Invalid,
+                        CookieState.Failed => Strings.Menu_CookieState_Failed,
+                        _ => Strings.Menu_CookieState_CouldNotLoad
+                    };
+                    LocalCookieStatus = error;
+                    return;
+                }
+
+                var authUser = await cookieManager.GetAuthenticated();
+                if (authUser == null || authUser.Id == 0)
+                {
+                    LocalCookieStatus = "Could not get authenticated user";
+                    return;
+                }
+
+                string cookieValue = cookieManager.GetAuthCookie();
+                if (string.IsNullOrEmpty(cookieValue))
+                {
+                    LocalCookieStatus = "Auth cookie is empty";
+                    return;
+                }
+
+                var account = new AccountManagerAccount(
+                    securityToken: cookieValue,
+                    userId: authUser.Id,
+                    username: authUser.Username,
+                    displayName: authUser.DisplayName
+                );
+
+                await HandleNewAccountAsync(account);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.Error($"Local cookie error: {ex.Message}");
+                LocalCookieStatus = $"Error: {ex.Message}";
+            }
+            finally
+            {
+                IsLoadingLocalCookie = false;
+            }
+        }
+
+        [RelayCommand]
+        private async Task CopyQuickSignCodeAsync()
+        {
+            if (string.IsNullOrEmpty(QuickSignCode)) return;
+
+            var topLevel = TopLevel.GetTopLevel((Visual?)null);
+            if (topLevel?.Clipboard != null)
+            {
+                await topLevel.Clipboard.SetTextAsync(QuickSignCode);
+                MainWindow.ShowGlobalNotification(
+                    Strings.Common_Copy,
+                    Strings.Menu_AccountSelector_CodeCopied,
+                    FAInfoBarSeverity.Success,
+                    2000,
+                    LucideIconNames.Check);
+            }
+        }
+
+        [RelayCommand]
+        private void ToggleManualCookieVisibility() => ShowManualCookiePassword = !ShowManualCookiePassword;
+
+        [RelayCommand]
+        private void PasteManualCookie()
+        {
+            // TextBox supports Ctrl+V natively; just focus it
+            MainWindow.ShowGlobalNotification(
+                "Paste",
+                "Focus the text box and press Ctrl+V to paste",
+                FAInfoBarSeverity.Informational,
+                2000,
+                LucideIconNames.Clipboard);
+        }
+
+        private async Task HandleNewAccountAsync(AccountManagerAccount account)
+        {
+            if (await HandleDuplicateAccountAsync(account))
+                return;
+
+            _accountManager.AddAccount(account);
+
+            var avatarUrlMap = await _accountManager.GetAvatarUrlsBulkAsync([account.UserId]);
+            var url = avatarUrlMap.GetValueOrDefault(account.UserId);
+            _accountAvatarUrls[account.UserId] = url;
+
+            Accounts.Add(new AccountRowViewModel(account, url, this));
+            _accountManager.SetActiveAccount(account.UserId);
+            CloseFlyout();
         }
 
         private async Task<bool> HandleDuplicateAccountAsync(AccountManagerAccount account)
@@ -441,7 +975,7 @@ namespace Froststrap.UI.ViewModels.Settings
             ReplaceAccountEntry(updated);
 
             _accountManager.SetActiveAccount(updated.UserId);
-            IsDropdownOpen = false;
+            CloseFlyout();
 
             await Frontend.ShowMessageBox(
                 string.Format(CultureInfo.InvariantCulture, Strings.Menu_AccountSelector_AlreadyLoggedIn, updated.Username),
@@ -468,110 +1002,52 @@ namespace Froststrap.UI.ViewModels.Settings
             var old = Accounts[index];
             _accountAvatarUrls.TryGetValue(updated.UserId, out var url);
 
-            Accounts[index] = new AccountWithAvatar(updated, url ?? old.AvatarUrl)
+            Accounts[index] = new AccountRowViewModel(updated, url ?? old.AvatarUrl, this)
             {
                 PresenceStatus = old.PresenceStatus,
                 PresenceBrush = old.PresenceBrush
             };
         }
 
-        private static async Task<AccountManagerAccount?> ImportFromCookieManager()
+        #endregion
+
+        #region More from Froststrap
+
+        [RelayCommand]
+        private void OpenPlaytimeStatistics()
         {
-            var cookieManager = new CookiesManager();
-
-            await cookieManager.LoadCookies();
-
-            if (!cookieManager.Loaded)
-            {
-                string error = cookieManager.State switch
-                {
-                    CookieState.NotAllowed => Strings.Menu_CookieState_NotAllowed,
-                    CookieState.NotFound => Strings.Menu_CookieState_NotFound,
-                    CookieState.Invalid => Strings.Menu_CookieState_Invalid,
-                    CookieState.Failed => Strings.Menu_CookieState_Failed,
-                    _ => Strings.Menu_CookieState_CouldNotLoad
-                };
-                _ = Frontend.ShowMessageBox(error);
-                return null;
-            }
-
-            var authUser = await cookieManager.GetAuthenticated();
-            if (authUser == null || authUser.Id == 0)
-            {
-                App.Logger.Error("Failed to get authenticated user from cookie.");
-                return null;
-            }
-
-            string cookieValue = cookieManager.GetAuthCookie();
-            if (string.IsNullOrEmpty(cookieValue))
-            {
-                App.Logger.Warn("Auth cookie is empty.");
-                return null;
-            }
-
-            return new AccountManagerAccount(
-                securityToken: cookieValue,
-                userId: authUser.Id,
-                username: authUser.Username,
-                displayName: authUser.DisplayName
-            );
-        }
-
-        public async void AddAccountDirect(AccountManagerAccount account)
-        {
-            if (await HandleDuplicateAccountAsync(account))
-                return;
-
-            _accountManager.AddAccount(account);
-
-            string? avatarUrl = null;
-            try
-            {
-                var urlMap = await _accountManager.GetAvatarUrlsBulkAsync([account.UserId]);
-                avatarUrl = urlMap.GetValueOrDefault(account.UserId);
-                if (avatarUrl != null)
-                    _accountAvatarUrls[account.UserId] = avatarUrl;
-            }
-            catch (Exception ex)
-            {
-                App.Logger.Error($"Failed to fetch avatar for {account.UserId}: {ex.Message}");
-            }
-
-            if (Accounts.All(a => a.UserId != account.UserId))
-            {
-                Accounts.Add(new AccountWithAvatar(account, avatarUrl));
-            }
-
-            _accountManager.SetActiveAccount(account.UserId);
-            IsDropdownOpen = false;
+            // Navigate to Integrations page where Playtime Counter is configured
+            MainWindow.NavigateToIntegrations();
+            CloseFlyout();
         }
 
         [RelayCommand]
-        private static void ApplyAccount(AccountWithAvatar item)
+        private void OpenCloudSync()
         {
-            if (item == null) return;
-
-            bool success = AccountManager.WriteCookieFileForAccount(item.Account);
-            if (success)
-            {
-                _ = Frontend.ShowMessageBox(string.Format(CultureInfo.InvariantCulture, Strings.AccountManager_Replace_Success, item.Username));
-            }
-            else
-            {
-                _ = Frontend.ShowMessageBox(string.Format(CultureInfo.InvariantCulture, Strings.AccountManager_Replace_Failed, item.Username), MessageBoxImage.Error);
-            }
+            // Navigate to Integrations page where Cloud Sync / Verification would be
+            MainWindow.NavigateToIntegrations();
+            CloseFlyout();
         }
 
-        internal sealed class AccountWithAvatar : NotifyPropertyChangedViewModel
-        {
-            public AccountManagerAccount Account { get; }
-            public string? AvatarUrl { get; }
+        #endregion
 
+        internal sealed class AccountRowViewModel : NotifyPropertyChangedViewModel
+        {
+            private readonly AccountSelectorViewModel _parent;
+
+            public AccountManagerAccount Account { get; }
             public string Username => Account.Username;
             public string DisplayName => Account.DisplayName;
             public long UserId => Account.UserId;
 
-            private string _presenceStatus = "Unknown";
+            private string? _avatarUrl;
+            public string? AvatarUrl
+            {
+                get => _avatarUrl;
+                set => SetProperty(ref _avatarUrl, value);
+            }
+
+            private string _presenceStatus = Strings.Menu_AccountSelector_Status_Unknown;
             public string PresenceStatus
             {
                 get => _presenceStatus;
@@ -585,10 +1061,95 @@ namespace Froststrap.UI.ViewModels.Settings
                 set => SetProperty(ref _presenceBrush, value);
             }
 
-            public AccountWithAvatar(AccountManagerAccount account, string? avatarUrl)
+            private bool _isActive;
+            public bool IsActive
+            {
+                get => _isActive;
+                private set => SetProperty(ref _isActive, value);
+            }
+
+            public string StatusText
+            {
+                get
+                {
+                    if (IsActive) return Strings.Menu_AccountSelector_Status_Active;
+
+                    return PresenceStatus switch
+                    {
+                        "Online" => Strings.Menu_AccountSelector_Status_Valid,
+                        "In Game" => Strings.Menu_AccountSelector_Status_Valid,
+                        "In Studio" => Strings.Menu_AccountSelector_Status_Valid,
+                        "Offline" => Strings.Menu_AccountSelector_Status_Offline,
+                        _ => Strings.Menu_AccountSelector_Status_Unknown
+                    };
+                }
+            }
+
+            public IBrush StatusBrush
+            {
+                get
+                {
+                    if (IsActive)
+                        return Application.Current!.FindResource("SystemAccentColor") as IBrush ?? Brushes.DodgerBlue;
+
+                    return PresenceStatus switch
+                    {
+                        "Online" or "In Game" or "In Studio" => Brushes.LimeGreen,
+                        "Offline" => Brushes.Gray,
+                        _ => Brushes.Orange
+                    };
+                }
+            }
+
+            public bool IsExpired => PresenceStatus == "Offline" && !IsActive;
+
+            public AccountRowViewModel(AccountManagerAccount account, string? avatarUrl, AccountSelectorViewModel parent)
             {
                 Account = account;
-                AvatarUrl = avatarUrl;
+                _avatarUrl = avatarUrl;
+                _parent = parent;
+                UpdateIsActive();
+            }
+
+            public void UpdateIsActive()
+            {
+                IsActive = _parent.CurrentAccount?.UserId == UserId;
+                OnPropertyChanged(nameof(StatusText));
+                OnPropertyChanged(nameof(StatusBrush));
+                OnPropertyChanged(nameof(IsExpired));
+            }
+
+            public void UpdatePresence(UserPresence? presence)
+            {
+                if (presence == null)
+                {
+                    PresenceStatus = Strings.Menu_AccountSelector_Status_Unknown;
+                    PresenceBrush = Brushes.Gray;
+                }
+                else
+                {
+                    PresenceStatus = presence.UserPresenceType switch
+                    {
+                        0 => Strings.Menu_AccountSelector_Presence_Offline,
+                        1 => Strings.Menu_AccountSelector_Presence_Online,
+                        2 => Strings.Menu_AccountSelector_Presence_InGame,
+                        3 => Strings.Menu_AccountSelector_Presence_InStudio,
+                        _ => Strings.Common_Unknown
+                    };
+
+                    PresenceBrush = presence.UserPresenceType switch
+                    {
+                        0 => Brushes.Gray,
+                        1 => Brushes.DodgerBlue,
+                        2 => Brushes.LimeGreen,
+                        3 => Brushes.Orange,
+                        _ => Brushes.Gray
+                    };
+                }
+
+                OnPropertyChanged(nameof(StatusText));
+                OnPropertyChanged(nameof(StatusBrush));
+                OnPropertyChanged(nameof(IsExpired));
             }
         }
 
@@ -602,6 +1163,7 @@ namespace Froststrap.UI.ViewModels.Settings
         public void Dispose()
         {
             StopPresencePolling();
+            CancelAddFlow();
             _accountManager.ActiveAccountChanged -= OnActiveAccountChanged;
             GC.SuppressFinalize(this);
         }

@@ -38,6 +38,11 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow
 
     public static WindowNotificationManager? NotificationManager { get; private set; }
 
+    public static void NavigateToIntegrations()
+    {
+        Instance?._viewModel?.NavigateToIntegrationsCommand.Execute(null);
+    }
+
     private static Models.Persistable.WindowState State => App.State.Prop.SettingsWindow;
     private readonly MainWindowViewModel? _viewModel;
 

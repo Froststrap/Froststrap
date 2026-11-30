@@ -9,41 +9,58 @@ SPDX-License-Identifier: MPL-2.0
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:resources="using:Froststrap.Localisation"
              xmlns:controls="using:Froststrap.UI.Elements.Controls"
              xmlns:vm="using:Froststrap.UI.ViewModels.Settings"
              xmlns:utility="using:Froststrap.UI.Utility"
-             x:Class="Froststrap.UI.Elements.Settings.AccountSelectorView"
+             x:Class="Froststrap.UI.Elements.Settings.AccountSelectorView" x:Name="AccountSelectorRoot"
              x:DataType="vm:AccountSelectorViewModel"
-             mc:Ignorable="d" d:DesignHeight="220" d:DesignWidth="450">
+             mc:Ignorable="d" d:DesignHeight="600" d:DesignWidth="360">
 
     <UserControl.Styles>
-        <Style Selector="Button#AccountButton">
+        <Style Selector="Button.FlyoutButton">
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
             <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Padding" Value="10,0" />
-            <Setter Property="Height" Value="40" />
+            <Setter Property="Padding" Value="8" />
             <Setter Property="CornerRadius" Value="6" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+        </Style>
+        <Style Selector="Button.FlyoutButton:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
         </Style>
 
-        <Style Selector="Button#AccountButton:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource SystemAccentColor10}" />
+        <Style Selector="Border.AccountRow">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="12,10" />
         </Style>
-        <Style Selector="Button#AccountButton:pointerover">
-            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Style Selector="Border.AccountRow:pointerover">
+            <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+        </Style>
+        <Style Selector="Border.AccountRow:pressed">
+            <Setter Property="Background" Value="{DynamicResource ControlFillColorTertiaryBrush}" />
+        </Style>
+
+        <Style Selector="Border.StatusChip">
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="8,2" />
+            <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
         </Style>
     </UserControl.Styles>
 
     <Grid HorizontalAlignment="Stretch">
-        <Button Name="AccountButton"
+        <!-- Compact button (for header/toolbar) -->
+        <Button x:Name="AccountButton"
                 Classes="nav-button"
                 HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Stretch"
                 VerticalContentAlignment="Center"
-                Command="{Binding ToggleDropdownCommand}">
+                Command="{Binding ToggleFlyoutCommand}"
+                IsVisible="{Binding !LargeLayout}">
             <Button.Styles>
                 <Style Selector="Button:pointerover /template/ ContentPresenter">
                     <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}"/>
@@ -108,8 +125,9 @@ SPDX-License-Identifier: MPL-2.0
             </DockPanel>
         </Button>
 
-        <Button Name="LargeAccountButton"
-                IsVisible="False"
+        <!-- Large button (for Home page) -->
+        <Button x:Name="LargeAccountButton"
+                IsVisible="{Binding LargeLayout}"
                 Background="{DynamicResource ControlFillColorSecondaryBrush}"
                 BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                 BorderThickness="1"
@@ -119,7 +137,7 @@ SPDX-License-Identifier: MPL-2.0
                 HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Stretch"
                 VerticalContentAlignment="Center"
-                Command="{Binding ToggleDropdownCommand}">
+                Command="{Binding ToggleFlyoutCommand}">
             <Button.Styles>
                 <Style Selector="Button:pointerover /template/ ContentPresenter">
                     <Setter Property="Background" Value="{DynamicResource ControlFillColorTertiaryBrush}"/>
@@ -193,175 +211,731 @@ SPDX-License-Identifier: MPL-2.0
             </Grid>
         </Button>
 
-        <Popup Name="AccountDropdown"
-               IsOpen="{Binding IsDropdownOpen}"
-               Placement="Top"
+        <!-- Flyout/Popup -->
+        <Popup x:Name="AccountFlyout"
+               IsOpen="{Binding IsFlyoutOpen}"
+               Placement="Bottom"
                PlacementConstraintAdjustment="SlideX"
-               VerticalOffset="-6"
+               VerticalOffset="6"
                IsLightDismissEnabled="True"
-               MaxHeight="450">
-            <Border MinWidth="260"
-                    MaxHeight="420"
-                    Background="#2D2D2D"
-                    BorderBrush="{DynamicResource FrostBorderDefault}"
+               MaxHeight="600">
+            <Border MinWidth="320"
+                    MaxWidth="380"
+                    MaxHeight="560"
+                    Background="{DynamicResource ControlFillColorDefaultBrush}"
+                    BorderBrush="{DynamicResource ControlElevationBorderBrush}"
                     BorderThickness="1"
-                    CornerRadius="6"
-                    BoxShadow="0 8 32 0 #20000000">
-                <Grid RowDefinitions="Auto,*">
+                    CornerRadius="12"
+                    BoxShadow="0 8 32 0 #30000000">
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <!-- Header with close button -->
                     <Border Grid.Row="0"
-                            Padding="12,12,12,12"
-                            Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                            Padding="16,12,12,12"
                             BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                             BorderThickness="0,0,0,1">
                         <Grid ColumnDefinitions="*,Auto">
-                            <Button Grid.Column="0"
-                                    Content="{x:Static resources:Strings.Menu_AccountSelector_AddAccount}"
-                                    Command="{Binding AddAccountCommand}"
-                                    IsEnabled="{Binding !IsAddingAccount}"
-                                    Height="32"
-                                    Margin="0,0,4,0"
-                                    HorizontalAlignment="Stretch"/>
+                            <StackPanel Grid.Column="0" Spacing="2">
+                                <TextBlock Text="{Binding CurrentAccountDisplayName}"
+                                           FontSize="12"
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                           IsVisible="{Binding CurrentAccount, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                                <TextBlock Text="{x:Static resources:Strings.Menu_AccountSelector_NotLoggedIn}"
+                                           FontSize="12"
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                           IsVisible="{Binding CurrentAccount, Converter={x:Static ObjectConverters.IsNull}}"/>
+                            </StackPanel>
 
-                            <Border Grid.Column="1"
-                                    Width="36" Height="32"
+                            <Button Grid.Column="1"
+                                    Width="32" Height="32"
+                                    Padding="0"
                                     CornerRadius="6"
-                                    ClipToBounds="True">
-                                <ComboBox ItemsSource="{Binding AddMethods}"
-                                          SelectedItem="{Binding SelectedAddMethod}"
-                                          IsEnabled="{Binding !IsAddingAccount}"
-                                          Width="36" Height="32"
-                                          MinWidth="0" Padding="0"
-                                          HorizontalContentAlignment="Center"
-                                          VerticalContentAlignment="Center"
-                                          CornerRadius="6"
-                                          BorderThickness="1"
-                                          BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
-                                    <ComboBox.Styles>
-                                        <Style Selector="ComboBox /template/ ContentPresenter">
-                                            <Setter Property="Opacity" Value="0" />
-                                        </Style>
-                                        <Style Selector="ComboBox /template/ ContentControl">
-                                            <Setter Property="Opacity" Value="0" />
-                                        </Style>
-                                    </ComboBox.Styles>
-                                </ComboBox>
-                            </Border>
+                                    Background="Transparent"
+                                    BorderThickness="0"
+                                    Command="{Binding CloseFlyoutCommand}"
+                                    ToolTip.Tip="{x:Static resources:Strings.Common_Close}"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Top">
+                                <Button.Styles>
+                                    <Style Selector="Button:pointerover /template/ ContentPresenter">
+                                        <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}"/>
+                                    </Style>
+                                </Button.Styles>
+                                <ic:Lucide Icon="X" Height="16" Width="16" Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
+                            </Button>
                         </Grid>
                     </Border>
 
-                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" MaxHeight="175" IsVisible="{Binding Accounts.Count}">
-                        <ItemsControl ItemsSource="{Binding Accounts}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <StackPanel Spacing="0"/>
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid ColumnDefinitions="Auto,*" HorizontalAlignment="Stretch">
-                                        <Border Grid.Column="0"
-                                                Width="20"
-                                                Background="Transparent"
-                                                Cursor="SizeNorthSouth"
-                                                PointerPressed="OnDragHandlePointerPressed"
-                                                PointerMoved="OnDragHandlePointerMoved"
-                                                PointerReleased="OnDragHandlePointerReleased"
-                                                PointerCaptureLost="OnDragHandlePointerCaptureLost">
-                                            <ic:Lucide Icon="GripVertical"
-                                                       Width="12"
-                                                       Height="12"
-                                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                    <!-- Scrollable content -->
+                    <ScrollViewer Grid.Row="1"
+                                  
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  Padding="0,8">
+                        <StackPanel Spacing="8" Margin="12,0">
+
+                            <!-- Active Account Header Card -->
+                            <controls:Card IsVisible="{Binding CurrentAccount, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                           Padding="16"
+                                           CornerRadius="16"
+                                           Margin="0,0,0,4">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16" VerticalAlignment="Center">
+                                    <!-- Large avatar with ring -->
+                                    <Border Grid.Column="0"
+                                            Width="64" Height="64"
+                                            CornerRadius="32"
+                                            ClipToBounds="True"
+                                            BorderThickness="3"
+                                            BorderBrush="{DynamicResource SystemAccentColor}">
+                                        <Panel>
+                                            <ic:Lucide Icon="User"
+                                                       Height="32"
+                                                       Width="32"
+                                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                                        HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center"
+                                                       IsVisible="{Binding CurrentAccountAvatarUrl, Converter={x:Static StringConverters.IsNullOrEmpty}}"/>
+                                            <Image utility:RemoteImage.SourceUrl="{Binding CurrentAccountAvatarUrl}"
+                                                   Stretch="UniformToFill"
+                                                   IsVisible="{Binding CurrentAccountAvatarUrl, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                                   Opacity="{Binding CurrentAccountAvatarUrl, Converter={x:Static StringConverters.IsNotNullOrEmpty}, ConverterParameter=0.8}">
+                                                <Image.Transitions>
+                                                    <Transitions>
+                                                        <DoubleTransition Property="Opacity" Duration="0:0:0.3" />
+                                                    </Transitions>
+                                                </Image.Transitions>
+                                            </Image>
+                                        </Panel>
+                                    </Border>
+
+                                    <!-- Info -->
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+                                        <TextBlock Text="{x:Static resources:Strings.Menu_AccountSelector_SwitchAccount}"
+                                                   FontSize="18"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
+                                        <TextBlock Text="{Binding CurrentAccount.DisplayName}"
+                                                   FontSize="14"
+                                                   FontWeight="Medium"
+                                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding CurrentAccountDisplayName}"
+                                                   FontSize="12"
+                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                                    </StackPanel>
+
+                                    <!-- Manage Roblox Account button -->
+                                    <Button Grid.Column="2"
+                                            Classes="Primary"
+                                            Padding="12,8"
+                                            CornerRadius="20"
+                                            BorderBrush="{DynamicResource AccentButtonBorderBrush}"
+                                            BorderThickness="1"
+                                            Background="Transparent"
+                                            Foreground="{DynamicResource AccentButtonForeground}"
+                                            Command="{Binding OpenManageRobloxAccountCommand}"
+                                            VerticalAlignment="Center"
+                                            HorizontalAlignment="Right"
+                                            Cursor="Hand">
+                                        <Button.Styles>
+                                            <Style Selector="Button:pointerover /template/ ContentPresenter">
+                                                <Setter Property="Background" Value="{DynamicResource AccentButtonBackgroundPointerOver}"/>
+                                            </Style>
+                                        </Button.Styles>
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <ic:Lucide Icon="Settings" Height="16" Width="16"/>
+                                            <TextBlock Text="{x:Static resources:Strings.Menu_AccountSelector_ManageRobloxAccount}"
+                                                       FontSize="12"
+                                                       FontWeight="SemiBold"
                                                        VerticalAlignment="Center"/>
-                                        </Border>
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                            </controls:Card>
 
-                                        <Button Grid.Column="1"
-                                                Background="Transparent"
-                                                BorderThickness="0"
-                                                Padding="12,10,12,10"
-                                                HorizontalAlignment="Stretch"
-                                                HorizontalContentAlignment="Stretch"
-                                                Command="{Binding $parent[ItemsControl].((vm:AccountSelectorViewModel)DataContext).SelectAccountCommand}"
-                                                CommandParameter="{Binding}">
-                                            <Button.Styles>
-                                                <Style Selector="Button:pointerover /template/ ContentPresenter">
-                                                    <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}"/>
-                                                </Style>
-                                            </Button.Styles>
+                            <!-- Switch Account Section -->
+                            <controls:CardExpander Header="{x:Static resources:Strings.Menu_AccountSelector_SwitchAccount}"
+                                                   IsExpanded="{Binding IsSwitchExpanded}"
+                                                   CornerRadius="16"
+                                                   Margin="0,4,0,0"
+                                                   Padding="0">
+                                <controls:CardExpander.HeaderContent>
+                                    <ui:FASymbolIcon Symbol="ChevronDown"
+                                                     FontSize="18"
+                                                     Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+                                        <ui:FASymbolIcon.Transitions>
+                                            <Transitions>
+                                                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.2" Easing="CubicEaseOut"/>
+                                            </Transitions>
+                                        </ui:FASymbolIcon.Transitions>
+                                    </ui:FASymbolIcon>
+                                </controls:CardExpander.HeaderContent>
+                                <StackPanel Spacing="1">
 
-                                            <Grid ColumnDefinitions="*,Auto" HorizontalAlignment="Stretch" VerticalAlignment="Center">
-                                                <Grid Grid.Column="0" ColumnDefinitions="Auto,*" HorizontalAlignment="Stretch" VerticalAlignment="Center">
-                                                    <Grid Grid.Column="0" Width="32" Height="32">
-                                                        <Border CornerRadius="16"
-                                                                Background="{DynamicResource ControlFillColorSecondaryBrush}"
-                                                                ClipToBounds="True">
+                                    <!-- Account rows -->
+                                    <ItemsControl ItemsSource="{Binding Accounts}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Classes="AccountRow"
+                                                        Margin="4,0"
+                                                        ToolTip.Tip="{Binding PresenceStatus}">
+                                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" VerticalAlignment="Center">
+                                                        <!-- Avatar with status ring -->
+                                                        <Border Grid.Column="0"
+                                                                Width="40" Height="40"
+                                                                CornerRadius="20"
+                                                                ClipToBounds="True"
+                                                                BorderThickness="{Binding DataContext.ActiveBorderThickness, ElementName=AccountSelectorRoot}"
+                                                                BorderBrush="{Binding DataContext.ActiveBorderBrush, ElementName=AccountSelectorRoot}">
                                                             <Panel>
                                                                 <ic:Lucide Icon="User"
-                                                                           Height="16"
-                                                                           Width="16"
+                                                                           Height="20"
+                                                                           Width="20"
                                                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                                                            HorizontalAlignment="Center"
                                                                            VerticalAlignment="Center"
-                                                                           IsVisible="{Binding AvatarUrl, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                                                                           IsVisible="{Binding AvatarUrl, Converter={x:Static StringConverters.IsNullOrEmpty}}"/>
                                                                 <Image utility:RemoteImage.SourceUrl="{Binding AvatarUrl}"
                                                                        Stretch="UniformToFill"
-                                                                       IsVisible="{Binding AvatarUrl, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                                                       IsVisible="{Binding AvatarUrl, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                                                       Opacity="0">
+                                                                    <Image.Transitions>
+                                                                        <Transitions>
+                                                                            <DoubleTransition Property="Opacity" Duration="0:0:0.3" />
+                                                                        </Transitions>
+                                                                    </Image.Transitions>
+                                                                </Image>
                                                             </Panel>
                                                         </Border>
 
-                                                        <Ellipse Width="10" Height="10"
+                                                        <!-- Presence dot -->
+                                                        <Ellipse Grid.Column="0"
+                                                                 Width="12" Height="12"
                                                                  HorizontalAlignment="Right"
                                                                  VerticalAlignment="Bottom"
-                                                                 Margin="0,0,-2,-2"
-                                                                 ToolTip.Tip="{Binding PresenceStatus}"
+                                                                 Margin="0,0,-4,-4"
                                                                  Fill="{Binding PresenceBrush}"
                                                                  IsVisible="{Binding PresenceStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                                                        <!-- Active check mark -->
+                                                        <Border Grid.Column="0"
+                                                                Width="18" Height="18"
+                                                                CornerRadius="9"
+                                                                Background="{DynamicResource SystemAccentColor}"
+                                                                HorizontalAlignment="Right"
+                                                                VerticalAlignment="Bottom"
+                                                                Margin="0,0,-4,-4"
+                                                                IsVisible="{Binding IsActive}">
+                                                            <ic:Lucide Icon="Check" Height="10" Width="10" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                        </Border>
+
+                                                        <!-- Name and username -->
+                                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2" MinWidth="0">
+                                                            <TextBlock Text="{Binding DisplayName}"
+                                                                       FontSize="14"
+                                                                       FontWeight="SemiBold"
+                                                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                                       TextTrimming="CharacterEllipsis"/>
+                                                            <TextBlock Text="{Binding Username, StringFormat='@{0}'}"
+                                                                       FontSize="12"
+                                                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                                       TextTrimming="CharacterEllipsis"/>
+                                                        </StackPanel>
+
+                                                        <!-- Trailing: status chip + menu -->
+                                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                                            <!-- Status chip -->
+                                                            <Border Classes="StatusChip"
+                                                                    Background="{Binding StatusBrush}"
+                                                                    IsVisible="{Binding !IsActive}">
+                                                                <TextBlock Text="{Binding StatusText}"
+                                                                           FontSize="10"
+                                                                           FontWeight="Medium"
+                                                                           Foreground="White"
+                                                                           VerticalAlignment="Center"/>
+                                                            </Border>
+
+                                                            <!-- More menu button -->
+                                                            <Button Classes="FlyoutButton"
+                                                                    Width="32" Height="32"
+                                                                    Padding="4">
+                                                                <ic:Lucide Icon="MoreVertical" Height="16" Width="16" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                                                                <Button.Flyout>
+                                                                    <MenuFlyout Placement="Bottom">
+                                                                            <MenuItem Header="{x:Static resources:Strings.Menu_AccountSelector_Reauthenticate}"
+                                                                                      Command="{Binding $parent[ItemsControl].((vm:AccountSelectorViewModel)DataContext).ReauthenticateAccountCommand}"
+                                                                                      CommandParameter="{Binding}"
+                                                                                      IsVisible="{Binding IsExpired}">
+                                                                                <MenuItem.Icon>
+                                                                                    <ic:Lucide Icon="RotateCcw" Height="16" Width="16"/>
+                                                                                </MenuItem.Icon>
+                                                                            </MenuItem>
+                                                                            <MenuItem Header="{x:Static resources:Strings.Menu_AccountSelector_CopyUserId}"
+                                                                                      Command="{Binding $parent[ItemsControl].((vm:AccountSelectorViewModel)DataContext).CopyUserIdCommand}"
+                                                                                      CommandParameter="{Binding}">
+                                                                                <MenuItem.Icon>
+                                                                                    <ic:Lucide Icon="Copy" Height="16" Width="16"/>
+                                                                                </MenuItem.Icon>
+                                                                            </MenuItem>
+                                                                            <Separator />
+                                                                            <MenuItem Header="{x:Static resources:Strings.Common_Remove}"
+                                                                                      Command="{Binding $parent[ItemsControl].((vm:AccountSelectorViewModel)DataContext).RemoveAccountAsync}"
+                                                                                      CommandParameter="{Binding}"
+                                                                                      Classes="Danger">
+                                                                                <MenuItem.Icon>
+                                                                                    <ic:Lucide Icon="Trash" Height="16" Width="16"/>
+                                                                                </MenuItem.Icon>
+                                                                            </MenuItem>
+                                                                    </MenuFlyout>
+                                                                </Button.Flyout>
+                                                            </Button>
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <!-- Empty state -->
+                                    <Border IsVisible="{Binding HasNoAccounts}"
+                                            Padding="24,32"
+                                            Background="Transparent">
+                                        <StackPanel Spacing="12" HorizontalAlignment="Center">
+                                            <ic:Lucide Icon="UserPlus" Height="48" Width="48" Foreground="{DynamicResource TextFillColorTertiaryBrush}"/>
+                                            <TextBlock Text="{x:Static resources:Strings.Menu_AccountSelector_AskToAddAccount}"
+                                                       FontSize="13"
+                                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                       TextAlignment="Center"
+                                                       TextWrapping="Wrap"/>
+                                            <Button Content="{x:Static resources:Strings.Menu_AccountSelector_AddAccount}"
+                                                    Classes="Primary"
+                                                    Padding="20,10"
+                                                    CornerRadius="8"
+                                                    Command="{Binding ExpandAddSectionCommand}"/>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </controls:CardExpander>
+
+                            <!-- Add Another Account Section -->
+                            <controls:CardExpander Header="{x:Static resources:Strings.Menu_AccountSelector_AddAnotherAccount}"
+                                                   IsExpanded="{Binding IsAddExpanded}"
+                                                   CornerRadius="16"
+                                                   Margin="0,4,0,0"
+                                                   Padding="0">
+                                <controls:CardExpander.HeaderContent>
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <Border Width="28" Height="28"
+                                                CornerRadius="14"
+                                                Background="{DynamicResource SystemAccentColor10}">
+                                            <ic:Lucide Icon="Plus" Height="14" Width="14"
+                                                       Foreground="{DynamicResource SystemAccentColor}"
+                                                       HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center"/>
+                                        </Border>
+                                    </StackPanel>
+                                </controls:CardExpander.HeaderContent>
+                                <StackPanel Spacing="16" Margin="0,8,0,0">
+
+                                    <!-- Sign-in method selector -->
+                                    <StackPanel Spacing="8">
+                                        <TextBlock Text="{x:Static resources:Strings.Menu_AccountSelector_SignInMethod}"
+                                                   FontSize="12"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                                        <ComboBox ItemsSource="{Binding AddMethods}"
+                                                  SelectedItem="{Binding SelectedAddMethod}"
+                                                  IsEnabled="{Binding !IsAddingAccount}"
+                                                  HorizontalAlignment="Stretch"
+                                                  CornerRadius="6"
+                                                  BorderThickness="1"
+                                                  BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                                  Padding="12,8">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding Label}" FontSize="13"/>
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </StackPanel>
+
+                                    <!-- Quick Sign-In Panel -->
+                                    <Border IsVisible="{Binding IsQuickSignInSelected}"
+                                            Padding="16"
+                                            Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                                            CornerRadius="10"
+                                            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                            BorderThickness="1">
+                                        <StackPanel Spacing="12">
+                                            <TextBlock Text="{x:Static resources:Strings.Menu_Dialog_QuickSignIn_Title}"
+                                                       FontSize="16"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
+                                            <controls:MarkdownTextBlock MarkdownText="{Binding Source={x:Static resources:Strings.Menu_QuickSignIn_Instruction}, Converter={StaticResource StringFormatConverter}, ConverterParameter=https://www.roblox.com/crossdevicelogin/ConfirmCode}"
+                                                                        FontSize="13"
+                                                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                                            
+                                            <Border IsVisible="{Binding HasQuickSignCode}"
+                                                    Padding="16"
+                                                    Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                                    CornerRadius="8"
+                                                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                                    BorderThickness="1">
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                                    <TextBox Text="{Binding QuickSignCode}"
+                                                             FontFamily="Consolas"
+                                                             FontSize="24"
+                                                             FontWeight="Bold"
+                                                             Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                             Background="Transparent"
+                                                             BorderThickness="0"
+                                                             IsReadOnly="True"
+                                                             TextAlignment="Center"
+                                                             VerticalContentAlignment="Center"/>
+                                                    <Button Grid.Column="1"
+                                                            Content="{x:Static resources:Strings.Common_Copy}"
+                                                            Padding="16,8"
+                                                            CornerRadius="6"
+                                                            Classes="Primary"
+                                                            Command="{Binding CopyQuickSignCodeCommand}"/>
+                                                </Grid>
+                                            </Border>
+
+                                            <Border IsVisible="{Binding NoQuickSignCode}"
+                                                    Padding="16"
+                                                    Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                                    CornerRadius="8"
+                                                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                                    BorderThickness="1">
+                                                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center">
+                                                    <ProgressBar IsIndeterminate="True" Width="24" Height="24"
+                                                                 Foreground="{DynamicResource SystemAccentColor}"
+                                                                 VerticalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding QuickSignStatus}"
+                                                               FontSize="13"
+                                                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                               VerticalAlignment="Center"
+                                                               TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                            </Border>
+
+                                            <Button IsVisible="{Binding NoQuickSignCode}"
+                                                    Content="{x:Static resources:Strings.Menu_AccountSelector_GetNewCode}"
+                                                    Classes="Primary"
+                                                    Padding="16,10"
+                                                    CornerRadius="8"
+                                                    HorizontalAlignment="Stretch"
+                                                    Command="{Binding StartQuickSignInCommand}"/>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- Browser Panel -->
+                                    <Border IsVisible="{Binding IsBrowserSelected}"
+                                            Padding="16"
+                                            Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                                            CornerRadius="10"
+                                            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                            BorderThickness="1">
+                                        <StackPanel Spacing="12">
+                                            <TextBlock Text="{x:Static resources:Strings.Menu_AccountSelector_Browser}"
+                                                       FontSize="16"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
+                                            <TextBlock Text="Sign in through the Roblox website in a secure browser window. Your credentials are never stored by Froststrap."
+                                                       FontSize="13"
+                                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                       TextWrapping="Wrap"/>
+                                            <TextBlock Text="{Binding BrowserStatus}"
+                                                       FontSize="12"
+                                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                       IsVisible="{Binding BrowserStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                            <Button Content="Open Login"
+                                                    Classes="Primary"
+                                                    Padding="16,10"
+                                                    CornerRadius="8"
+                                                    HorizontalAlignment="Stretch"
+                                                    IsEnabled="{Binding !IsAddingAccount}"
+                                                    Command="{Binding StartBrowserLoginCommand}"/>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- Manual Cookie Panel -->
+                                    <Border IsVisible="{Binding IsManualCookieSelected}"
+                                            Padding="16"
+                                            Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                                            CornerRadius="10"
+                                            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                            BorderThickness="1">
+                                        <StackPanel Spacing="12">
+                                            <TextBlock Text="{x:Static resources:Strings.Menu_AccountSelector_ManualCookie}"
+                                                       FontSize="16"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
+                                            <TextBlock Text="{x:Static resources:Strings.Menu_AccountSelector_Warning_Cookie}"
+                                                       FontSize="12"
+                                                       Foreground="{DynamicResource SystemFillColorAttentionBrush}"
+                                                       TextWrapping="Wrap"/>
+
+                                            <Border Padding="12"
+                                                    Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                                    CornerRadius="8"
+                                                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                                    BorderThickness="1">
+                                                <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
+                                                    <TextBlock Grid.Row="0"
+                                                               Text="{x:Static resources:Strings.Menu_ManualLogin_PasteSecurity}"
+                                                               FontSize="12"
+                                                               FontWeight="SemiBold"/>
+                                                    <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                        <TextBox Grid.Column="0"
+                                                                 Text="{Binding ManualCookieInput, UpdateSourceTrigger=PropertyChanged}"
+                                                                 FontFamily="Consolas"
+                                                                 FontSize="12"
+                                                                 Height="60"
+                                                                 AcceptsReturn="True"
+                                                                 TextWrapping="Wrap"
+                                                                 PasswordChar="{Binding IsNotShowingPassword, ConverterParameter=●}"
+                                                                 Background="Transparent"
+                                                                 BorderThickness="0"
+                                                                 />
+                                                        <Button Grid.Column="1"
+                                                                Width="40"
+                                                                Padding="0"
+                                                                CornerRadius="6"
+                                                                Background="Transparent"
+                                                                BorderThickness="0"
+                                                                Command="{Binding ToggleManualCookieVisibilityCommand}"
+                                                                VerticalAlignment="Top"
+                                                                Margin="0,8,0,0">
+                                                            <ic:Lucide Icon="{Binding IsShowingPassword, ConverterParameter=EyeOff, ConverterParameter=Eye}"
+                                                                       Height="18" Width="18"
+                                                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                                                        </Button>
+                                                    </Grid>
+                                                    <Button Grid.Row="2"
+                                                            Content="{x:Static resources:Strings.Common_Add}"
+                                                            Classes="Primary"
+                                                            Padding="16,8"
+                                                            CornerRadius="6"
+                                                            HorizontalAlignment="Stretch"
+                                                            IsEnabled="{Binding ManualCookiePreviewAccount, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                                            Command="{Binding AddManualCookieCommand}"/>
+                                                </Grid>
+                                            </Border>
+
+                                            <!-- Paste button -->
+                                            <Button Content="Paste from Clipboard"
+                                                    Padding="12,8"
+                                                    CornerRadius="6"
+                                                    HorizontalAlignment="Stretch"
+                                                    IsEnabled="{Binding !IsValidatingManualCookie}"
+                                                    Command="{Binding PasteManualCookieCommand}"/>
+
+                                            <!-- Validation result -->
+                                            <Border IsVisible="{Binding HasManualCookieValidationResult}"
+                                                    Padding="12"
+                                                    CornerRadius="8"
+                                                    Background="{Binding ValidationResultBackground}"
+                                                    BorderBrush="{Binding ValidationResultBorderBrush}"
+                                                    BorderThickness="1">
+                                                <StackPanel Spacing="8">
+                                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                                        <ic:Lucide Grid.Column="0"
+                                                                 Icon="{Binding ValidationResultIcon}"
+                                                                 Height="20" Width="20"
+                                                                 Foreground="{Binding ValidationResultIconForeground}"/>
+                                                        <TextBlock Grid.Column="1"
+                                                                   Text="{Binding ValidationResultText}"
+                                                                   FontSize="12"
+                                                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                                   TextWrapping="Wrap"/>
                                                     </Grid>
 
-                                                    <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Spacing="2" MaxWidth="125">
-                                                        <TextBlock Text="{Binding DisplayName}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                                                        <TextBlock Text="{Binding Username, StringFormat='@{0}'}" FontSize="10" TextTrimming="CharacterEllipsis"/>
-                                                    </StackPanel>
-                                                </Grid>
+                                                    <!-- Preview -->
+                                                    <Border IsVisible="{Binding HasManualCookiePreview}"
+                                                            Padding="12"
+                                                            Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                                            CornerRadius="6">
+                                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" VerticalAlignment="Center">
+                                                            <Border Grid.Column="0"
+                                                                    Width="40" Height="40"
+                                                                    CornerRadius="20"
+                                                                    ClipToBounds="True">
+                                                                <Image utility:RemoteImage.SourceUrl="{Binding ManualCookiePreviewAvatarUrl}"
+                                                                       Stretch="UniformToFill"/>
+                                                            </Border>
+                                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                                                <TextBlock Text="{Binding ManualCookiePreviewAccount.DisplayName}"
+                                                                           FontSize="13"
+                                                                           FontWeight="SemiBold"
+                                                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
+                                                                <TextBlock Text="{Binding ManualCookiePreviewAccount.Username, StringFormat='@{0}'}"
+                                                                           FontSize="11"
+                                                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                                                            </StackPanel>
+                                                        </Grid>
+                                                    </Border>
 
-                                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" Margin="12,0,0,0">
-                                                    <controls:IconButton Width="32"
-                                                                         Height="32"
-                                                                         Padding="4"
-                                                                         Icon="ArrowLeftRight"
-                                                                         IconSize="14"
-                                                                         ToolTip.Placement="Top"
-                                                                         ToolTip.ShowDelay="400"
-                                                                         Command="{Binding $parent[ItemsControl].((vm:AccountSelectorViewModel)DataContext).ApplyAccountCommand}"
-                                                                         CommandParameter="{Binding}"/>
-
-                                                    <controls:IconButton Width="32"
-                                                                         Height="32"
-                                                                         Padding="4"
-                                                                         Icon="Trash"
-                                                                         IconSize="14"
-                                                                         Classes="Danger"
-                                                                         ToolTip.Placement="Top"
-                                                                         ToolTip.ShowDelay="400"
-                                                                         Command="{Binding $parent[ItemsControl].((vm:AccountSelectorViewModel)DataContext).DeleteAccountCommand}"
-                                                                         CommandParameter="{Binding}"/>
+                                                    <Button IsVisible="{Binding HasManualCookiePreview}"
+                                                            Content="{x:Static resources:Strings.Common_Add}"
+                                                            Classes="Primary"
+                                                            Padding="16,8"
+                                                            CornerRadius="6"
+                                                            HorizontalAlignment="Stretch"
+                                                            Command="{Binding AddManualCookieCommand}"/>
                                                 </StackPanel>
-                                            </Grid>
-                                        </Button>
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                                            </Border>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- Local Cookie Panel -->
+                                    <Border IsVisible="{Binding IsLocalCookieSelected}"
+                                            Padding="16"
+                                            Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                                            CornerRadius="10"
+                                            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                            BorderThickness="1">
+                                        <StackPanel Spacing="12">
+                                            <TextBlock Text="{x:Static resources:Strings.Menu_AccountSelector_Login_LocalCookie}"
+                                                       FontSize="16"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
+                                            <TextBlock Text="Import your Roblox session from the browser's cookie store."
+                                                       FontSize="13"
+                                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                       TextWrapping="Wrap"/>
+                                            <TextBlock Text="{Binding LocalCookieStatus}"
+                                                       FontSize="12"
+                                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                       IsVisible="{Binding HasLocalCookieStatus}"/>
+                                            <Button Content="Import from Browser"
+                                                    Classes="Primary"
+                                                    Padding="16,10"
+                                                    CornerRadius="8"
+                                                    HorizontalAlignment="Stretch"
+                                                    IsEnabled="{Binding !IsLoadingLocalCookie}"
+                                                    Command="{Binding LoadLocalCookieCommand}"/>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- Cancel button -->
+                                    <Button Content="{x:Static resources:Strings.Common_Cancel}"
+                                            Padding="12,8"
+                                            CornerRadius="8"
+                                            HorizontalAlignment="Stretch"
+                                            IsVisible="{Binding IsAddingAccount}"
+                                            Command="{Binding CollapseAddSectionCommand}"/>
+                                </StackPanel>
+                            </controls:CardExpander>
+
+                            <!-- More from Froststrap Section -->
+                            <controls:CardExpander Header="{x:Static resources:Strings.Menu_AccountSelector_MoreFromFroststrap}"
+                                                   IsExpanded="{Binding IsMoreExpanded}"
+                                                   CornerRadius="16"
+                                                   Margin="0,4,0,0"
+                                                   Padding="0">
+                                <controls:CardExpander.HeaderContent>
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <Border Width="28" Height="28"
+                                                CornerRadius="14"
+                                                Background="{DynamicResource SystemAccentColor10}">
+                                            <ic:Lucide Icon="Sparkles" Height="14" Width="14"
+                                                       Foreground="{DynamicResource SystemAccentColor}"
+                                                       HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center"/>
+                                        </Border>
+                                    </StackPanel>
+                                </controls:CardExpander.HeaderContent>
+                                <StackPanel Spacing="8" Margin="0,8,0,0">
+                                    <Button Classes="FlyoutButton"
+                                            Command="{Binding OpenPlaytimeStatisticsCommand}">
+                                        <StackPanel Orientation="Horizontal" Spacing="12">
+                                            <Border Width="36" Height="36"
+                                                    CornerRadius="10"
+                                                    Background="{DynamicResource SystemAccentColor10}">
+                                                <ic:Lucide Icon="Clock" Height="18" Width="18"
+                                                           Foreground="{DynamicResource SystemAccentColor}"
+                                                           HorizontalAlignment="Center"
+                                                           VerticalAlignment="Center"/>
+                                            </Border>
+                                            <StackPanel VerticalAlignment="Center" Spacing="2">
+                                                <TextBlock Text="{x:Static resources:Strings.Menu_AccountSelector_PlaytimeStatistics}"
+                                                           FontSize="13"
+                                                           FontWeight="Medium"
+                                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
+                                                <TextBlock Text="View your total playtime and session history"
+                                                           FontSize="11"
+                                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Button>
+
+                                    <Button Classes="FlyoutButton"
+                                            Command="{Binding OpenCloudSyncCommand}">
+                                        <StackPanel Orientation="Horizontal" Spacing="12">
+                                            <Border Width="36" Height="36"
+                                                    CornerRadius="10"
+                                                    Background="{DynamicResource SystemAccentColor10}">
+                                                <ui:FASymbolIcon Symbol="CloudSync"
+                                                                 Height="18" Width="18"
+                                                                 Foreground="{DynamicResource SystemAccentColor}"
+                                                                 HorizontalAlignment="Center"
+                                                                 VerticalAlignment="Center"/>
+                                            </Border>
+                                            <StackPanel VerticalAlignment="Center" Spacing="2">
+                                                <TextBlock Text="{x:Static resources:Strings.Menu_AccountSelector_CloudSync}"
+                                                           FontSize="13"
+                                                           FontWeight="Medium"
+                                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
+                                                <TextBlock Text="Sync accounts and verify ownership across devices"
+                                                           FontSize="11"
+                                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Button>
+
+                                    <Border Padding="12"
+                                            Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                                            CornerRadius="8"
+                                            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                            BorderThickness="1">
+                                        <StackPanel Spacing="6">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <Border Width="36" Height="36"
+                                                        CornerRadius="10"
+                                                        Background="{DynamicResource SystemAccentColor10}">
+                                                    <ic:Lucide Icon="Shield" Height="18" Width="18"
+                                                               Foreground="{DynamicResource SystemAccentColor}"
+                                                               HorizontalAlignment="Center"
+                                                               VerticalAlignment="Center"/>
+                                                </Border>
+                                                <TextBlock Text="{x:Static resources:Strings.Menu_AccountSelector_SecurityTips}"
+                                                           FontSize="13"
+                                                           FontWeight="Medium"
+                                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                           VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                            <TextBlock Text="{x:Static resources:Strings.Menu_AccountSelector_SecurityTips_Text}"
+                                                       FontSize="11"
+                                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                       TextWrapping="Wrap"
+                                                       Margin="44,0,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </controls:CardExpander>
+
+                        </StackPanel>
                     </ScrollViewer>
 
-                    <TextBlock Grid.Row="1"
-                               Text="{x:Static resources:Strings.Menu_AccountSelector_AskToAddAccount}"
-                               FontSize="12"
-                               TextAlignment="Center"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"
-                               Padding="16,24"
-                               IsVisible="{Binding !Accounts.Count}"/>
+                    <!-- Footer -->
+                    <Border Grid.Row="2"
+                            Padding="12,8,12,12"
+                            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                            BorderThickness="0,1,0,0">
+                        <TextBlock Text="Froststrap Account Manager"
+                                   FontSize="10"
+                                   Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                   HorizontalAlignment="Center"/>
+                    </Border>
                 </Grid>
             </Border>
         </Popup>

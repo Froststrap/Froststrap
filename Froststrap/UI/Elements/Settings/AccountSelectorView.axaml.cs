@@ -29,7 +29,7 @@ namespace Froststrap.UI.Elements.Settings
         private readonly AccountSelectorViewModel? _viewModel;
         private bool _disposed;
 
-        private AccountSelectorViewModel.AccountWithAvatar? _dragAccount;
+        private AccountSelectorViewModel.AccountRowViewModel? _dragAccount;
         private Control? _dragGrip;
         private Control? _dragRow;
         private int _dragSourceIndex = -1;
@@ -42,67 +42,46 @@ namespace Froststrap.UI.Elements.Settings
             _viewModel = new AccountSelectorViewModel();
             DataContext = _viewModel;
 
-            AccountDropdown.PlacementTarget = AccountButton;
+            AccountFlyout.PlacementTarget = LargeLayout ? LargeAccountButton : AccountButton;
         }
 
         protected override void OnInitialized()
         {
             base.OnInitialized();
-
-            _viewModel?.OnManualAddRequested += HandleManualAddRequested;
         }
 
-        protected override void OnLoaded(RoutedEventArgs e)
+        private void UpdateLayoutMode()
         {
-            base.OnLoaded(e);
+            bool large = LargeLayout;
+
+            AccountButton.IsVisible = !large;
+            LargeAccountButton.IsVisible = large;
+            _viewModel.LargeLayout = large;
+            UpdateDropdownPlacement();
         }
 
-        private async void HandleManualAddRequested()
+        private void UpdatePhotoPosition()
         {
-            await ShowManualAccountDialogAsync();
+            bool right = PhotoPosition == PhotoSide.Right;
+
+            DockPanel.SetDock(AvatarHost, right ? Dock.Right : Dock.Left);
+            AvatarHost.Margin = right ? new Thickness(8, 0, 0, 0) : new Thickness(0, 0, 8, 0);
         }
 
-        private async Task ShowManualAccountDialogAsync()
+        private void UpdateDropdownPlacement()
         {
-            try
-            {
-                App.Logger.Info("Showing manual cookie dialog");
+            bool down = DropdownDirection == DropdownSide.Down;
 
-                var dialog = new ManualCookieDialog();
-
-                var desktop = Application.Current?.ApplicationLifetime as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime;
-                var parent = desktop?.MainWindow ?? (desktop?.Windows.Count > 0 ? desktop.Windows[0] : null);
-
-                if (parent != null)
-                {
-                    var result = await dialog.ShowDialog<AccountManagerAccount?>(parent);
-
-                    if (result != null)
-                    {
-                        App.Logger.Info($"Dialog returned account: {result.Username}");
-
-                        _viewModel?.AddAccountDirect(result);
-                    }
-                }
-                else
-                {
-                    App.Logger.Error("Could not find a parent window.");
-                }
-            }
-            catch (Exception ex)
-            {
-                App.Logger.Error($"Couldn't show manual dialog: {ex.Message}");
-            }
-            finally
-            {
-                _viewModel?.IsAddingAccount = false;
-            }
+            AccountFlyout.PlacementTarget = LargeLayout ? LargeAccountButton : AccountButton;
+            AccountFlyout.Placement = down ? PlacementMode.Bottom : PlacementMode.Top;
+            AccountFlyout.VerticalOffset = down ? 6 : -6;
         }
 
+        // Drag-and-drop reordering handlers
         private void OnDragHandlePointerPressed(object? sender, PointerPressedEventArgs e)
         {
             if (sender is not Control grip) return;
-            if (grip.DataContext is not AccountSelectorViewModel.AccountWithAvatar account) return;
+            if (grip.DataContext is not AccountSelectorViewModel.AccountRowViewModel account) return;
             if (_viewModel == null) return;
             if (!e.GetCurrentPoint(grip).Properties.IsLeftButtonPressed) return;
 
@@ -209,7 +188,6 @@ namespace Froststrap.UI.Elements.Settings
 
         protected override void OnUnloaded(RoutedEventArgs e)
         {
-            _viewModel?.OnManualAddRequested -= HandleManualAddRequested;
             base.OnUnloaded(e);
         }
 
@@ -231,6 +209,7 @@ namespace Froststrap.UI.Elements.Settings
 
             _disposed = true;
         }
+
         public static readonly StyledProperty<PhotoSide> PhotoPositionProperty =
             AvaloniaProperty.Register<AccountSelectorView, PhotoSide>(nameof(PhotoPosition), PhotoSide.Left);
 
@@ -245,23 +224,6 @@ namespace Froststrap.UI.Elements.Settings
             PhotoPositionProperty.Changed.AddClassHandler<AccountSelectorView>((view, _) => view.UpdatePhotoPosition());
             DropdownDirectionProperty.Changed.AddClassHandler<AccountSelectorView>((view, _) => view.UpdateDropdownPlacement());
             LargeLayoutProperty.Changed.AddClassHandler<AccountSelectorView>((view, _) => view.UpdateLayoutMode());
-        }
-
-        private void UpdateLayoutMode()
-        {
-            bool large = LargeLayout;
-
-            AccountButton.IsVisible = !large;
-            LargeAccountButton.IsVisible = large;
-            UpdateDropdownPlacement();
-        }
-
-        private void UpdatePhotoPosition()
-        {
-            bool right = PhotoPosition == PhotoSide.Right;
-
-            DockPanel.SetDock(AvatarHost, right ? Dock.Right : Dock.Left);
-            AvatarHost.Margin = right ? new Thickness(8, 0, 0, 0) : new Thickness(0, 0, 8, 0);
         }
 
         public static readonly StyledProperty<DropdownSide> DropdownDirectionProperty =
@@ -280,15 +242,6 @@ namespace Froststrap.UI.Elements.Settings
         {
             get => GetValue(LargeLayoutProperty);
             set => SetValue(LargeLayoutProperty, value);
-        }
-
-        private void UpdateDropdownPlacement()
-        {
-            bool down = DropdownDirection == DropdownSide.Down;
-
-            AccountDropdown.PlacementTarget = LargeLayout ? LargeAccountButton : AccountButton;
-            AccountDropdown.Placement = down ? PlacementMode.Bottom : PlacementMode.Top;
-            AccountDropdown.VerticalOffset = down ? 6 : -6; // small gap away from the button
         }
     }
 }
