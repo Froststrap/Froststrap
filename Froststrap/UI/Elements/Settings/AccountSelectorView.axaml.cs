@@ -56,7 +56,8 @@ namespace Froststrap.UI.Elements.Settings
 
             AccountButton.IsVisible = !large;
             LargeAccountButton.IsVisible = large;
-            _viewModel.LargeLayout = large;
+            if (_viewModel != null)
+                _viewModel.LargeLayout = large;
             UpdateDropdownPlacement();
         }
 

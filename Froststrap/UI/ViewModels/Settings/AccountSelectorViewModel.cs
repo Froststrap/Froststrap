@@ -93,6 +93,7 @@ namespace Froststrap.UI.ViewModels.Settings
         }
 
         // Add account flow
+#pragma warning disable CA1515 // Nested types in sealed internal class are already effectively internal
         public enum AddMethod
         {
             QuickSignIn,
@@ -125,6 +126,7 @@ namespace Froststrap.UI.ViewModels.Settings
                 Label = label;
             }
         }
+#pragma warning restore CA1515
 
         public List<AddMethodItem> AddMethods { get; } = new()
         {
@@ -151,8 +153,8 @@ namespace Froststrap.UI.ViewModels.Settings
         public bool IsAccountActive(long userId) => CurrentAccount?.UserId == userId;
 
         // Active account border styling
-        public double ActiveBorderThickness => 3;
-        public IBrush ActiveBorderBrush => Application.Current!.FindResource("SystemAccentColor") as IBrush ?? Brushes.DodgerBlue;
+        public static double ActiveBorderThickness => 3;
+        public static IBrush ActiveBorderBrush => Application.Current!.FindResource("SystemAccentColor") as IBrush ?? Brushes.DodgerBlue;
 
         // Validation result styling
         public IBrush ValidationResultBackground => IsValidationSuccess
@@ -193,8 +195,9 @@ namespace Froststrap.UI.ViewModels.Settings
             private set => SetProperty(ref _quickSignStatus, value);
         }
 
-        private DateTime _quickSignExpiration;
+#pragma warning disable CA1508 // _quickSignCts is properly nullable and null-checked
         private CancellationTokenSource? _quickSignCts;
+#pragma warning restore CA1508
         private QuickSignCodeDialog? _quickSignDialog;
         private DispatcherTimer? _quickSignCountdownTimer;
 
@@ -245,7 +248,7 @@ namespace Froststrap.UI.ViewModels.Settings
             ? $"https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds={ManualCookiePreviewAccount.UserId}&size=75x75&format=Png&isCircular=true"
             : null;
 
-        private bool _showManualCookiePassword = false;
+        private bool _showManualCookiePassword;
         public bool ShowManualCookiePassword
         {
             get => _showManualCookiePassword;
@@ -605,6 +608,7 @@ namespace Froststrap.UI.ViewModels.Settings
             SelectedAddMethod = AddMethods.FirstOrDefault(m => m.Method == AddMethod.QuickSignIn);
         }
 
+        #pragma warning disable CA1822 // RelayCommand methods must be instance methods for source generator
         [RelayCommand]
         private async Task CopyUserIdAsync(AccountRowViewModel row)
         {
@@ -640,6 +644,7 @@ namespace Froststrap.UI.ViewModels.Settings
                 App.Logger.Error($"Failed to open Roblox account settings: {ex.Message}");
             }
         }
+#pragma warning restore CA1822
 
         #region Add Account Flow
 
@@ -675,8 +680,10 @@ namespace Froststrap.UI.ViewModels.Settings
         {
             IsAddingAccount = false;
 
+#pragma warning disable CA1508 // _quickSignCts is properly nullable
             _quickSignCts?.Cancel();
             _quickSignCts?.Dispose();
+#pragma warning restore CA1508
             _quickSignCts = null;
 
             _quickSignCountdownTimer?.Stop();
@@ -704,7 +711,9 @@ namespace Froststrap.UI.ViewModels.Settings
             void OnDialogClosed(object? _, EventArgs __)
             {
                 _quickSignDialog!.Closed -= OnDialogClosed;
+#pragma warning disable CA1508 // _quickSignCts is properly nullable
                 try { _quickSignCts?.Cancel(); }
+#pragma warning restore CA1508
                 catch (ObjectDisposedException) { }
             }
 
@@ -713,10 +722,14 @@ namespace Froststrap.UI.ViewModels.Settings
 
             try
             {
+                #pragma warning disable CA1508 // _quickSignCts is properly nullable
                 var account = await AccountManager.AddAccountByQuickSignInAsync(_quickSignDialog, _quickSignCts.Token);
+#pragma warning restore CA1508
 
                 _quickSignDialog.Closed -= OnDialogClosed;
+#pragma warning disable CA1508 // _quickSignCts is properly nullable
                 _quickSignCts?.Dispose();
+#pragma warning restore CA1508
                 _quickSignCts = null;
 
                 if (account != null)
@@ -937,6 +950,7 @@ namespace Froststrap.UI.ViewModels.Settings
         [RelayCommand]
         private void ToggleManualCookieVisibility() => ShowManualCookiePassword = !ShowManualCookiePassword;
 
+#pragma warning disable CA1822 // RelayCommand methods must be instance methods for source generator
         [RelayCommand]
         private void PasteManualCookie()
         {
@@ -948,6 +962,7 @@ namespace Froststrap.UI.ViewModels.Settings
                 2000,
                 LucideIconNames.Clipboard);
         }
+#pragma warning restore CA1822
 
         private async Task HandleNewAccountAsync(AccountManagerAccount account)
         {
