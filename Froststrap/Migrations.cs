@@ -14,6 +14,8 @@ internal sealed class Migrations
     {
         _ = PrepareClientEnvironmentsAsync();
 
+        RepairRemovedPages();
+
         if (OperatingSystem.IsWindows())
             Utility.WindowsRegistry.SyncUninstallEntry();
 
@@ -112,6 +114,19 @@ internal sealed class Migrations
         if (App.StudioState.Loaded) App.StudioState.Save();
 
         App.Logger.Info($"Migrations complete — LastMigratedVersion set to {currentVer}");
+    }
+
+    private static void RepairRemovedPages()
+    {
+        const string regionSelectorPage = "Froststrap.UI.ViewModels.Settings.RegionSelectorViewModel";
+        const string quickPlayPage = "Froststrap.UI.ViewModels.Settings.QuickPlayViewModel";
+
+        if (string.Equals(App.State.Prop.LastPage, regionSelectorPage, StringComparison.Ordinal))
+        {
+            App.State.Prop.LastPage = quickPlayPage;
+            App.State.SaveSetting("LastPage");
+            App.Logger.Info("Migrated last page from the removed Region Selector to QuickPlay.");
+        }
     }
 
     private static async Task PrepareClientEnvironmentsAsync()

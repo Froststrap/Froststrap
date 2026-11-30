@@ -223,12 +223,6 @@ SPDX-License-Identifier: MPL-2.0
 
                 <ui:FANavigationViewItemSeparator />
 
-                <ui:FANavigationViewItem Content="{l:Tr Menu_RegionSelector_Title}" Tag="regionselector">
-                    <ui:FANavigationViewItem.Icon>
-                        <ic:Lucide Icon="Globe" />
-                    </ui:FANavigationViewItem.Icon>
-                </ui:FANavigationViewItem>
-
                 <ui:FANavigationViewItem Content="{l:Tr Common_Shortcuts}" Tag="shortcuts">
                     <ui:FANavigationViewItem.Icon>
                         <ic:Lucide Icon="Link2" />

@@ -1001,6 +1001,8 @@
   "Menu_QuickPlay_RobloxAPI": "Roblox API",
   "Menu_QuickPlay_RobloxServers": "Roblox Servers",
   "Menu_QuickPlay_SessionHistory": "Session History",
+  "Menu_QuickPlay_Sort_Newest": "Newest first",
+  "Menu_QuickPlay_Sort_Oldest": "Oldest first",
   "Menu_QuickPlay_Title": "Quick Play",
   "Menu_QuickPlay_Tracked": "Tracked",
   "Menu_QuickPlay_TrackedServers": "Tracked Servers ({0})",

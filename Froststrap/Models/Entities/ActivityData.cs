@@ -11,6 +11,7 @@ using System.Web;
 using System.Windows.Input;
 
 using Froststrap.Clients.Model;
+using Froststrap.Integrations;
 
 namespace Froststrap.Models.Entities;
 
@@ -112,42 +113,57 @@ internal sealed class ActivityData : IDisposable
 
     public async Task<string?> QueryServerLocation()
     {
-        if (!MachineAddressValid)
-            throw new InvalidOperationException($"Machine address is invalid ({MachineAddress})");
-
         await _serverQuerySemaphore.WaitAsync();
-
-        if (GlobalCache.ServerLocation.TryGetValue(MachineAddress, out string? location))
-        {
-            _serverQuerySemaphore.Release();
-            return location;
-        }
 
         try
         {
-            Uri ipInfoUrl = new($"https://ipinfo.io/{MachineAddress}/json");
-            var ipInfo = await Http.GetJson<IPInfoResponse>(ipInfoUrl);
+            string cacheKey = !string.IsNullOrEmpty(JobId) ? JobId : MachineAddress;
 
-            if (string.IsNullOrEmpty(ipInfo.City))
-                throw new InvalidHTTPResponseException("Reported city was blank");
+            if (!string.IsNullOrEmpty(cacheKey) && GlobalCache.ServerLocation.TryGetValue(cacheKey, out string? cached))
+                return cached;
 
-            if (ipInfo.City == ipInfo.Region)
-                location = $"{ipInfo.Region}, {ipInfo.Country}";
-            else
-                location = $"{ipInfo.City}, {ipInfo.Region}, {ipInfo.Country}";
+            if (PlaceId > 0 && !string.IsNullOrEmpty(JobId))
+            {
+                using var fetcher = new RobloxServerFetcher();
+                string? region = await fetcher.GetServerRegionAsync(PlaceId, JobId);
 
-            GlobalCache.ServerLocation[MachineAddress] = location;
-            _serverQuerySemaphore.Release();
+                if (!string.IsNullOrEmpty(region))
+                {
+                    if (!string.IsNullOrEmpty(cacheKey))
+                        GlobalCache.ServerLocation[cacheKey] = region;
+
+                    return region;
+                }
+            }
+
+            if (!MachineAddressValid)
+                return null;
+
+            try
+            {
+                Uri ipInfoUrl = new($"https://ipinfo.io/{MachineAddress}/json");
+                var ipInfo = await Http.GetJson<IPInfoResponse>(ipInfoUrl);
+
+                if (string.IsNullOrEmpty(ipInfo.City))
+                    throw new InvalidHTTPResponseException("Reported city was blank");
+
+                string location = ipInfo.City == ipInfo.Region
+                    ? $"{ipInfo.Region}, {ipInfo.Country}"
+                    : $"{ipInfo.City}, {ipInfo.Region}, {ipInfo.Country}";
+
+                GlobalCache.ServerLocation[cacheKey] = location;
+                return location;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.Error($"Failed to get server location for {MachineAddress}: {ex.Message}");
+                return null;
+            }
         }
-        catch (Exception ex)
+        finally
         {
-            App.Logger.Error($"Failed to get server location for {MachineAddress}: {ex.Message}");
-
-            GlobalCache.ServerLocation[MachineAddress] = location;
             _serverQuerySemaphore.Release();
         }
-
-        return location;
     }
 
     public void RejoinServer(bool CloseRoblox = true)
