@@ -12,6 +12,7 @@ SPDX-License-Identifier: MPL-2.0
                      xmlns:vm="using:Froststrap.UI.ViewModels.About"
                      xmlns:ui="using:FluentAvalonia.UI.Controls"
                      xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
+                     xmlns:transitions="using:Froststrap.UI.Utility"
                      x:Class="Froststrap.UI.Elements.About.MainWindow"
                      x:DataType="vm:MainWindowViewModel"
                      Title="{l:Tr About_Title}"
@@ -66,7 +67,11 @@ SPDX-License-Identifier: MPL-2.0
                         x:Name="PageContentControl"
                         HorizontalAlignment="Stretch"
                         VerticalAlignment="Stretch"
-                        Background="{DynamicResource LayerFillColorDefaultBrush}" />
+                        Background="{DynamicResource LayerFillColorDefaultBrush}">
+                        <TransitioningContentControl.PageTransition>
+                            <transitions:FluentEntranceTransition VerticalOffset="150" Duration="0:0:0.35" />
+                        </TransitioningContentControl.PageTransition>
+                    </TransitioningContentControl>
                 </ui:FANavigationView.Content>
             </ui:FANavigationView>
         </Grid>
