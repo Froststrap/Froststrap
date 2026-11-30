@@ -28,7 +28,7 @@ SPDX-License-Identifier: MPL-2.0
             </Grid>
 
             <StackPanel>
-                <TextBlock Text="{l:Tr Menu_About_BuildInfo}" FontWeight="Bold" FontSize="20" Margin="0,16,0,0" />
+                <TextBlock Text="{l:Tr Menu_About_BuildInfo}" FontWeight="Bold" FontSize="20" />
 
                 <Grid Margin="0,8,0,0" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto">
                     <TextBlock Grid.Row="0" Grid.Column="0" Margin="0,4,16,4" FontSize="14" Text="{l:Tr Common_Timestamp}" />
