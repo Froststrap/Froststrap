@@ -82,17 +82,26 @@ internal sealed class FluentEntranceTransition : IPageTransition
             }
         };
 
+        if (to == null)
+        {
+            if (from != null)
+                from.IsVisible = false;
+
+            return;
+        }
+
+        to.IsVisible = true;
+
         if (from != null)
         {
-            to.IsVisible = true;
             var fadeTask = fadeOut.RunAsync(from, cancellationToken);
             var slideTask = slideIn.RunAsync(to, cancellationToken);
+
             await Task.WhenAll(fadeTask, slideTask);
             from.IsVisible = false;
         }
         else
         {
-            to.IsVisible = true;
             await slideIn.RunAsync(to, cancellationToken);
         }
     }
@@ -180,17 +189,26 @@ internal sealed class FluentSlideTransition : IPageTransition
             }
         };
 
+        if (to == null)
+        {
+            if (from != null)
+                from.IsVisible = false;
+
+            return;
+        }
+
+        to.IsVisible = true;
+
         if (from != null)
         {
-            to.IsVisible = true;
             var fadeTask = fadeOut.RunAsync(from, cancellationToken);
             var slideTask = slideIn.RunAsync(to, cancellationToken);
+
             await Task.WhenAll(fadeTask, slideTask);
             from.IsVisible = false;
         }
         else
         {
-            to.IsVisible = true;
             await slideIn.RunAsync(to, cancellationToken);
         }
     }
