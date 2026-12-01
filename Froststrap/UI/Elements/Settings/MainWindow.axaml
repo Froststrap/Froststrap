@@ -187,9 +187,7 @@ SPDX-License-Identifier: MPL-2.0
                     </ui:FANavigationViewItem.Icon>
                 </ui:FANavigationViewItem>
 
-                <ui:FANavigationViewItemSeparator />
-
-                <ui:FANavigationViewItem Content="{l:Tr Menu_PresetMods_Title}" Tag="mods">
+                <ui:FANavigationViewItem Margin="0,8,0,0" Content="{l:Tr Menu_PresetMods_Title}" Tag="mods">
                     <ui:FANavigationViewItem.Icon>
                         <ic:Lucide Icon="BookOpen" />
                     </ui:FANavigationViewItem.Icon>
@@ -201,9 +199,7 @@ SPDX-License-Identifier: MPL-2.0
                     </ui:FANavigationViewItem.Icon>
                 </ui:FANavigationViewItem>
 
-                <ui:FANavigationViewItemSeparator />
-
-                <ui:FANavigationViewItem Content="{l:Tr Menu_FastFlags_Title}" Tag="fastflags">
+                <ui:FANavigationViewItem Margin="0,8,0,0" Content="{l:Tr Menu_FastFlags_Title}" Tag="fastflags">
                     <ui:FANavigationViewItem.Icon>
                         <ic:Lucide Icon="Flag" />
                     </ui:FANavigationViewItem.Icon>
@@ -221,9 +217,7 @@ SPDX-License-Identifier: MPL-2.0
                     </ui:FANavigationViewItem.Icon>
                 </ui:FANavigationViewItem>
 
-                <ui:FANavigationViewItemSeparator />
-
-                <ui:FANavigationViewItem Content="{l:Tr Common_Shortcuts}" Tag="shortcuts">
+                <ui:FANavigationViewItem Margin="0,8,0,0" Content="{l:Tr Common_Shortcuts}" Tag="shortcuts">
                     <ui:FANavigationViewItem.Icon>
                         <ic:Lucide Icon="Link2" />
                     </ui:FANavigationViewItem.Icon>
