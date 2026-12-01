@@ -235,10 +235,12 @@ SPDX-License-Identifier: MPL-2.0
                     <Panel Grid.Row="1">
                         <TransitioningContentControl
                             x:Name="PageContentControl"
-                            HorizontalAlignment="Stretch"
+                            TextOptions.TextHintingMode="None"
+                            TextOptions.BaselinePixelAlignment="Unaligned"
+                            HorizontalContentAlignment="Stretch"
                             VerticalAlignment="Stretch">
                             <TransitioningContentControl.PageTransition>
-                                <transitions:FluentEntranceTransition VerticalOffset="150" Duration="0:0:0.35" />
+                                <transitions:FluentEntranceTransition VerticalOffset="40" Duration="0:0:0.25" />
                             </TransitioningContentControl.PageTransition>
                         </TransitioningContentControl>
                     </Panel>

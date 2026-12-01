@@ -106,11 +106,13 @@ SPDX-License-Identifier: MPL-2.0
             <ui:FANavigationView.Content>
                 <TransitioningContentControl
                     x:Name="PageContentControl"
-                    HorizontalAlignment="Stretch"
+                    TextOptions.TextHintingMode="None"
+                    TextOptions.BaselinePixelAlignment="Unaligned"
+                    HorizontalContentAlignment="Stretch"
                     VerticalAlignment="Stretch"
                     Background="{DynamicResource LayerFillColorDefaultBrush}">
                     <TransitioningContentControl.PageTransition>
-                        <transitions:FluentEntranceTransition VerticalOffset="150" Duration="0:0:0.35" />
+                        <transitions:FluentEntranceTransition VerticalOffset="40" Duration="0:0:0.25" />
                     </TransitioningContentControl.PageTransition>
                 </TransitioningContentControl>
             </ui:FANavigationView.Content>

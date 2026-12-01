@@ -583,8 +583,8 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware
         {
             transform.Transitions =
             [
-                new DoubleTransition { Property = TranslateTransform.XProperty, Duration = TimeSpan.FromMilliseconds(350), Easing = new QuarticEaseOut() },
-                new DoubleTransition { Property = TranslateTransform.YProperty, Duration = TimeSpan.FromMilliseconds(300), Easing = new QuarticEaseOut() }
+                new DoubleTransition { Property = TranslateTransform.XProperty, Duration = TimeSpan.FromMilliseconds(250), Easing = new QuarticEaseOut() },
+                new DoubleTransition { Property = TranslateTransform.YProperty, Duration = TimeSpan.FromMilliseconds(200), Easing = new QuarticEaseOut() }
             ];
         }
 
