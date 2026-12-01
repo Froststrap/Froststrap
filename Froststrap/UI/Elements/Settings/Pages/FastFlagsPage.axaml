@@ -92,7 +92,7 @@ SPDX-License-Identifier: MPL-2.0
             <controls:ToggleOption
                 Header="{l:Tr Menu_FastFlags_Presets_FixDisplayScaling_Title}"
                 Description="{l:Tr Menu_FastFlags_Presets_FixDisplayScaling_Description}"
-                HelpLink="https://bloxstraplabs.com/wiki/features/engine-settings/#preserving-rendering-quality"
+                HelpLink="https://corestrap.app/wiki/features/engine-settings/#preserving-rendering-quality"
                 IsChecked="{Binding FixDisplayScaling}" />
 
             <controls:OptionControl

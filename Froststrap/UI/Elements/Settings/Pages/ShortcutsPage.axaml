@@ -21,8 +21,8 @@ SPDX-License-Identifier: MPL-2.0
         <StackPanel Margin="14,10">
             <controls:ToggleOption
                 Header="{l:Tr Menu_Shortcuts_ExtractIcons_Title}"
-                Description="{l:Tr Menu_Shortcuts_ExtractIcons_Description, Args='https://bloxstraplabs.com/wiki/info/using-roblox-icons-for-shortcuts/'}"
-                HelpLink="https://bloxstraplabs.com/wiki/info/using-roblox-icons-for-shortcuts/"
+                Description="{l:Tr Menu_Shortcuts_ExtractIcons_Description, Args='https://corestrap.app/wiki/info/using-roblox-icons-for-shortcuts'}"
+                HelpLink="https://corestrap.app/wiki/info/using-roblox-icons-for-shortcuts"
                 IsChecked="{Binding ExtractIconsTask.NewState}" />
 
             <controls:SectionHeader

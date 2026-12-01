@@ -36,7 +36,7 @@ static class Versioning
         catch (Exception ex)
         {
             // temporary diagnostic log for the issue described here:
-            // https://github.com/Bloxstraplabs/Bloxstrap/issues/3193
+            // https://github.com/selvoxel/corestrap/issues/3193
             // the problem is that this happens only on upgrade, so my only hope of catching this is bug reports following the next release
 
             App.Logger.Info($"versionStr1={versionStr1} versionStr2={versionStr2}");

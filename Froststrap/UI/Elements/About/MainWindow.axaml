@@ -142,7 +142,7 @@ SPDX-License-Identifier: MPL-2.0
                     Icon="CircleQuestionMark"
                     Content="{l:Tr Menu_About_HelpInformation}"
                     Command="{x:Static gv:GlobalViewModel.OpenWebpageCommand}"
-                    CommandParameter="https://bloxstraplabs.com/wiki/" />
+                    CommandParameter="https://corestrap.app/wiki" />
 
                 <controls:IconButton
                     FontWeight="SemiBold"

@@ -128,7 +128,7 @@ SPDX-License-Identifier: MPL-2.0
                 Description="{l:Tr Menu_About_Contributors_Insipirations_Description}"
             >
                 <StackPanel>
-                    <controls:MarkdownTextBlock MarkdownText="[Bloxstrap](https://github.com/bloxstraplabs/bloxstrap)" />
+                    <controls:MarkdownTextBlock MarkdownText="[Corestrap](https://github.com/selvoxel/corestrap)" />
                     <controls:MarkdownTextBlock MarkdownText="[Fishstrap](https://github.com/fishstrap/fishstrap)" />
                     <controls:MarkdownTextBlock MarkdownText="[AppleBlox](https://github.com/AppleBlox/appleblox)" />
                     <controls:MarkdownTextBlock MarkdownText="[Sober/Vinegar](https://github.com/vinegarhq/vinegar)" />
