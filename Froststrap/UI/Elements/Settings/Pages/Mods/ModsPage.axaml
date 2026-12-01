@@ -70,7 +70,7 @@ SPDX-License-Identifier: MPL-2.0
                     </ListBox.Styles>
                     <ListBox.ItemTemplate>
                         <DataTemplate DataType="{x:Type models:ModConfig}">
-                            <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" VerticalAlignment="Center">
+                            <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" MinHeight="44" VerticalAlignment="Center">
                                 <controls:IconButton Grid.Column="0"
                                                      Icon="ArrowUp"
                                                      Margin="0,0,4,0"

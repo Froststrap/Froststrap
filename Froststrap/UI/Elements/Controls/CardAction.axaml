@@ -19,7 +19,7 @@ SPDX-License-Identifier: MPL-2.0
             <ControlTemplate>
                 <Border Name="PART_Root"
                         Margin="0,4"
-                        MinHeight="64"
+                        MinHeight="{DynamicResource SettingsRowMinHeight}"
                         Padding="{TemplateBinding Padding}"
                         Background="{TemplateBinding Background}"
                         BorderBrush="{TemplateBinding BorderBrush}"
@@ -30,19 +30,24 @@ SPDX-License-Identifier: MPL-2.0
                             <BrushTransition Property="Background" Duration="0:0:0.083" />
                         </Transitions>
                     </Border.Transitions>
-                    <Grid ColumnDefinitions="Auto,*">
-                        <ic:Lucide StrokeBrush="{DynamicResource TextFillColorPrimaryBrush}"
+                    <Grid Name="PART_Layout"
+                          ColumnDefinitions="Auto,*"
+                          RowDefinitions="Auto,Auto"
+                          VerticalAlignment="Center">
+                        <ic:Lucide Name="PART_Icon"
+                                   StrokeBrush="{DynamicResource TextFillColorPrimaryBrush}"
                                    Icon="{TemplateBinding Icon}"
                                    Width="{TemplateBinding IconSize}"
                                    Height="{TemplateBinding IconSize}"
                                    HorizontalAlignment="Center"
                                    VerticalAlignment="Center" />
-                        <StackPanel Name="PART_Text" Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" Spacing="2">
-                            <TextBlock Text="{TemplateBinding Header}"
-                                       FontSize="14"
-                                       FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                        </StackPanel>
+                        <TextBlock Grid.Column="1"
+                                   Margin="16,0,0,0"
+                                   VerticalAlignment="Center"
+                                   Text="{TemplateBinding Header}"
+                                   FontSize="14"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                     </Grid>
                 </Border>
             </ControlTemplate>
