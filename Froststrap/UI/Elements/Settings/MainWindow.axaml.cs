@@ -122,7 +122,8 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware
 
     private static List<string> GetPrewarmPages()
     {
-        List<string> pages = ["integrations", "appearance", "fastflags", "mods", "shortcuts", "modgenerator"];
+        // the mod generator isn't prewarmed: its glyph previews cost ~30MB and are only built while it's on screen anyway
+        List<string> pages = ["integrations", "appearance", "fastflags", "mods", "shortcuts"];
 
         if (UI.ViewModels.GlobalViewModel.HasClientSettingsPage)
             pages.Add("linuxsettings");
