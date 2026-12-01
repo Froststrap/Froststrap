@@ -52,6 +52,7 @@ namespace Froststrap.UI.Elements.Controls
             set => SetValue(InnerContentProperty, value);
         }
 
+        private Grid? _layout;
         private StackPanel? _text;
         private TextBlock? _header;
         private MarkdownTextBlock? _description;
@@ -61,7 +62,8 @@ namespace Froststrap.UI.Elements.Controls
         {
             base.OnApplyTemplate(e);
 
-            _text = e.NameScope.Find<StackPanel>("PART_Text");
+            _layout = e.NameScope.Find<Grid>("PART_Layout");
+            _text = null;
             _header = e.NameScope.Find<TextBlock>("PART_Header");
             _description = null;
             _helpLink = null;
@@ -80,9 +82,24 @@ namespace Froststrap.UI.Elements.Controls
                 UpdateHelpLink();
         }
 
+        private StackPanel EnsureTextPanel()
+        {
+            if (_text is not null)
+                return _text;
+
+            _text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 3 };
+            if (_header is not null)
+            {
+                _layout!.Children.Remove(_header);
+                _text.Children.Add(_header);
+            }
+            _layout!.Children.Insert(0, _text);
+            return _text;
+        }
+
         private void UpdateDescription()
         {
-            if (_text is null)
+            if (_layout is null)
                 return;
 
             if (string.IsNullOrEmpty(Description))
@@ -100,7 +117,7 @@ namespace Froststrap.UI.Elements.Controls
                     TextWrapping = TextWrapping.Wrap
                 };
                 _description.Bind(TextBlock.ForegroundProperty, this.GetResourceObservable("TextFillColorSecondaryBrush"));
-                _text.Children.Add(_description);
+                EnsureTextPanel().Children.Add(_description);
             }
 
             _description.MarkdownText = Description!;
@@ -109,7 +126,7 @@ namespace Froststrap.UI.Elements.Controls
 
         private void UpdateHelpLink()
         {
-            if (_text is null || _header is null)
+            if (_layout is null || _header is null)
                 return;
 
             if (string.IsNullOrEmpty(HelpLink))
@@ -126,11 +143,12 @@ namespace Froststrap.UI.Elements.Controls
                 icon.Bind(Lucide.StrokeBrushProperty, _helpLink.GetObservable(ForegroundProperty));
                 _helpLink.Content = icon;
 
-                _text.Children.Remove(_header);
+                var text = EnsureTextPanel();
+                text.Children.Remove(_header);
                 var headerRow = new WrapPanel { Orientation = Orientation.Horizontal };
                 headerRow.Children.Add(_header);
                 headerRow.Children.Add(_helpLink);
-                _text.Children.Insert(0, headerRow);
+                text.Children.Insert(0, headerRow);
             }
 
             _helpLink.Url = HelpLink;
