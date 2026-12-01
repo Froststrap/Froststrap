@@ -27,8 +27,7 @@ SPDX-License-Identifier: MPL-2.0
 
             <controls:SectionHeader
                 Title="{l:Tr Menu_Shortcuts_General_Title}"
-                Description="{l:Tr Menu_Shortcuts_General_Description}"
-                Margin="0,4,0,4" />
+                Description="{l:Tr Menu_Shortcuts_General_Description}" />
 
             <UniformGrid Rows="1" ColumnSpacing="8">
                 <controls:ToggleOption
@@ -47,16 +46,13 @@ SPDX-License-Identifier: MPL-2.0
                 Title="{l:Tr Menu_Shortcuts_Function_Title}"
                 Description="{l:Tr Menu_Shortcuts_Function_Description}" />
 
-            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
-                <controls:ToggleOption Grid.Column="0" Header="{l:Tr LaunchMenu_LaunchRoblox}" IsChecked="{Binding PlayerIconTask.NewState}" />
+            <controls:ToggleOption Header="{l:Tr LaunchMenu_LaunchRoblox}" IsChecked="{Binding PlayerIconTask.NewState}" />
 
-                <controls:ToggleOption
-                    Grid.Column="1"
-                    Header="{l:Tr LaunchMenu_LaunchRobloxStudio}"
-                    IsChecked="{Binding StudioIconTask.NewState}" />
+            <controls:ToggleOption
+                Header="{l:Tr LaunchMenu_LaunchRobloxStudio}"
+                IsChecked="{Binding StudioIconTask.NewState}" />
 
-                <controls:ToggleOption Grid.Column="2" Header="{l:Tr Menu_Title}" IsChecked="{Binding SettingsIconTask.NewState}" />
-            </Grid>
+            <controls:ToggleOption Header="{l:Tr Menu_Title}" IsChecked="{Binding SettingsIconTask.NewState}" />
 
             <controls:SectionHeader
                 Title="{l:Tr Common_Miscellaneous}"
