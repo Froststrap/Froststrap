@@ -72,6 +72,10 @@ sealed class Program
 #if DEBUG
             .WithDeveloperTools()
 #endif
-            .LogToTrace()
+            .LogToTrace(Avalonia.Logging.LogEventLevel.Debug)
+            .LogToDelegate(message =>
+            {
+                Logger.Debug($"AVLN: {message}");
+            })
             .ConfigurePlatformRendering();
 }
