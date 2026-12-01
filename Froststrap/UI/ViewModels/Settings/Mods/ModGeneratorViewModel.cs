@@ -16,7 +16,7 @@ using Color = Avalonia.Media.Color;
 
 namespace Froststrap.UI.ViewModels.Settings.Mods
 {
-    internal sealed partial class ModGeneratorViewModel : NotifyPropertyChangedViewModel
+    internal sealed partial class ModGeneratorViewModel : NotifyPropertyChangedViewModel, IDisposable
     {
         protected override string[] LocalizedProperties => [nameof(StatusText), nameof(FolderNameValidationError)];
 
@@ -263,68 +263,127 @@ namespace Froststrap.UI.ViewModels.Settings.Mods
             }
         }
 
+        private const int GlyphCount = 495;
+
+        private bool _previewActive;
+        private CancellationTokenSource? _previewCts;
+
+        private string? _geometryVariant;
+        private List<Geometry>? _glyphGeometries;
+
+        public void ActivatePreview()
+        {
+            if (_previewActive)
+                return;
+
+            _previewActive = true;
+            OnSelectedFontChanged();
+        }
+
+        public void ReleasePreview()
+        {
+            _previewActive = false;
+            CancelPreviewLoad();
+            GlyphItems = [];
+            _glyphGeometries = null;
+            _geometryVariant = null;
+        }
+
+        public void Dispose() => ReleasePreview();
+
+        private void CancelPreviewLoad()
+        {
+            _previewCts?.Cancel();
+            _previewCts?.Dispose();
+            _previewCts = null;
+        }
+
         private async void OnSelectedFontChanged()
         {
+            if (!_previewActive)
+                return;
+
             if (string.IsNullOrEmpty(SelectedFontDisplayName) || !IsValidHexColor(SolidColorHex))
             {
+                CancelPreviewLoad();
                 GlyphItems = [];
                 return;
             }
-            await LoadGlyphPreviewsAsync(SelectedFontDisplayName);
+
+            CancelPreviewLoad();
+            _previewCts = new CancellationTokenSource();
+            await LoadGlyphPreviewsAsync(SelectedFontDisplayName, _previewCts.Token);
         }
 
-        private async Task LoadGlyphPreviewsAsync(string fontVariant)
+        private async Task LoadGlyphPreviewsAsync(string fontVariant, CancellationToken token)
         {
-            var glyphItems = new ObservableCollection<GlyphItem>();
             UpdateGlyphColors();
             try
             {
-                var resourceKey = string.Equals(fontVariant, "Filled", StringComparison.OrdinalIgnoreCase)
-                    ? "BuilderIconsFilled" : "BuilderIconsRegular";
+                if (_glyphGeometries is null || _geometryVariant != fontVariant)
+                {
+                    var geometries = await BuildGlyphGeometriesAsync(fontVariant, token);
+                    if (geometries is null)
+                        return;
 
-                Avalonia.Media.FontFamily? fontFamily = null;
-                if (Avalonia.Application.Current?.Resources.TryGetResource(resourceKey, null, out object? resource) == true)
-                    fontFamily = resource as Avalonia.Media.FontFamily;
-
-                fontFamily ??= string.Equals(fontVariant, "Filled", StringComparison.OrdinalIgnoreCase)
-                    ? new Avalonia.Media.FontFamily("avares://Froststrap/Resources/Fonts#BuilderIcons-Filled")
-                    : new Avalonia.Media.FontFamily("avares://Froststrap/Resources/Fonts#BuilderIcons-Regular");
-
-                var typeface = new Typeface(fontFamily);
-                var characterCodes = Enumerable.Range(0xF101, 495).ToList();
+                    _glyphGeometries = geometries;
+                    _geometryVariant = fontVariant;
+                }
 
                 IBrush glyphBrush = IsGradientMode ? CreateGradientBrush() : PreviewBrush;
-
-                foreach (var characterCode in characterCodes)
-                {
-                    string text = char.ConvertFromUtf32(characterCode);
-                    await Dispatcher.UIThread.InvokeAsync(() =>
-                    {
-                        try
-                        {
-                            var ft = new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
-                                typeface, 40, PreviewBrush);
-                            var geometry = ft.BuildGeometry(new Avalonia.Point(0, 0));
-                            if (geometry == null || geometry.Bounds.Width < 1) return;
-
-                            var bounds = geometry.Bounds;
-                            var translate = new TranslateTransform(
-                                (50 - bounds.Width) / 2 - bounds.X,
-                                (50 - bounds.Height) / 2 - bounds.Y);
-                            geometry.Transform = translate;
-
-                            glyphItems.Add(new GlyphItem { Data = geometry, Brush = glyphBrush });
-                        }
-                        catch (Exception ex) { App.Logger.Error(ex, "Failed to load glyph preview"); }
-                    });
-                }
-                GlyphItems = glyphItems;
+                GlyphItems = new ObservableCollection<GlyphItem>(_glyphGeometries.Select(geometry => new GlyphItem { Data = geometry, Brush = glyphBrush }));
             }
             catch (Exception ex)
             {
                 App.Logger.Error(ex, "Failed to load glyph previews");
                 SetText(ref _statusText, new(() => Strings.Menu_ModGenerator_FailedPreview), nameof(StatusText));
             }
+        }
+
+        private static async Task<List<Geometry>?> BuildGlyphGeometriesAsync(string fontVariant, CancellationToken token)
+        {
+            var resourceKey = string.Equals(fontVariant, "Filled", StringComparison.OrdinalIgnoreCase)
+                ? "BuilderIconsFilled" : "BuilderIconsRegular";
+
+            Avalonia.Media.FontFamily? fontFamily = null;
+            if (Avalonia.Application.Current?.Resources.TryGetResource(resourceKey, null, out object? resource) == true)
+                fontFamily = resource as Avalonia.Media.FontFamily;
+
+            fontFamily ??= string.Equals(fontVariant, "Filled", StringComparison.OrdinalIgnoreCase)
+                ? new Avalonia.Media.FontFamily("avares://Froststrap/Resources/Fonts#BuilderIcons-Filled")
+                : new Avalonia.Media.FontFamily("avares://Froststrap/Resources/Fonts#BuilderIcons-Regular");
+
+            var typeface = new Typeface(fontFamily);
+            var geometries = new List<Geometry>(GlyphCount);
+
+            for (int characterCode = 0xF101; characterCode < 0xF101 + GlyphCount; characterCode++)
+            {
+                if (token.IsCancellationRequested)
+                    return null;
+
+                string text = char.ConvertFromUtf32(characterCode);
+
+                await Dispatcher.UIThread.InvokeAsync(() =>
+                {
+                    try
+                    {
+                        var ft = new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
+                            typeface, 40, Brushes.White);
+                        var geometry = ft.BuildGeometry(new Avalonia.Point(0, 0));
+                        if (geometry == null || geometry.Bounds.Width < 1) return;
+
+                        var bounds = geometry.Bounds;
+                        geometry.Transform = new TranslateTransform(
+                            (50 - bounds.Width) / 2 - bounds.X,
+                            (50 - bounds.Height) / 2 - bounds.Y);
+
+                        geometries.Add(geometry);
+                    }
+                    catch (Exception ex) { App.Logger.Error(ex, "Failed to load glyph preview"); }
+                });
+            }
+
+            return token.IsCancellationRequested ? null : geometries;
         }
 
         private void ValidateFolderName()

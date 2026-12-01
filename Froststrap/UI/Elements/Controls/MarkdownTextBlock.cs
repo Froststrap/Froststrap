@@ -37,17 +37,53 @@ namespace Froststrap.UI.Elements.Controls
         static MarkdownTextBlock()
         {
             MarkdownTextProperty.Changed.AddClassHandler<MarkdownTextBlock>((x, e) => x.UpdateMarkdown(e.NewValue as string));
-            FontSizeProperty.Changed.AddClassHandler<MarkdownTextBlock>((x, e) => x.UpdateMarkdown(x.MarkdownText));
-            FontFamilyProperty.Changed.AddClassHandler<MarkdownTextBlock>((x, e) => x.UpdateMarkdown(x.MarkdownText));
-            FontWeightProperty.Changed.AddClassHandler<MarkdownTextBlock>((x, e) => x.UpdateMarkdown(x.MarkdownText));
+            FontSizeProperty.Changed.AddClassHandler<MarkdownTextBlock>((x, e) => x.RefreshLinkFonts());
+            FontFamilyProperty.Changed.AddClassHandler<MarkdownTextBlock>((x, e) => x.RefreshLinkFonts());
+            FontWeightProperty.Changed.AddClassHandler<MarkdownTextBlock>((x, e) => x.RefreshLinkFonts());
+        }
+
+        private bool _hasLinks;
+
+        private void RefreshLinkFonts()
+        {
+            if (_hasLinks)
+                UpdateMarkdown(MarkdownText);
+        }
+
+        private static readonly System.Buffers.SearchValues<char> MarkdownSyntax = System.Buffers.SearchValues.Create("*_=[\\<&`\r\n");
+
+        private static bool IsPlainText(string text)
+        {
+            if (text.AsSpan().ContainsAny(MarkdownSyntax))
+                return false;
+
+            if (char.IsWhiteSpace(text[0]) || char.IsWhiteSpace(text[^1]))
+                return false;
+
+            if (text[0] is '#' or '>' or '-' or '+')
+                return false;
+
+            int digits = 0;
+            while (digits < text.Length && char.IsAsciiDigit(text[digits]))
+                digits++;
+
+            return digits == 0 || digits == text.Length || text[digits] is not ('.' or ')');
         }
 
         private void UpdateMarkdown(string? markdown)
         {
             Inlines?.Clear();
+            _hasLinks = false;
             if (string.IsNullOrEmpty(markdown)) return;
 
+            if (IsPlainText(markdown))
+            {
+                Inlines!.Add(new Run(markdown));
+                return;
+            }
+
             var document = Markdown.Parse(markdown, _markdownPipeline);
+            _hasLinks = document.Descendants<LinkInline>().Any();
             var result = ConvertMarkdownToInlines(
                 document,
                 FontSize,
