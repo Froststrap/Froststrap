@@ -7,3 +7,6 @@ SHObjectProperties
 GetSystemMetrics
 SYSTEM_METRICS_INDEX
 CreateIconFromResourceEx
+DwmSetWindowAttribute
+DWMWINDOWATTRIBUTE
+DWM_WINDOW_CORNER_PREFERENCE
