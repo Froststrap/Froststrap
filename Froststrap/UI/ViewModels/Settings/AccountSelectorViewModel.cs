@@ -1089,14 +1089,16 @@ namespace Froststrap.UI.ViewModels.Settings
                 {
                     if (IsActive) return Strings.Menu_AccountSelector_Status_Active;
 
-                    return PresenceStatus switch
-                    {
-                        "Online" => Strings.Menu_AccountSelector_Status_Valid,
-                        "In Game" => Strings.Menu_AccountSelector_Status_Valid,
-                        "In Studio" => Strings.Menu_AccountSelector_Status_Valid,
-                        "Offline" => Strings.Menu_AccountSelector_Status_Offline,
-                        _ => Strings.Menu_AccountSelector_Status_Unknown
-                    };
+                    // Match against localized presence status strings
+                    if (PresenceStatus == Strings.Menu_AccountSelector_Presence_Online ||
+                        PresenceStatus == Strings.Menu_AccountSelector_Presence_InGame ||
+                        PresenceStatus == Strings.Menu_AccountSelector_Presence_InStudio)
+                        return Strings.Menu_AccountSelector_Status_Valid;
+
+                    if (PresenceStatus == Strings.Menu_AccountSelector_Presence_Offline)
+                        return Strings.Menu_AccountSelector_Status_Offline;
+
+                    return Strings.Menu_AccountSelector_Status_Unknown;
                 }
             }
 
