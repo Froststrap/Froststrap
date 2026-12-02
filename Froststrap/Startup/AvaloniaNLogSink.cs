@@ -14,6 +14,14 @@ internal sealed class AvaloniaNLogSink(LogEventLevel minimumLevel) : ILogSink
 {
     private readonly ConcurrentDictionary<string, NLog.Logger> _loggers = new(StringComparer.Ordinal);
 
+    // Avalonia has no public API for the active rendering backend, but it logs an error per backend it
+    // couldn't start (e.g. "Unable to initialize GLX-based rendering" under area OpenGL)
+    private static readonly string[] GraphicsAreas = ["OpenGL", "Vulkan", "Metal", "Direct3D", "Angle"];
+    private static readonly ConcurrentDictionary<string, byte> _failedGraphicsBackends = new(StringComparer.Ordinal);
+
+    /// <summary>Graphics backends Avalonia logged an error for, i.e. ones it couldn't start (shown by the F3 overlay).</summary>
+    public static IReadOnlyCollection<string> FailedGraphicsBackends => _failedGraphicsBackends.Keys.Order(StringComparer.Ordinal).ToArray();
+
     public bool IsEnabled(LogEventLevel level, string area)
         => level >= minimumLevel && GetLogger(area).IsEnabled(ToNLogLevel(level));
 
@@ -22,6 +30,9 @@ internal sealed class AvaloniaNLogSink(LogEventLevel minimumLevel) : ILogSink
 
     public void Log(LogEventLevel level, string area, object? source, string messageTemplate, params object?[] propertyValues)
     {
+        if (level >= LogEventLevel.Error && GraphicsAreas.Contains(area, StringComparer.Ordinal))
+            _failedGraphicsBackends.TryAdd(area, 0);
+
         if (!IsEnabled(level, area))
             return;
 

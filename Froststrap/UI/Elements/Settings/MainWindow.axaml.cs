@@ -73,6 +73,20 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware
         Instance = this;
         InitializeComponent();
         LanguageObservers.Track(this);
+#if DEBUG
+        AddHandler(KeyDownEvent, OnPreviewKeyDown, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+    }
+
+    private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.F3 || e.KeyModifiers != KeyModifiers.None)
+            return;
+
+        if (this.FindControl<Grid>("RootGrid") is { } rootGrid)
+            PerformanceOverlay.Toggle(this, rootGrid);
+
+        e.Handled = true;
+#endif
     }
 
     public void OnLanguageChanged()
