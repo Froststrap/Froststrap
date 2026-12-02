@@ -130,6 +130,11 @@
     "hash": "sha256-W5x47+GfRnDDJOnfEgG2743ONPMHhvfXdleFZba0auQ="
   },
   {
+    "pname": "Microsoft.AspNetCore.App.Ref",
+    "version": "10.0.15",
+    "hash": "sha256-7WZYKkxCnRr0tXPPdpEo1Rd00HnRcF4vg6kNiRW/t7Q="
+  },
+  {
     "pname": "Microsoft.AspNetCore.App.Runtime.linux-x64",
     "version": "10.0.15",
     "hash": "sha256-aOnThSyVZw0AHgWwvuZr1Yh++iXGPRIAnweGP5e5eSk="
@@ -158,6 +163,21 @@
     "pname": "Microsoft.NET.ILLink.Tasks",
     "version": "10.0.15",
     "hash": "sha256-IUpCZJM+kUP8HDm6MeN2QNA7a3G07INMIdK8B5h/Ltk="
+  },
+  {
+    "pname": "Microsoft.NET.ILLink.Tasks",
+    "version": "11.0.0",
+    "hash": "sha256-UiIwPlM6oeJ7r3V+ZeivOmdGO4W/iu9pxw2a915BQi8="
+  },
+  {
+    "pname": "Microsoft.NETCore.App.Host.linux-x64",
+    "version": "10.0.15",
+    "hash": "sha256-JR6W0HLbbOC6btXL4um2Sv29gHQOEswKlUzDtDRyuPg="
+  },
+  {
+    "pname": "Microsoft.NETCore.App.Ref",
+    "version": "10.0.15",
+    "hash": "sha256-cdXEawFFMdMibLcW6CsablQ0rEoVGpQdN+o04eteHI4="
   },
   {
     "pname": "Microsoft.NETCore.App.Runtime.linux-x64",
