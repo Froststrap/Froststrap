@@ -22,6 +22,8 @@ namespace Froststrap
         private const string ConsoleLayout =
             """${froststrap-date} ${froststrap-level} ${froststrap-message} ${froststrap-exception}""";
 
+        public const string CallsiteProperty = "Callsite";
+
         public static bool Initialized => LogManager.Configuration != null;
 
         public static void Configure(string logRoot)
@@ -212,11 +214,11 @@ namespace Froststrap
 
         protected override void Append(StringBuilder builder, LogEventInfo logEvent)
         {
-            if (logEvent.Properties.TryGetValue("RustCallsite", out var rust)
-                && rust is string native
-                && !string.IsNullOrWhiteSpace(native))
+            if (logEvent.Properties.TryGetValue(Logging.CallsiteProperty, out var explicitCallsite)
+                && explicitCallsite is string callsite
+                && !string.IsNullOrWhiteSpace(callsite))
             {
-                builder.Append(native);
+                builder.Append(callsite);
                 return;
             }
 

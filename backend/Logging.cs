@@ -30,7 +30,7 @@ public static unsafe class NativeLog
             loggerName,
             Marshal.PtrToStringUTF8((IntPtr)message) ?? string.Empty
         );
-        logEvent.Properties["RustCallsite"] = loggerName;
+        logEvent.Properties["Callsite"] = loggerName;
 
         logger.Log(logEvent);
     }
