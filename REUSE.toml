@@ -47,3 +47,8 @@ path = [
 ]
 SPDX-FileCopyrightText = "Roblox Corporation"
 SPDX-License-Identifier = "LicenseRef-Roblox"
+
+[[annotations]]
+path = "Froststrap/Resources/Fonts/Inter/*.ttf"
+SPDX-FileCopyrightText = "2020 The Inter Project Authors (https://github.com/rsms/inter)"
+SPDX-License-Identifier = "OFL-1.1"

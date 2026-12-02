@@ -30,11 +30,6 @@
     "hash": "sha256-Sm9yLezEGmgXQjngj5dYPb6q3RQTxRe+dIU6w924b84="
   },
   {
-    "pname": "Avalonia.Fonts.Inter",
-    "version": "12.2.1",
-    "hash": "sha256-8VQC0OWqb+zGH0clGkBid97wOpdEDlx6tF+fO94cRr4="
-  },
-  {
     "pname": "Avalonia.FreeDesktop",
     "version": "12.2.1",
     "hash": "sha256-GE6MERQx0F0ZpMPpXwCdPumuHLyQHv9H5IZZjky63bQ="

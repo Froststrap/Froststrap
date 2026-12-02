@@ -4,6 +4,7 @@
 
 using Froststrap;
 using Avalonia;
+using Avalonia.Media;
 using NLog;
 
 namespace Froststrap.Startup;
@@ -25,7 +26,21 @@ internal static class AvaloniaBuilderExtensions
 #error Froststrap is built for Windows, Linux or macOS
 #endif
 
+
         return builder.UseSkia().UseHarfBuzz();
+    }
+
+    public static AppBuilder UseInterFont(this AppBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+
+        return builder
+            .ConfigureFonts(fontManager => fontManager.AddFontCollection(
+                new Avalonia.Media.Fonts.EmbeddedFontCollection(
+                    new Uri("fonts:Inter"),
+                    new Uri("avares://Froststrap/Resources/Fonts/Inter")))
+            )
+            .With(new FontManagerOptions { DefaultFamilyName = "fonts:Inter#Inter" });
     }
 
     public static AppBuilder ConfigurePlatformRendering(this AppBuilder builder)

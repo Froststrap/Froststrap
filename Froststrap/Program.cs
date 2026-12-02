@@ -4,7 +4,6 @@
 
 using NLog;
 using Avalonia;
-using Avalonia.Media;
 using Froststrap;
 using Froststrap.Backend;
 using Froststrap.Startup;
@@ -67,8 +66,7 @@ sealed class Program
     public static AppBuilder BuildAvaloniaApp()
         => AppBuilder.Configure<App>()
             .UsePlatform()
-            .WithInterFont()
-            .With(new FontManagerOptions { DefaultFamilyName = "fonts:Inter#Inter" })
+            .UseInterFont()
 #if DEBUG
             .WithDeveloperTools()
 #endif
