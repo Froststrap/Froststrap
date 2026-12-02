@@ -11,13 +11,8 @@
   },
   {
     "pname": "Avalonia",
-    "version": "12.2.0",
-    "hash": "sha256-lvoCi2MdH8n2STO+LBmV/wwkB93/0OEVq053YNmzd78="
-  },
-  {
-    "pname": "Avalonia.Angle.Windows.Natives",
-    "version": "2.1.27548.20260419",
-    "hash": "sha256-dtZ5AQl+kXPRVe/EwrfSyOMSLywuBBUCjrDIhHijhvk="
+    "version": "12.2.1",
+    "hash": "sha256-Xq/hjYa4V37iPZ5bEsuR3CBcB9gM8N8tB0ACcMrjhH4="
   },
   {
     "pname": "Avalonia.BuildServices",
@@ -26,8 +21,8 @@
   },
   {
     "pname": "Avalonia.Controls.ColorPicker",
-    "version": "12.2.0",
-    "hash": "sha256-ND1L/OJ5gV622gH7EwsI1m/ukHS2Kf5Ylc7NR4oGTeg="
+    "version": "12.2.1",
+    "hash": "sha256-2MP8LVERcjlIXA7Fce9IM2Q2a4Gt97TZBQR/NZWmMOw="
   },
   {
     "pname": "Avalonia.Controls.WebView",
@@ -35,64 +30,49 @@
     "hash": "sha256-Sm9yLezEGmgXQjngj5dYPb6q3RQTxRe+dIU6w924b84="
   },
   {
-    "pname": "Avalonia.Desktop",
-    "version": "12.2.0",
-    "hash": "sha256-OBgFy6J/8X/QYy+PEuNihgHL52lvYUzCvorwQzv39/w="
-  },
-  {
     "pname": "Avalonia.Fonts.Inter",
-    "version": "12.2.0",
-    "hash": "sha256-Foh3nQV8mkcA58S6oHAoQljfloE/eVlUG9aEGiZVSK4="
+    "version": "12.2.1",
+    "hash": "sha256-8VQC0OWqb+zGH0clGkBid97wOpdEDlx6tF+fO94cRr4="
   },
   {
     "pname": "Avalonia.FreeDesktop",
-    "version": "12.2.0",
-    "hash": "sha256-JKgxv+VZXxUrvOAdSQvSdNwXVN+ejFionNEM4o6WCzI="
+    "version": "12.2.1",
+    "hash": "sha256-GE6MERQx0F0ZpMPpXwCdPumuHLyQHv9H5IZZjky63bQ="
   },
   {
     "pname": "Avalonia.FreeDesktop.AtSpi",
-    "version": "12.2.0",
-    "hash": "sha256-HqjxYgR8zHIi5zRZ29uvSTx0On1rA0fR3wcVHD+WwRg="
+    "version": "12.2.1",
+    "hash": "sha256-Xfvt8otXb/D7x27qN1Y51PU57KnSLL855IDrOfgswlw="
   },
   {
     "pname": "Avalonia.HarfBuzz",
-    "version": "12.2.0",
-    "hash": "sha256-57vmnYI8yBBXSuaW/wDO5bIigQnoaF8yYnQzeDx5cPo="
+    "version": "12.2.1",
+    "hash": "sha256-Oqb+8itsd7Gwsap+l9sYZGFdYlm+5VrLRJQ8+/avCiY="
   },
   {
     "pname": "Avalonia.Markup.Xaml.Loader",
-    "version": "12.2.0",
-    "hash": "sha256-tfHlOK/GU1XScQ+oVePzczbmXqyxJK0gZrikHGXlDp0="
-  },
-  {
-    "pname": "Avalonia.Native",
-    "version": "12.2.0",
-    "hash": "sha256-zejf97A3CvGafzIyx7o+CFSHuXepfblS/zLft0JZyP4="
+    "version": "12.2.1",
+    "hash": "sha256-+uXkgwsHKUpBX7ozs6AVyJdvR/KG6f25SqmyXNi2ZeI="
   },
   {
     "pname": "Avalonia.Remote.Protocol",
-    "version": "12.2.0",
-    "hash": "sha256-dRVzI6VPugeUdNSqxw4Z8WL5xgIOpnPkT9enxoryL1M="
+    "version": "12.2.1",
+    "hash": "sha256-rybohX1rsTD4HJ2E+ajxzLRqrupzbGhpQzRTUXE4QoE="
   },
   {
     "pname": "Avalonia.Skia",
-    "version": "12.2.0",
-    "hash": "sha256-lQQyD67iyzhO2b14Kd8mbi7aFfdda39BfJDNQKVKMIo="
+    "version": "12.2.1",
+    "hash": "sha256-8tBzJTxn9267xM7nSQ4rBkSsdtikgI6SsX7FvAJ7rzA="
   },
   {
     "pname": "Avalonia.Wayland",
-    "version": "12.2.0",
-    "hash": "sha256-l7RwZyRdIFRTJ+aggHSEXsOjh/hT4h3CDay+xHmWgxY="
-  },
-  {
-    "pname": "Avalonia.Win32",
-    "version": "12.2.0",
-    "hash": "sha256-mlN6pW4Sozt5TY2Q6sLiZbilUOipbbFHNwqOWeA13Ak="
+    "version": "12.2.1",
+    "hash": "sha256-Ehx49SuJjMKr+4WNEK16DvhWV3f3+YBfaXDnQ+EDjfI="
   },
   {
     "pname": "Avalonia.X11",
-    "version": "12.2.0",
-    "hash": "sha256-1PXqD3f/eiseXiXMQlBS3HB4LEz/YrKXBqtP2j1HufQ="
+    "version": "12.2.1",
+    "hash": "sha256-MQVgq2eprf15dTweJzKl4Skl5h24oNJeBGPBCXfNXDE="
   },
   {
     "pname": "AvaloniaUI.DiagnosticsSupport",
@@ -106,8 +86,8 @@
   },
   {
     "pname": "DotMake.CommandLine",
-    "version": "3.7.0",
-    "hash": "sha256-ZNSmwpxZ4j2cEpRgF+Ktmk1/Dq5tRN/ZQGrxpdCUV5w="
+    "version": "3.8.0",
+    "hash": "sha256-cj31dzguMNpNcPF4hcf+72aQSUAzu/jiAqZrSllaj7E="
   },
   {
     "pname": "Froststrap.DiscordRPC",
@@ -116,8 +96,8 @@
   },
   {
     "pname": "Froststrap.LucideAvalonia",
-    "version": "2.1.0",
-    "hash": "sha256-LBnBgkm7cumhOM0uPxmspO+kTRZiXHebg3NxAAIPh3M="
+    "version": "2.1.1",
+    "hash": "sha256-WbBhpSyrwYl9NVdMKWFuBAVOljt6GbXRfTnZOZHy1Jw="
   },
   {
     "pname": "HarfBuzzSharp",
@@ -146,8 +126,8 @@
   },
   {
     "pname": "Markdig",
-    "version": "1.3.2",
-    "hash": "sha256-rlIUsV0QBtkdXHsWvJAREQr5XYNQWOGKMOgOKMJ48Zo="
+    "version": "1.6.0",
+    "hash": "sha256-WkFmiIGyhqpTGtN7XJ1MiL9o2l3xzsnxKPT84I5RC7I="
   },
   {
     "pname": "MicroCom.Runtime",
@@ -196,8 +176,8 @@
   },
   {
     "pname": "Microsoft.Windows.CsWin32",
-    "version": "0.3.321",
-    "hash": "sha256-/XFbaU2+9KwkqiGtJ+/VksJL6et0TNDI18G92ZLH/5c="
+    "version": "0.3.371",
+    "hash": "sha256-K0B8TUm3eawnCs1wKQpO2VzIOGm98K5HSU+1OtJ5HCk="
   },
   {
     "pname": "Microsoft.Windows.SDK.Win32Docs",
@@ -211,18 +191,13 @@
   },
   {
     "pname": "Microsoft.Windows.SDK.Win32Metadata",
-    "version": "71.0.14-preview",
-    "hash": "sha256-1pjh0OKNOx+9w2hCCS62gNIqsUf09hxuse6lnvvmD6I="
+    "version": "71.0.45-preview",
+    "hash": "sha256-wm+KxxkNzVWZ0HS1NMXiwYYMyoThB6YwkKwirOt61VY="
   },
   {
     "pname": "Microsoft.Windows.WDK.Win32Metadata",
     "version": "0.13.25-experimental",
     "hash": "sha256-eQeaRJ2PYhBSvK8TA55BHRwbd67EqJzwTZZRjQphlhc="
-  },
-  {
-    "pname": "NLog",
-    "version": "6.2.0",
-    "hash": "sha256-0xxH2xUXDGaWfeH+Dk1VeZfj65NSKtxTzw8Xau4NeUU="
   },
   {
     "pname": "NLog",
@@ -266,13 +241,13 @@
   },
   {
     "pname": "System.CommandLine",
-    "version": "2.0.11",
-    "hash": "sha256-SJ8q/PVeR3pwEb5/Xh7hgq6VWzA/OWx27ULt5qwaOEw="
+    "version": "3.0.0",
+    "hash": "sha256-IUyPqqs9vmAJ1g00zXoJP3WM8qFiKOALwp/u7dEI/UE="
   },
   {
     "pname": "System.Security.Cryptography.ProtectedData",
-    "version": "10.0.8",
-    "hash": "sha256-GYRQSkRnDWytMIQcoNrAVbJda5nzfbtg1HJuwRZVxH0="
+    "version": "11.0.0",
+    "hash": "sha256-JkXREGxiyfsBR+i57HRyaJqnqATF5lYNlX2s8x9bs34="
   },
   {
     "pname": "Tmds.DBus.Protocol",
