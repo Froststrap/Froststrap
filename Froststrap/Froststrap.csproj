@@ -13,7 +13,7 @@ SPDX-License-Identifier: MPL-2.0
   <PropertyGroup>
     <AppVersion Condition="'$(AppVersion)' == ''">2.0.9-beta.5</AppVersion>
     <InfAppVersion Condition="'$(InfAppVersion)' == ''">$(AppVersion)</InfAppVersion>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <Version>$(AppVersion)</Version>
