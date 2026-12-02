@@ -40,13 +40,11 @@ SPDX-License-Identifier: MPL-2.0
 
   <!-- NuGet packages -->
   <ItemGroup>
-    <PackageReference Include="AnimatedImage.Avalonia" Version="2.1.4" />
     <PackageReference Include="Avalonia" Version="12.2.1" />
+    <PackageReference Include="AnimatedImage.Avalonia" Version="2.1.4" />
     <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.1" />
     <PackageReference Include="Avalonia.Controls.WebView" Version="12.1.2" />
-    <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
     <PackageReference Include="Avalonia.Markup.Xaml.Loader" Version="12.2.1" Condition="'$(Configuration)' == 'Debug'" />
-    <PackageReference Include="Avalonia.Wayland" Version="12.2.1" />
     <PackageReference Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3">
       <IncludeAssets Condition="'$(Configuration)' != 'Debug'">None</IncludeAssets>
       <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
@@ -61,6 +59,15 @@ SPDX-License-Identifier: MPL-2.0
     <PackageReference Include="Velopack" Version="1.2.161" />
     <PackageReference Include="Froststrap.DiscordRPC" Version="1.0.0" />
     <PackageReference Include="Froststrap.LucideAvalonia" Version="2.1.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Skia" Version="12.2.1" />
+    <PackageReference Include="Avalonia.HarfBuzz" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Win32" Version="12.2.1" Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
+    <PackageReference Include="Avalonia.X11" Version="12.2.1" Condition="$([MSBuild]::IsOSPlatform('Linux'))" />
+    <PackageReference Include="Avalonia.Wayland" Version="12.2.1" Condition="$([MSBuild]::IsOSPlatform('Linux'))" />
+    <PackageReference Include="Avalonia.Native" Version="12.2.1" Condition="$([MSBuild]::IsOSPlatform('OSX'))" />
   </ItemGroup>
 
   <ItemGroup>
