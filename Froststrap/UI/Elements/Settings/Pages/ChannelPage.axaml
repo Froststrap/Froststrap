@@ -7,6 +7,7 @@ SPDX-License-Identifier: MPL-2.0
 <UserControl
     x:Class="Froststrap.UI.Elements.Settings.Pages.ChannelPage"
     xmlns="https://github.com/avaloniaui"
+    xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
     xmlns:ui="using:FluentAvalonia.UI.Controls"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Froststrap.UI.Elements.Controls"
@@ -164,17 +165,19 @@ SPDX-License-Identifier: MPL-2.0
                                     Width="18"
                                     Height="18" />
 
-                                <Image
-                                    Source="avares://Froststrap/Resources/MessageBox/Information.png"
+                                <ic:Lucide
+                                    Icon="Info"
+                                    StrokeBrush="{DynamicResource AccentFillColorDefaultBrush}"
+                                    StrokeThickness="2"
                                     IsVisible="{Binding IsPlayerHashValid}"
-                                    RenderOptions.BitmapInterpolationMode="HighQuality"
                                     Width="18"
                                     Height="18" />
 
-                                <Image
-                                    Source="avares://Froststrap/Resources/MessageBox/Error.png"
+                                <ic:Lucide
+                                    Icon="CircleX"
+                                    StrokeBrush="{DynamicResource SystemFillColorCriticalBrush}"
+                                    StrokeThickness="2"
                                     IsVisible="{Binding IsPlayerHashInvalid}"
-                                    RenderOptions.BitmapInterpolationMode="HighQuality"
                                     Width="18"
                                     Height="18" />
 
@@ -272,9 +275,10 @@ SPDX-License-Identifier: MPL-2.0
                             IsVisible="{Binding PlayerShowChannelWarning, Mode=OneWay}"
                             Orientation="Horizontal"
                             Spacing="8">
-                            <Image
-                                Source="avares://Froststrap/Resources/MessageBox/Warning.png"
-                                RenderOptions.BitmapInterpolationMode="HighQuality"
+                            <ic:Lucide
+                                Icon="TriangleAlert"
+                                StrokeBrush="{DynamicResource SystemFillColorCautionBrush}"
+                                StrokeThickness="2"
                                 Width="24"
                                 Height="24" />
                             <TextBlock
@@ -294,11 +298,12 @@ SPDX-License-Identifier: MPL-2.0
                             Width="64"
                             Height="64" />
 
-                        <Image
+                        <ic:Lucide
                             Grid.Column="0"
-                            Source="avares://Froststrap/Resources/MessageBox/FullQuality/Error.png"
+                            Icon="CircleX"
+                            StrokeBrush="{DynamicResource SystemFillColorCriticalBrush}"
+                            StrokeThickness="1.5"
                             IsVisible="{Binding PlayerShowLoadingError, Mode=OneWay}"
-                            RenderOptions.BitmapInterpolationMode="HighQuality"
                             Width="64"
                             Height="64" />
 
@@ -351,17 +356,19 @@ SPDX-License-Identifier: MPL-2.0
                                     Width="18"
                                     Height="18" />
 
-                                <Image
-                                    Source="avares://Froststrap/Resources/MessageBox/Information.png"
+                                <ic:Lucide
+                                    Icon="Info"
+                                    StrokeBrush="{DynamicResource AccentFillColorDefaultBrush}"
+                                    StrokeThickness="2"
                                     IsVisible="{Binding IsStudioHashValid}"
-                                    RenderOptions.BitmapInterpolationMode="HighQuality"
                                     Width="18"
                                     Height="18" />
 
-                                <Image
-                                    Source="avares://Froststrap/Resources/MessageBox/Error.png"
+                                <ic:Lucide
+                                    Icon="CircleX"
+                                    StrokeBrush="{DynamicResource SystemFillColorCriticalBrush}"
+                                    StrokeThickness="2"
                                     IsVisible="{Binding IsStudioHashInvalid}"
-                                    RenderOptions.BitmapInterpolationMode="HighQuality"
                                     Width="18"
                                     Height="18" />
 
@@ -445,9 +452,10 @@ SPDX-License-Identifier: MPL-2.0
                             IsVisible="{Binding StudioShowChannelWarning, Mode=OneWay}"
                             Orientation="Horizontal"
                             Spacing="8">
-                            <Image
-                                Source="avares://Froststrap/Resources/MessageBox/Warning.png"
-                                RenderOptions.BitmapInterpolationMode="HighQuality"
+                            <ic:Lucide
+                                Icon="TriangleAlert"
+                                StrokeBrush="{DynamicResource SystemFillColorCautionBrush}"
+                                StrokeThickness="2"
                                 Width="24"
                                 Height="24" />
                             <TextBlock
@@ -467,11 +475,12 @@ SPDX-License-Identifier: MPL-2.0
                             Width="64"
                             Height="64" />
 
-                        <Image
+                        <ic:Lucide
                             Grid.Column="0"
-                            Source="avares://Froststrap/Resources/MessageBox/FullQuality/Error.png"
+                            Icon="CircleX"
+                            StrokeBrush="{DynamicResource SystemFillColorCriticalBrush}"
+                            StrokeThickness="1.5"
                             IsVisible="{Binding StudioShowLoadingError, Mode=OneWay}"
-                            RenderOptions.BitmapInterpolationMode="HighQuality"
                             Width="64"
                             Height="64" />
 

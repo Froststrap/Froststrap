@@ -5,8 +5,6 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
-using Avalonia.Media.Imaging;
-using Avalonia.Platform;
 using Froststrap.UI.ViewModels;
 
 namespace Froststrap.UI.Elements.Dialogs
@@ -25,37 +23,7 @@ namespace Froststrap.UI.Elements.Dialogs
 
         public FluentMessageBox(string message, MessageBoxImage image, MessageBoxButton buttons) : this()
         {
-            string? iconFilename = null;
-
-            switch (image)
-            {
-                case MessageBoxImage.Error:
-                    iconFilename = "Error";
-                    break;
-
-                case MessageBoxImage.Question:
-                    iconFilename = "Question";
-                    break;
-
-                case MessageBoxImage.Warning:
-                    iconFilename = "Warning";
-                    break;
-
-                case MessageBoxImage.Information:
-                    iconFilename = "Information";
-                    break;
-            }
-
-            if (iconFilename is null)
-            {
-                IconImage.IsVisible = false;
-            }
-            else
-            {
-                var uri = new Uri($"avares://Froststrap/Resources/MessageBox/{iconFilename}.png");
-                using var stream = AssetLoader.Open(uri);
-                IconImage.Source = new Bitmap(stream);
-            }
+            MessageBoxIcon.Apply(IconImage, image);
 
             Title = ProjectInfo.Name;
 
