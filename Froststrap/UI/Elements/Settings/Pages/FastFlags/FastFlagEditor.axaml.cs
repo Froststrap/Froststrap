@@ -244,10 +244,10 @@ namespace Froststrap.UI.Elements.Settings.Pages.FastFlags
             Dictionary<string, object>? list = null;
             json = json.Trim();
 
-            if (!json.StartsWith('{')) json = '{' + json;
-            if (!json.EndsWith('}'))
+            if (!json.StartsWith('{', StringComparison.Ordinal)) json = '{' + json;
+            if (!json.EndsWith('}', StringComparison.Ordinal))
             {
-                int lastIndex = json.LastIndexOf('}');
+                int lastIndex = json.LastIndexOf('}', StringComparison.Ordinal);
                 json = lastIndex == -1 ? json + '}' : json[..(lastIndex + 1)];
             }
 

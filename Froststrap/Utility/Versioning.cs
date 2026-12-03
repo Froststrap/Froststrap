@@ -55,7 +55,7 @@ static class Versioning
 
     private static (Version Version, string? Prerelease) GetVersionParts(string version)
     {
-        if (version.StartsWith('v'))
+        if (version.StartsWith('v', StringComparison.Ordinal))
             version = version[1..];
 
         int idx = version.IndexOf('+', StringComparison.Ordinal);

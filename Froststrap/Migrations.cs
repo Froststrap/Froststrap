@@ -184,7 +184,7 @@ internal sealed class Migrations
             || ext.Equals(".pdb", StringComparison.OrdinalIgnoreCase)
             || ext.Equals(".nupkg", StringComparison.OrdinalIgnoreCase)
             || ext.Equals(".version", StringComparison.OrdinalIgnoreCase)
-            || name.StartsWith('.')
+            || name.StartsWith('.', StringComparison.Ordinal)
             || name.StartsWith("velopack", StringComparison.OrdinalIgnoreCase);
     }
 

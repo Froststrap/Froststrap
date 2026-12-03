@@ -23,7 +23,7 @@ static class Resource
         if (targetUri == null && normalizedName.Contains('.', StringComparison.Ordinal))
         {
             string pathFromDots = normalizedName.Replace('.', '/');
-            int lastSlash = pathFromDots.LastIndexOf('/');
+            int lastSlash = pathFromDots.LastIndexOf('/', StringComparison.Ordinal);
             if (lastSlash > 0)
                 pathFromDots = string.Concat(pathFromDots.AsSpan(0, lastSlash), ".", pathFromDots.AsSpan(lastSlash + 1));
 

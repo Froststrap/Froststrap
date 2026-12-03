@@ -5,13 +5,18 @@
 using Froststrap;
 using Avalonia;
 using Avalonia.Media;
+#if __linux__
 using NLog;
+#endif
 
 namespace Froststrap.Startup;
 
 internal static class AvaloniaBuilderExtensions
 {
+#if __linux__
     private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
+#endif
+
     public static AppBuilder UsePlatform(this AppBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);

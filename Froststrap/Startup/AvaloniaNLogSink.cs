@@ -101,7 +101,7 @@ internal sealed class AvaloniaNLogSink(LogEventLevel minimumLevel) : ILogSink
                 continue;
             }
 
-            int close = c == '{' ? template.IndexOf('}', i + 1) : -1;
+            int close = c == '{' ? template.IndexOf('}', i + 1, StringComparison.Ordinal) : -1;
             if (close < 0 || next >= values.Length)
             {
                 builder.Append(c);

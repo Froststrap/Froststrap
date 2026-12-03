@@ -198,7 +198,7 @@ internal sealed class DeploymentPackages(
             compiledFilters = [.. fileFilter.Split(';').Select(p => new Regex(p))];
 
         string fullTargetFolder = Path.GetFullPath(targetFolder);
-        if (!fullTargetFolder.EndsWith(Path.DirectorySeparatorChar))
+        if (!fullTargetFolder.EndsWith(Path.DirectorySeparatorChar, StringComparison.Ordinal))
             fullTargetFolder += Path.DirectorySeparatorChar;
 
         using var archive = ZipFile.OpenRead(zipPath);
@@ -208,7 +208,7 @@ internal sealed class DeploymentPackages(
             if (cancellationToken.IsCancellationRequested)
                 return;
 
-            if (entry.FullName.EndsWith('/'))
+            if (entry.FullName.EndsWith('/', StringComparison.Ordinal))
                 continue;
 
             string entryName = entry.FullName.Replace('\\', '/');
@@ -389,12 +389,12 @@ internal sealed class DeploymentPackages(
             using var archive = await ZipFile.OpenReadAsync(zipPath, cancellationToken);
 
             string fullTargetFolder = Path.GetFullPath(targetFolder);
-            if (!fullTargetFolder.EndsWith(Path.DirectorySeparatorChar))
+            if (!fullTargetFolder.EndsWith(Path.DirectorySeparatorChar, StringComparison.Ordinal))
                 fullTargetFolder += Path.DirectorySeparatorChar;
 
             foreach (ZipArchiveEntry entry in archive.Entries)
             {
-                if (entry.FullName.EndsWith('/'))
+                if (entry.FullName.EndsWith('/', StringComparison.Ordinal))
                     continue;
 
                 string entryName = entry.FullName.Replace('\\', '/');
