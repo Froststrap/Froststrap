@@ -81,7 +81,7 @@ internal sealed partial class App : Application
 
     public static readonly Dictionary<string, BaseTask> PendingSettingTasks = [];
 
-    // Disambiguate Settings so we use the persistable Settings (Bloxstrap.Models.Persistable.Settings),
+    // Disambiguate Settings so we use the persistable Settings (Froststrap.Models.Persistable.Settings),
     // not the auto-generated Properties.Settings which doesn't contain the clicker fields.
     public static readonly JsonManager<Settings> Settings = new();
 

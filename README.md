@@ -108,7 +108,7 @@ We are happy on attempting to fix issues that are happening on systems not liste
 - View all currently available Roblox channels
 
 ### Extra Features
-- Import settings from other bootstrappers, such as Fishstrap and Bloxstrap
+- Import settings from other bootstrappers, such as Fishstrap and Corestrap
 - Create game shortcuts to join games more quickly
 - Use the region selector to join servers in your region more easily
 - Join servers in your selected region through the system tray while playing
