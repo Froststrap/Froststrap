@@ -648,8 +648,40 @@ internal sealed partial class App : Application
         await LaunchHandler.ProcessLaunchArgs();
         await ShowPendingUpdateNotesAsync();
 
+#if DEBUG
+        ThrowTestExceptionIfRequested();
+#endif
+
         base.OnFrameworkInitializationCompleted();
     }
+
+#if DEBUG
+    private static void ThrowTestExceptionIfRequested()
+    {
+        string? text = Environment.GetEnvironmentVariable("FROSTSTRAP_TEST_EXCEPTION");
+        if (string.IsNullOrWhiteSpace(text))
+            return;
+
+        int dash = text.IndexOf('-', StringComparison.Ordinal);
+        string title = (dash < 0 ? text : text[..dash]).Trim();
+        string? description = dash < 0 ? null : text[(dash + 1)..].Trim();
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            try
+            {
+                if (!string.IsNullOrEmpty(description))
+                    throw new InvalidOperationException(description);
+            }
+            catch (InvalidOperationException inner)
+            {
+                throw new InvalidOperationException(title, inner);
+            }
+
+            throw new InvalidOperationException(title);
+        }, DispatcherPriority.Background);
+    }
+#endif
 
     private static async Task WaitForColdStartActivationAsync()
     {
