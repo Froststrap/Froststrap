@@ -2,9 +2,11 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using System.Web;
+using Froststrap.UI.ViewModels;
 
 namespace Froststrap.UI.Elements.Dialogs
 {
@@ -12,9 +14,12 @@ namespace Froststrap.UI.Elements.Dialogs
     {
         const int MAX_GITHUB_URL_LENGTH = 8192;
 
+        protected override bool ApplyTopPadding => false;
+
         public ExceptionDialog()
         {
             InitializeComponent();
+            RootPanel.Margin = new Thickness(18, GlobalViewModel.TitlebarHeight + 18, 18, 18);
         }
 
         public ExceptionDialog(Exception exception) : this()
@@ -22,6 +27,7 @@ namespace Froststrap.UI.Elements.Dialogs
             App.FrostRPC?.SetDialog("Exception");
 
             AddException(exception);
+            SummaryText.Text = $"{exception.GetType().Name}: {exception.Message}";
 
             if (!Logging.Initialized)
                 LocateLogFileButton.Content = Strings.Dialog_Exception_CopyLogContents;
@@ -72,6 +78,7 @@ namespace Froststrap.UI.Elements.Dialogs
 
             Loaded += (_, _) =>
             {
+                MinWidth = Math.Max(MinWidth, ButtonsPanel.DesiredSize.Width + 36);
                 Activate();
                 Topmost = true;
                 Topmost = false;
@@ -96,7 +103,7 @@ namespace Froststrap.UI.Elements.Dialogs
                 AddExceptionToBuilder(exception.InnerException, sb, true);
             }
 
-            ErrorTextBox.Text = sb.ToString();
+            ErrorTextBlock.Text = sb.ToString();
         }
 
         private static void AddExceptionToBuilder(Exception exception, StringBuilder sb, bool inner = false)
