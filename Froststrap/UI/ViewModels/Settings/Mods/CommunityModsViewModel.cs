@@ -129,10 +129,7 @@ namespace Froststrap.UI.ViewModels.Settings.Mods
             {
                 Mods.Clear();
                 foreach (var mod in filtered)
-                {
                     Mods.Add(mod);
-                    _ = mod.LoadThumbnailAsync();
-                }
             });
         }
 
@@ -394,6 +391,12 @@ namespace Froststrap.UI.ViewModels.Settings.Mods
             }
         }
 
+        public void ReleaseThumbnails()
+        {
+            foreach (var mod in _allMods)
+                mod.ReleaseThumbnail();
+        }
+
         public void Dispose()
         {
             Dispose(true);
@@ -416,6 +419,8 @@ namespace Froststrap.UI.ViewModels.Settings.Mods
                 _searchCts?.Cancel();
                 _searchCts?.Dispose();
                 _searchCts = null;
+
+                ReleaseThumbnails();
             }
 
             _disposed = true;

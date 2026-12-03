@@ -58,14 +58,15 @@ namespace Froststrap.UI.Elements.Controls
         private Border? _container;
         private ContentPresenter? _presenter;
         private CancellationTokenSource? _animationCts;
+        private bool contentRealized;
 
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnPropertyChanged(change);
             if (change.Property == IsExpandedProperty)
-            {
                 UpdateVisualState();
-            }
+            else if (change.Property == ContentProperty && contentRealized && _presenter != null)
+                _presenter.Content = change.NewValue;
         }
 
         protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
@@ -74,6 +75,8 @@ namespace Froststrap.UI.Elements.Controls
 
             _container = e.NameScope.Find<Border>("PART_ContentContainer");
             _presenter = e.NameScope.Find<ContentPresenter>("PART_ContentPresenter");
+            if (contentRealized && _presenter != null)
+                _presenter.Content = Content;
 
             UpdateVisualState(animate: false);
         }
@@ -81,6 +84,12 @@ namespace Froststrap.UI.Elements.Controls
         private async void UpdateVisualState(bool animate = true)
         {
             if (_container == null || _presenter == null) return;
+
+            if (IsExpanded && !contentRealized)
+            {
+                contentRealized = true;
+                _presenter.Content = Content;
+            }
 
             _animationCts?.Cancel();
             _animationCts = null;

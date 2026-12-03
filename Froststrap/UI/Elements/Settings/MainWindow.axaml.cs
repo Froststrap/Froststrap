@@ -817,7 +817,8 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware
                         item.NavigateAction = navAction;
                 }
 
-                var hiddenControlHeaders = pageView.GetVisualDescendants()
+                var hiddenControlHeaders = pageView.GetLogicalDescendants()
+                    .OfType<Control>()
                     .Where(c => !c.IsVisible)
                     .Select(c =>
                     {
@@ -856,7 +857,7 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware
 
             if (!string.IsNullOrWhiteSpace(item.ParentSectionName))
             {
-                var parentExpander = pageView.GetVisualDescendants()
+                var parentExpander = pageView.GetLogicalDescendants()
                     .OfType<CardExpander>()
                     .FirstOrDefault(ce => (ce.Header as string) == item.ParentSectionName);
 
@@ -868,25 +869,25 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware
             switch (item.Category)
             {
                 case "Section":
-                    targetControl = pageView.GetVisualDescendants()
+                    targetControl = pageView.GetLogicalDescendants()
                         .OfType<CardExpander>()
                         .FirstOrDefault(ce => (ce.Header as string) == item.DisplayName);
                     break;
 
                 case "Setting":
-                    targetControl = pageView.GetVisualDescendants()
+                    targetControl = pageView.GetLogicalDescendants()
                         .OfType<OptionControl>()
                         .FirstOrDefault(oc => oc.Header == item.DisplayName);
                     break;
 
                 case "Action":
-                    targetControl = pageView.GetVisualDescendants()
+                    targetControl = pageView.GetLogicalDescendants()
                         .OfType<CardAction>()
                         .FirstOrDefault(ca => (ca.Content as string) == item.DisplayName);
                     break;
 
                 case "Label":
-                    targetControl = pageView.GetVisualDescendants()
+                    targetControl = pageView.GetLogicalDescendants()
                         .OfType<TextBlock>()
                         .FirstOrDefault(tb => tb.Text == item.DisplayName);
                     break;
