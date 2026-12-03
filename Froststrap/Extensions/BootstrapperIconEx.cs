@@ -52,24 +52,24 @@ namespace Froststrap.Extensions
                     }
                 }
 
-                var result = customIcon ?? LoadFromResource("IconFroststrap");
+                var result = customIcon ?? LoadFromResource("Froststrap");
                 _cache[icon] = result;
                 return result;
             }
 
             var bitmap = icon switch
             {
-                BootstrapperIcon.IconFroststrap => LoadFromResource("IconFroststrap"),
-                BootstrapperIcon.Icon2008 => LoadFromResource("Icon2008"),
-                BootstrapperIcon.Icon2011 => LoadFromResource("Icon2011"),
-                BootstrapperIcon.IconEarly2015 => LoadFromResource("IconEarly2015"),
-                BootstrapperIcon.IconLate2015 => LoadFromResource("IconLate2015"),
-                BootstrapperIcon.Icon2017 => LoadFromResource("Icon2017"),
-                BootstrapperIcon.Icon2019 => LoadFromResource("Icon2019"),
-                BootstrapperIcon.Icon2022 => LoadFromResource("Icon2022"),
-                BootstrapperIcon.Icon2025 => LoadFromResource("Icon2025"),
-                BootstrapperIcon.IconFroststrapClassic => LoadFromResource("IconFroststrapClassic"),
-                _ => LoadFromResource("IconFroststrap")
+                BootstrapperIcon.IconFroststrap => LoadFromResource("Froststrap"),
+                BootstrapperIcon.Icon2008 => LoadFromResource("2008"),
+                BootstrapperIcon.Icon2011 => LoadFromResource("2011"),
+                BootstrapperIcon.IconEarly2015 => LoadFromResource("Early2015"),
+                BootstrapperIcon.IconLate2015 => LoadFromResource("Late2015"),
+                BootstrapperIcon.Icon2017 => LoadFromResource("2017"),
+                BootstrapperIcon.Icon2019 => LoadFromResource("2019"),
+                BootstrapperIcon.Icon2022 => LoadFromResource("2022"),
+                BootstrapperIcon.Icon2025 => LoadFromResource("2025"),
+                BootstrapperIcon.IconFroststrapClassic => LoadFromResource("FroststrapClassic"),
+                _ => LoadFromResource("Froststrap")
             };
 
             _cache[icon] = bitmap;
@@ -78,7 +78,7 @@ namespace Froststrap.Extensions
 
         private static Bitmap LoadFromResource(string name)
         {
-            var uri = new Uri($"avares://Froststrap/Resources/{name}.png");
+            var uri = new Uri($"avares://Froststrap/Resources/BootstrapperIcons/{name}.png");
             using var stream = AssetLoader.Open(uri);
             return new Bitmap(stream);
         }

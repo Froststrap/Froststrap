@@ -39,7 +39,7 @@ namespace Froststrap.Models.SettingTasks
 
                 foreach (string iconName in AllowedIconNames)
                 {
-                    var assetUri = new Uri($"avares://Froststrap/Resources/{iconName}.png");
+                    var assetUri = new Uri($"avares://Froststrap/Resources/BootstrapperIcons/{iconName[4..]}.png");
 
                     if (!AssetLoader.Exists(assetUri))
                         continue;
