@@ -78,12 +78,8 @@ SPDX-License-Identifier: MPL-2.0
             Name="NavView"
             Grid.Row="1"
             Background="{DynamicResource ControlFillColorDefaultBrush}"
-            IsBackButtonVisible="False"
-            IsSettingsVisible="False"
             ItemInvoked="NavView_ItemInvoked"
-            OpenPaneLength="160"
-            IsPaneToggleButtonVisible="False"
-            PaneDisplayMode="Left">
+            OpenPaneLength="160">
             <ui:FANavigationView.Styles>
                 <Style Selector="ui|FANavigationView /template/ ScrollViewer#MenuItemsScrollViewer">
                     <Setter Property="VerticalScrollBarVisibility" Value="Hidden"/>

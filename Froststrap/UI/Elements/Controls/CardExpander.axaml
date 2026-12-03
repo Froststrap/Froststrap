@@ -6,7 +6,7 @@ SPDX-License-Identifier: MPL-2.0
 
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:ui="using:FluentAvalonia.UI.Controls"
+        xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
         xmlns:controls="using:Froststrap.UI.Elements.Controls">
 
     <Style Selector="controls|CardExpander">
@@ -55,19 +55,19 @@ SPDX-License-Identifier: MPL-2.0
                                                               Margin="0,0,12,0"
                                                               VerticalAlignment="Center" />
 
-                                            <ui:FASymbolIcon Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                                             Name="ExpanderIcon"
-                                                             Grid.Column="2"
-                                                             Grid.RowSpan="{Binding $parent[controls:CardExpander].Description, Converter={x:Static controls:RowLayout.SpanForDescription}}"
-                                                             VerticalAlignment="Center"
-                                                             Symbol="ChevronDown"
-                                                             FontSize="18">
-                                                <ui:FASymbolIcon.Transitions>
+                                            <ic:Lucide Name="ExpanderIcon"
+                                                       Icon="ChevronDown"
+                                                       Width="14"
+                                                       Height="14"
+                                                       Grid.Column="2"
+                                                       Grid.RowSpan="{Binding $parent[controls:CardExpander].Description, Converter={x:Static controls:RowLayout.SpanForDescription}}"
+                                                       VerticalAlignment="Center">
+                                                <ic:Lucide.Transitions>
                                                     <Transitions>
                                                         <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.2" Easing="CubicEaseOut"/>
                                                     </Transitions>
-                                                </ui:FASymbolIcon.Transitions>
-                                            </ui:FASymbolIcon>
+                                                </ic:Lucide.Transitions>
+                                            </ic:Lucide>
                                         </Grid>
                                     </Border>
                                 </ControlTemplate>
@@ -87,7 +87,7 @@ SPDX-License-Identifier: MPL-2.0
         </Setter>
     </Style>
 
-    <Style Selector="controls|CardExpander[IsExpanded=True] ui|FASymbolIcon#ExpanderIcon">
+    <Style Selector="controls|CardExpander[IsExpanded=True] ic|Lucide#ExpanderIcon">
         <Setter Property="RenderTransform" Value="rotate(180deg)" />
     </Style>
 

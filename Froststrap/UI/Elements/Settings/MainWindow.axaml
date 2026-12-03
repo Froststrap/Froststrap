@@ -156,12 +156,8 @@ SPDX-License-Identifier: MPL-2.0
             Name="NavView"
             Grid.Row="1"
             Background="{DynamicResource ControlFillColorDefaultBrush}"
-            IsBackButtonVisible="False"
-            IsSettingsVisible="False"
             ItemInvoked="NavView_ItemInvoked"
-            OpenPaneLength="220"
-            IsPaneToggleButtonVisible="False"
-            PaneDisplayMode="Left">
+            OpenPaneLength="220">
             <ui:FANavigationView.MenuItems>
                 <ui:FANavigationViewItem Content="{l:Tr Menu_Integrations_Title}" Tag="integrations">
                     <ui:FANavigationViewItem.Icon>
