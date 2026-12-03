@@ -125,7 +125,7 @@ namespace Froststrap.UI.Elements.Bootstrapper
 
         private static string? GetTranslatedText(string? text)
         {
-            if (text == null || !text.StartsWith('{') || !text.EndsWith('}'))
+            if (text == null || !text.StartsWith('{', StringComparison.Ordinal) || !text.EndsWith('}', StringComparison.Ordinal))
                 return text;
 
             string resourceName = text[1..^1];
@@ -157,9 +157,7 @@ namespace Froststrap.UI.Elements.Bootstrapper
 
             string themeRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(dialog.ThemeDir)) + Path.DirectorySeparatorChar;
             string fullPath = Path.GetFullPath(Path.Combine(themeRoot, path));
-            StringComparison comparison = OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
-
-            if (!(fullPath + Path.DirectorySeparatorChar).StartsWith(themeRoot, comparison))
+            if (!(fullPath + Path.DirectorySeparatorChar).StartsWith(themeRoot, Paths.Comparison))
                 throw new CustomThemeException("CustomTheme.Errors.PathOutsideTheme", sourcePath);
 
             return fullPath;
@@ -325,7 +323,7 @@ namespace Froststrap.UI.Elements.Bootstrapper
 
         private static bool LooksLikePathSegment(string segment)
         {
-            int hashIdx = segment.LastIndexOf('#');
+            int hashIdx = segment.LastIndexOf('#', StringComparison.Ordinal);
             string locationPart = hashIdx >= 0 ? segment[..hashIdx] : segment;
 
             if (locationPart.Length == 0)
@@ -346,7 +344,7 @@ namespace Froststrap.UI.Elements.Bootstrapper
 
         private static string? ResolveFontFileSegment(CustomDialog dialog, string segment)
         {
-            int hashIdx = segment.LastIndexOf('#');
+            int hashIdx = segment.LastIndexOf('#', StringComparison.Ordinal);
             string locationRaw = hashIdx >= 0 ? segment[..hashIdx] : segment;
             string? nameHint = hashIdx >= 0 ? segment[(hashIdx + 1)..].Trim() : null;
             if (string.IsNullOrEmpty(nameHint))
@@ -383,7 +381,7 @@ namespace Froststrap.UI.Elements.Bootstrapper
             if (LooksLikePathSegment(segment))
                 return ResolveFontFileSegment(dialog, segment);
 
-            return segment.StartsWith('#') ? segment[1..].Trim() : segment;
+            return segment.StartsWith('#', StringComparison.Ordinal) ? segment[1..].Trim() : segment;
         }
 
         private static void ApplyFontFamily(CustomDialog dialog, object target, XElement xmlElement)

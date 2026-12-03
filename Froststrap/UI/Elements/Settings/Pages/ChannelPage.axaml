@@ -10,34 +10,29 @@ SPDX-License-Identifier: MPL-2.0
     xmlns:ui="using:FluentAvalonia.UI.Controls"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Froststrap.UI.Elements.Controls"
-    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:resources="using:Froststrap.Localisation"
+    xmlns:l="using:Froststrap.UI.Localisation"
     xmlns:gv="using:Froststrap.UI.ViewModels"
     xmlns:vm="using:Froststrap.UI.ViewModels.Settings"
-    d:DesignHeight="900"
-    d:DesignWidth="800"
-    x:DataType="vm:ChannelViewModel"
-    mc:Ignorable="d">
+    x:DataType="vm:ChannelViewModel">
     <ScrollViewer VerticalScrollBarVisibility="Hidden">
         <StackPanel Margin="14,10">
-            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="4">
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
                 <controls:CardAction
                     Grid.Column="0"
-                    Header="{x:Static resources:Strings.Menu_BottomButtons_ImportSettings}"
+                    Header="{l:Tr Menu_BottomButtons_ImportSettings}"
                     Command="{Binding ImportSettingsCommand}"
                     CommandParameter="{Binding $parent[UserControl]}"
                     Icon="Import" />
 
                 <controls:CardAction
                     Grid.Column="1"
-                    Header="{x:Static resources:Strings.Menu_BottomButtons_ResetSettingsToDefault}"
+                    Header="{l:Tr Menu_BottomButtons_ResetSettingsToDefault}"
                     Command="{Binding ResetSettingsToDefaultCommand}"
                     Icon="RotateCcw" />
 
                 <controls:CardAction
                     Grid.Column="2"
-                    Header="{x:Static resources:Strings.Menu_BottomButtons_ExportSettings}"
+                    Header="{l:Tr Menu_BottomButtons_ExportSettings}"
                     Command="{Binding ExportSettingsCommand}"
                     CommandParameter="{Binding $parent[UserControl]}"
                     Icon="ArrowRightFromLine" />
@@ -45,14 +40,14 @@ SPDX-License-Identifier: MPL-2.0
 
             <controls:SectionHeader
                 Title="Froststrap"
-                Description="{x:Static resources:Strings.Menu_Deployment_Froststrap_Description}" />
+                Description="{l:Tr Menu_Deployment_Froststrap_Description}" />
 
             <controls:OptionControl
-                Header="{x:Static resources:Strings.Menu_Deployment_CheckForUpdates_Title}"
-                Description="{x:Static resources:Strings.Menu_Deployment_CheckForUpdates_Description}">
+                Header="{l:Tr Menu_Deployment_CheckForUpdates_Title}"
+                Description="{l:Tr Menu_Deployment_CheckForUpdates_Description}">
                 <StackPanel Spacing="8" HorizontalAlignment="Right">
                     <Button
-                        Content="{x:Static resources:Strings.Menu_Deployment_CheckForUpdates_Button}"
+                        Content="{l:Tr Menu_Deployment_CheckForUpdates_Button}"
                         Command="{Binding CheckForUpdatesCommand}"
                         IsEnabled="{Binding CanCheckForUpdates}"
                         HorizontalAlignment="Right"
@@ -68,27 +63,34 @@ SPDX-License-Identifier: MPL-2.0
                 </StackPanel>
             </controls:OptionControl>
 
+            <controls:ToggleOption
+                Header="{l:Tr Menu_Bootstrapper_AutoUpdate_Title}"
+                Description="{l:Tr Menu_Bootstrapper_AutoUpdate_Description}"
+                IsChecked="{Binding AutomaticUpdatesEnabled}" />
+
+            <controls:ToggleOption
+                Header="{l:Tr Menu_Deployment_AutoPreReleaseUpdate_Title}"
+                Description="{l:Tr Menu_Deployment_AutoPreReleaseUpdate_Description}"
+                IsChecked="{Binding PreReleaseUpdatesEnabled}" />
+
+            <controls:ToggleOption
+                Header="{l:Tr Menu_TestMode}"
+                Description="{l:Tr Menu_TestMode_Description}"
+                IsChecked="{Binding TestModeEnabled}" />
+
             <controls:OptionControl
-                Header="{x:Static resources:Strings.Menu_Bootstrapper_AutoUpdate_Title}"
-                Description="{x:Static resources:Strings.Menu_Bootstrapper_AutoUpdate_Description}">
-                <ToggleSwitch IsChecked="{Binding AutomaticUpdatesEnabled, Mode=TwoWay}" />
+                Header="{l:Tr Menu_Deployment_Onboarding_Title}"
+                Description="{l:Tr Menu_Deployment_Onboarding_Description}">
+                <Button
+                    Content="{l:Tr Menu_Deployment_Onboarding_Button}"
+                    Command="{Binding RestartOnboardingCommand}"
+                    HorizontalAlignment="Right"
+                    Classes="accent" />
             </controls:OptionControl>
 
             <controls:OptionControl
-                Header="{x:Static resources:Strings.Menu_Deployment_AutoPreReleaseUpdate_Title}"
-                Description="{x:Static resources:Strings.Menu_Deployment_AutoPreReleaseUpdate_Description}">
-                <ToggleSwitch IsChecked="{Binding PreReleaseUpdatesEnabled, Mode=TwoWay}" />
-            </controls:OptionControl>
-
-            <controls:OptionControl
-                Header="{x:Static resources:Strings.Menu_TestMode}"
-                Description="{x:Static resources:Strings.Menu_TestMode_Description}">
-                <ToggleSwitch IsChecked="{Binding TestModeEnabled, Mode=TwoWay}" />
-            </controls:OptionControl>
-
-            <controls:OptionControl
-                Header="{x:Static resources:Strings.Menu_Deployment_MoveInstallation_Title}"
-                Description="{x:Static resources:Strings.Menu_Deployment_MoveInstallation_Description}"
+                Header="{l:Tr Menu_Deployment_MoveInstallation_Title}"
+                Description="{l:Tr Menu_Deployment_MoveInstallation_Description}"
                 IsVisible="{x:Static gv:GlobalViewModel.IsWindowsOrMacOS}">
                 <Grid
                     ColumnDefinitions="*,Auto"
@@ -107,7 +109,7 @@ SPDX-License-Identifier: MPL-2.0
                     <Button
                         Grid.Row="1"
                         Grid.ColumnSpan="2"
-                        Content="{x:Static resources:Strings.Menu_Deployment_MoveInstallation}"
+                        Content="{l:Tr Menu_Deployment_MoveInstallation}"
                         Command="{Binding MoveStorageDirectoryCommand}"
                         HorizontalAlignment="Stretch" />
                 </Grid>
@@ -115,32 +117,29 @@ SPDX-License-Identifier: MPL-2.0
 
             <controls:SectionHeader
                 Title="Roblox"
-                Description="{x:Static resources:Strings.Menu_Deployment_Player_Description}" />
+                Description="{l:Tr Menu_Deployment_Player_Description}" />
 
-            <controls:OptionControl
-                Header="{x:Static resources:Strings.Menu_Deployment_AutoUpdateSober}"
-                IsVisible="{x:Static gv:GlobalViewModel.IsLinux}">
-                <ToggleSwitch IsChecked="{Binding AutomaticallyUpdateSober, Mode=TwoWay}" />
-            </controls:OptionControl>
+            <controls:ToggleOption
+                Header="{l:Tr Menu_Deployment_AutoUpdateSober}"
+                IsVisible="{x:Static gv:GlobalViewModel.IsLinux}"
+                IsChecked="{Binding AutomaticallyUpdateSober}" />
 
-            <controls:OptionControl
-                Header="{x:Static resources:Strings.Menu_Bootstrapper_ForceRobloxReinstall_Title}"
-                Description="{x:Static resources:Strings.Menu_Bootstrapper_ForceRobloxReinstall_Description}"
-                IsEnabled="{Binding !IsRobloxInstallationMissing}">
-                <ToggleSwitch IsChecked="{Binding ForceRobloxReinstallation, Mode=TwoWay}" />
-            </controls:OptionControl>
-
-            <controls:OptionControl
-                Header="{x:Static resources:Strings.Menu_Channel_RobloxUpgrades}"
-                Description="{x:Static resources:Strings.Menu_Channel_RobloxUpgrades_Description}"
+            <controls:ToggleOption
+                Header="{l:Tr Menu_Bootstrapper_ForceRobloxReinstall_Title}"
+                Description="{l:Tr Menu_Bootstrapper_ForceRobloxReinstall_Description}"
                 IsEnabled="{Binding !IsRobloxInstallationMissing}"
-                IsVisible="{x:Static gv:GlobalViewModel.IsWindowsOrMacOS}">
-                <ToggleSwitch IsChecked="{Binding UpdateRoblox, Mode=TwoWay}" />
-            </controls:OptionControl>
+                IsChecked="{Binding ForceRobloxReinstallation}" />
+
+            <controls:ToggleOption
+                Header="{l:Tr Menu_Channel_RobloxUpgrades}"
+                Description="{l:Tr Menu_Channel_RobloxUpgrades_Description}"
+                IsEnabled="{Binding !IsRobloxInstallationMissing}"
+                IsVisible="{x:Static gv:GlobalViewModel.IsWindowsOrMacOS}"
+                IsChecked="{Binding UpdateRoblox}" />
 
             <controls:CardExpander
-                Header="{x:Static resources:Strings.Menu_Deployment_PlayerOverrideHash_Title}"
-                Description="{x:Static resources:Strings.Menu_Deployment_PlayerOverrideHash_Description}"
+                Header="{l:Tr Menu_Deployment_PlayerOverrideHash_Title}"
+                Description="{l:Tr Menu_Deployment_PlayerOverrideHash_Description}"
                 IsExpanded="{Binding PlayerVersionOverrideEnabled, Mode=TwoWay}"
                 IsVisible="{x:Static gv:GlobalViewModel.IsWindowsOrMacOS}"
                 Classes="NoUserExpansion">
@@ -149,8 +148,8 @@ SPDX-License-Identifier: MPL-2.0
                 </controls:CardExpander.HeaderContent>
                 <StackPanel>
                     <controls:OptionControl
-                        Header="{x:Static resources:Strings.Menu_Deployment_VersionHash_Title}"
-                        Description="{x:Static resources:Strings.Menu_Deployment_VersionHash_Description}">
+                        Header="{l:Tr Menu_Deployment_VersionHash_Title}"
+                        Description="{l:Tr Menu_Deployment_VersionHash_Description}">
                         <StackPanel Spacing="8">
                             <TextBox
                                 PlaceholderText="version-xxxxxxxxxxxxxxxx"
@@ -158,10 +157,7 @@ SPDX-License-Identifier: MPL-2.0
                                 IsEnabled="{Binding PlayerVersionOverrideEnabled}"
                                 Width="280" />
 
-                            <StackPanel
-                                IsVisible="{Binding !IsPlayerHashIdle}"
-                                Orientation="Horizontal"
-                                Spacing="8">
+                            <StackPanel IsVisible="{Binding !IsPlayerHashIdle}" Orientation="Horizontal" Spacing="8">
                                 <ui:FAProgressRing
                                     IsVisible="{Binding IsPlayerHashChecking}"
                                     IsIndeterminate="True"
@@ -203,22 +199,21 @@ SPDX-License-Identifier: MPL-2.0
             </controls:CardExpander>
 
             <controls:OptionControl
-                Header="{x:Static resources:Strings.Menu_Deployment_MultiThread_Title}"
-                Description="{x:Static resources:Strings.Menu_Deployment_MultiThread_Description}">
+                Header="{l:Tr Menu_Deployment_MultiThread_Title}"
+                Description="{l:Tr Menu_Deployment_MultiThread_Description}">
                 <TextBox
                     Text="{Binding MaxThreadDownload, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                     Width="200" />
             </controls:OptionControl>
 
-            <controls:OptionControl
-                Header="{x:Static resources:Strings.Menu_Channel_StaticDirectory_Title}"
-                Description="{x:Static resources:Strings.Menu_Channel_StaticDirectory_Description}">
-                <ToggleSwitch IsChecked="{Binding StaticDirectory, Mode=TwoWay}" />
-            </controls:OptionControl>
+            <controls:ToggleOption
+                Header="{l:Tr Menu_Channel_StaticDirectory_Title}"
+                Description="{l:Tr Menu_Channel_StaticDirectory_Description}"
+                IsChecked="{Binding StaticDirectory}" />
 
             <controls:CardExpander
-                Header="{x:Static resources:Strings.Menu_Deployment_PlayerChannel_Title}"
-                Description="{x:Static resources:Strings.Menu_Deployment_Channel_Description}"
+                Header="{l:Tr Menu_Deployment_PlayerChannel_Title}"
+                Description="{l:Tr Menu_Deployment_Channel_Description}"
                 IsExpanded="True"
                 IsVisible="{x:Static gv:GlobalViewModel.IsWindowsOrMacOS}">
                 <controls:CardExpander.HeaderContent>
@@ -238,7 +233,7 @@ SPDX-License-Identifier: MPL-2.0
                         <TextBlock
                             Grid.Row="0"
                             Grid.Column="0"
-                            Text="{x:Static resources:Strings.Common_Version}"
+                            Text="{l:Tr Common_Version}"
                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                             VerticalAlignment="Center" />
                         <TextBlock
@@ -250,7 +245,7 @@ SPDX-License-Identifier: MPL-2.0
                         <TextBlock
                             Grid.Row="1"
                             Grid.Column="0"
-                            Text="{x:Static resources:Strings.Common_VersionGuid}"
+                            Text="{l:Tr Common_VersionGuid}"
                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                             VerticalAlignment="Center" />
                         <TextBlock
@@ -262,7 +257,7 @@ SPDX-License-Identifier: MPL-2.0
                         <TextBlock
                             Grid.Row="2"
                             Grid.Column="0"
-                            Text="{x:Static resources:Strings.Common_Timestamp}"
+                            Text="{l:Tr Common_Timestamp}"
                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                             VerticalAlignment="Center" />
                         <TextBlock
@@ -283,7 +278,7 @@ SPDX-License-Identifier: MPL-2.0
                                 Width="24"
                                 Height="24" />
                             <TextBlock
-                                Text="{x:Static resources:Strings.Menu_Deployment_Channel_OutOfDate}"
+                                Text="{l:Tr Menu_Deployment_Channel_OutOfDate}"
                                 VerticalAlignment="Center" />
                         </StackPanel>
                     </Grid>
@@ -317,21 +312,22 @@ SPDX-License-Identifier: MPL-2.0
             </controls:CardExpander>
 
             <controls:OptionControl
-                Header="{x:Static resources:Strings.Menu_Channel_ChangeAction_Title}"
-                Description="{x:Static resources:Strings.Menu_Channel_ChangeAction_Description}">
+                Header="{l:Tr Menu_Channel_ChangeAction_Title}"
+                Description="{l:Tr Menu_Channel_ChangeAction_Description}">
                 <ComboBox
-                    ItemsSource="{Binding ChannelChangeModes.Keys, Mode=OneTime}"
+                    ItemsSource="{Binding ChannelChangeModes, Mode=OneTime}"
                     SelectedItem="{Binding SelectedChannelChangeMode, Mode=TwoWay}"
+                    Classes="enum"
                     Width="200" />
             </controls:OptionControl>
 
             <controls:SectionHeader
-                Title="{x:Static resources:Strings.Common_Studio}"
-                Description="{x:Static resources:Strings.Menu_Deployment_Studio_Description}" />
+                Title="{l:Tr Common_Studio}"
+                Description="{l:Tr Menu_Deployment_Studio_Description}" />
 
             <controls:CardExpander
-                Header="{x:Static resources:Strings.Menu_Deployment_OverrideHash_Title}"
-                Description="{x:Static resources:Strings.Menu_Deployment_OverrideHash_Description}"
+                Header="{l:Tr Menu_Deployment_OverrideHash_Title}"
+                Description="{l:Tr Menu_Deployment_OverrideHash_Description}"
                 IsExpanded="{Binding StudioVersionOverrideEnabled, Mode=TwoWay}"
                 Classes="NoUserExpansion">
                 <controls:CardExpander.HeaderContent>
@@ -339,8 +335,8 @@ SPDX-License-Identifier: MPL-2.0
                 </controls:CardExpander.HeaderContent>
                 <StackPanel>
                     <controls:OptionControl
-                        Header="{x:Static resources:Strings.Menu_Deployment_VersionHash_Title}"
-                        Description="{x:Static resources:Strings.Menu_Deployment_VersionHash_Description}">
+                        Header="{l:Tr Menu_Deployment_VersionHash_Title}"
+                        Description="{l:Tr Menu_Deployment_VersionHash_Description}">
                         <StackPanel Spacing="8">
                             <TextBox
                                 PlaceholderText="version-xxxxxxxxxxxxxxxx"
@@ -348,10 +344,7 @@ SPDX-License-Identifier: MPL-2.0
                                 IsEnabled="{Binding StudioVersionOverrideEnabled}"
                                 Width="280" />
 
-                            <StackPanel
-                                IsVisible="{Binding !IsStudioHashIdle}"
-                                Orientation="Horizontal"
-                                Spacing="8">
+                            <StackPanel IsVisible="{Binding !IsStudioHashIdle}" Orientation="Horizontal" Spacing="8">
                                 <ui:FAProgressRing
                                     IsVisible="{Binding IsStudioHashChecking}"
                                     IsIndeterminate="True"
@@ -393,8 +386,8 @@ SPDX-License-Identifier: MPL-2.0
             </controls:CardExpander>
 
             <controls:CardExpander
-                Header="{x:Static resources:Strings.Menu_Deployment_StudioChannel_Title}"
-                Description="{x:Static resources:Strings.Menu_Deployment_Channel_Description}"
+                Header="{l:Tr Menu_Deployment_StudioChannel_Title}"
+                Description="{l:Tr Menu_Deployment_Channel_Description}"
                 IsExpanded="True">
                 <controls:CardExpander.HeaderContent>
                     <TextBox
@@ -413,7 +406,7 @@ SPDX-License-Identifier: MPL-2.0
                         <TextBlock
                             Grid.Row="0"
                             Grid.Column="0"
-                            Text="{x:Static resources:Strings.Common_Version}"
+                            Text="{l:Tr Common_Version}"
                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                             VerticalAlignment="Center" />
                         <TextBlock
@@ -425,7 +418,7 @@ SPDX-License-Identifier: MPL-2.0
                         <TextBlock
                             Grid.Row="1"
                             Grid.Column="0"
-                            Text="{x:Static resources:Strings.Common_VersionGuid}"
+                            Text="{l:Tr Common_VersionGuid}"
                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                             VerticalAlignment="Center" />
                         <TextBlock
@@ -437,7 +430,7 @@ SPDX-License-Identifier: MPL-2.0
                         <TextBlock
                             Grid.Row="2"
                             Grid.Column="0"
-                            Text="{x:Static resources:Strings.Common_Timestamp}"
+                            Text="{l:Tr Common_Timestamp}"
                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                             VerticalAlignment="Center" />
                         <TextBlock
@@ -458,7 +451,7 @@ SPDX-License-Identifier: MPL-2.0
                                 Width="24"
                                 Height="24" />
                             <TextBlock
-                                Text="{x:Static resources:Strings.Menu_Deployment_Channel_OutOfDate}"
+                                Text="{l:Tr Menu_Deployment_Channel_OutOfDate}"
                                 VerticalAlignment="Center" />
                         </StackPanel>
                     </Grid>

@@ -6,21 +6,20 @@ SPDX-License-Identifier: MPL-2.0
 
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="NLog" Version="6.2.0" />
+    <PackageReference Include="NLog" Version="6.2.2" />
   </ItemGroup>
 
   <PropertyGroup>
     <RustProjectDir>$(MSBuildProjectDirectory)</RustProjectDir>
-    <RustProfile Condition="'$(Configuration)' == 'Release'">release</RustProfile>
-    <RustProfile Condition="'$(Configuration)' != 'Release'">debug</RustProfile>
-    <RustCargoFlags Condition="'$(Configuration)' == 'Release'">--release</RustCargoFlags>
+    <RustProfile>release</RustProfile>
+    <RustCargoFlags>--release</RustCargoFlags>
 
     <RustTargetTriple Condition="'$(RustTargetTriple)' == '' and '$(RuntimeIdentifier)' == 'osx-x64'">x86_64-apple-darwin</RustTargetTriple>
     <RustTargetTriple Condition="'$(RustTargetTriple)' == '' and '$(RuntimeIdentifier)' == 'osx-arm64'">aarch64-apple-darwin</RustTargetTriple>
@@ -38,12 +37,13 @@ SPDX-License-Identifier: MPL-2.0
     <NativeLibExt Condition="$([MSBuild]::IsOSPlatform('OSX'))">dylib</NativeLibExt>
     <NativeLibExt Condition="$([MSBuild]::IsOSPlatform('Linux'))">so</NativeLibExt>
 
-    <PackageFlags>-p notify</PackageFlags>
-    <PackageFlags Condition="$([MSBuild]::IsOSPlatform('OSX'))">-p notify -p mobileappreg -p virtualdisplay</PackageFlags>
+    <PackageFlags>--lib --no-default-features --features mod-generator/ffi -p notify -p mod-generator</PackageFlags>
+    <PackageFlags Condition="$([MSBuild]::IsOSPlatform('OSX'))">--lib --no-default-features --features mod-generator/ffi -p notify -p mod-generator -p mobileappreg -p virtualdisplay</PackageFlags>
   </PropertyGroup>
 
   <ItemGroup>
     <NativeLib Include="$(RustTargetDir)/$(NativeLibPrefix)notify.$(NativeLibExt)" />
+    <NativeLib Include="$(RustTargetDir)/$(NativeLibPrefix)mod_generator.$(NativeLibExt)" />
     <NativeLib Include="$(RustTargetDir)/libvirtualdisplay.dylib"
                Condition="$([MSBuild]::IsOSPlatform('OSX'))" />
     <NativeLib Include="$(RustTargetDir)/libmobileappreg.dylib"

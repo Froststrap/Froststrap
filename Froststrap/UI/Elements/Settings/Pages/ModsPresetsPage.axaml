@@ -8,189 +8,166 @@ SPDX-License-Identifier: MPL-2.0
     x:Class="Froststrap.UI.Elements.Settings.Pages.ModsPresetsPage"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:ui="using:FluentAvalonia.UI.Controls"
-    xmlns:resources="using:Froststrap.Localisation"
+    xmlns:l="using:Froststrap.UI.Localisation"
     xmlns:gv="using:Froststrap.UI.ViewModels"
     xmlns:vm="using:Froststrap.UI.ViewModels.Settings"
     xmlns:controls="using:Froststrap.UI.Elements.Controls"
-    xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
-    xmlns:lucideEnums="clr-namespace:LucideAvalonia.Enum;assembly=LucideAvalonia"
-    mc:Ignorable="d"
-    d:DesignWidth="800"
-    d:DesignHeight="600"
     x:DataType="vm:ModsPresetsViewModel">
 
     <ScrollViewer VerticalScrollBarVisibility="Hidden">
         <StackPanel Margin="14,10">
-            <Grid
-                ColumnDefinitions="*,*,*"
-                RowDefinitions="Auto,Auto,Auto"
-                ColumnSpacing="4"
-                RowSpacing="4">
+            <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8">
                 <controls:CardAction
                     Grid.Column="0"
-                    Header="{x:Static resources:Strings.Menu_CommunityMods_Title}"
-                    Description="{x:Static resources:Strings.Menu_CommunityMods_Description}"
+                    Header="{l:Tr Menu_CommunityMods_Title}"
+                    Description="{l:Tr Menu_CommunityMods_Description}"
                     Icon="House"
                     Command="{Binding OpenCommunityModsCommand}" />
 
                 <controls:CardAction
                     Grid.Column="1"
-                    Header="{x:Static resources:Strings.Menu_Mods_Title}"
-                    Description="{x:Static resources:Strings.Menu_Mods_Description}"
+                    Header="{l:Tr Menu_Mods_Title}"
+                    Description="{l:Tr Menu_Mods_Description}"
                     Icon="List"
                     Command="{Binding OpenModsCommand}" />
 
                 <controls:CardAction
                     Grid.Column="2"
-                    Header="{x:Static resources:Strings.Menu_ModGenerator_Title}"
-                    Description="{x:Static resources:Strings.Menu_ModGenerator_Description}"
+                    Header="{l:Tr Menu_ModGenerator_Title}"
+                    Description="{l:Tr Menu_ModGenerator_Description}"
                     Icon="PaintbrushVertical"
                     Command="{Binding OpenModGeneratorCommand}" />
 
                 <controls:CardAction
                     Grid.Row="1"
                     Grid.ColumnSpan="3"
-                    Header="{x:Static resources:Strings.Menu_PresetMods_OpenModsFolder}"
+                    Header="{l:Tr Menu_PresetMods_OpenModsFolder}"
                     Icon="FolderOpen"
                     Command="{Binding OpenModsFolderCommand}" />
 
                 <controls:CardAction
                     Grid.Row="2"
                     Grid.ColumnSpan="3"
-                    Header="{x:Static resources:Strings.Menu_PresetMods_Misc_CompatibilitySettings_Title}"
-                    Description="{Binding Source={x:Static resources:Strings.Menu_PresetMods_Misc_CompatibilitySettings_Description}, Converter={StaticResource StringFormatConverter}, ConverterParameter='https://devblogs.microsoft.com/directx/demystifying-full-screen-optimizations/'}"
+                    Header="{l:Tr Menu_PresetMods_Misc_CompatibilitySettings_Title}"
+                    Description="{l:Tr Menu_PresetMods_Misc_CompatibilitySettings_Description, Args='https://devblogs.microsoft.com/directx/demystifying-full-screen-optimizations/'}"
                     Icon="ShieldCheck"
                     Command="{Binding OpenCompatSettingsCommand}"
                     IsVisible="{x:Static gv:GlobalViewModel.IsWindows}" />
             </Grid>
 
             <controls:SectionHeader
-                Title="{x:Static resources:Strings.Common_Presets}"
-                Description="{x:Static resources:Strings.Menu_PresetMods_Presets_Description}" />
+                Title="{l:Tr Common_Presets}"
+                Description="{l:Tr Menu_PresetMods_Presets_Description}" />
+
+            <controls:ToggleOption
+                Header="{l:Tr Menu_PresetMods_Presets_OldAvatarEditor_Title}"
+                Description="{l:Tr Menu_PresetMods_Presets_OldAvatarEditor_Description}"
+                IsChecked="{Binding OldAvatarBackgroundTask.NewState}" />
 
             <controls:OptionControl
-                Header="{x:Static resources:Strings.Menu_PresetMods_Presets_OldAvatarEditor_Title}"
-                Description="{x:Static resources:Strings.Menu_PresetMods_Presets_OldAvatarEditor_Description}">
-                <ToggleSwitch IsChecked="{Binding OldAvatarBackgroundTask.NewState, Mode=TwoWay}" />
-            </controls:OptionControl>
-
-            <controls:OptionControl
-                Header="{x:Static resources:Strings.Menu_PresetMods_Presets_MouseCursor_Title}"
-                Description="{x:Static resources:Strings.Menu_PresetMods_Presets_MouseCursor_Description}">
+                Header="{l:Tr Menu_PresetMods_Presets_MouseCursor_Title}"
+                Description="{l:Tr Menu_PresetMods_Presets_MouseCursor_Description}">
                 <ComboBox
                     MinWidth="200"
                     ItemsSource="{Binding CursorTypeTask.Selections, Mode=OneTime}"
-                    SelectedItem="{Binding CursorTypeTask.NewState, Mode=TwoWay}">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{Binding Path=., Converter={StaticResource EnumNameConverter}}" />
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
+                    SelectedItem="{Binding CursorTypeTask.NewState, Mode=TwoWay}"
+                    Classes="enum" />
             </controls:OptionControl>
 
             <controls:OptionControl
-                Header="{x:Static resources:Strings.Menu_PresetMods_Presets_EmojiType_Title}"
-                Description="{x:Static resources:Strings.Menu_PresetMods_Presets_EmojiType_Description}">
+                Header="{l:Tr Menu_PresetMods_Presets_EmojiType_Title}"
+                Description="{l:Tr Menu_PresetMods_Presets_EmojiType_Description}">
                 <ComboBox
                     MinWidth="200"
                     ItemsSource="{Binding EmojiFontTask.Selections, Mode=OneTime}"
-                    SelectedItem="{Binding EmojiFontTask.NewState, Mode=TwoWay}">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{Binding Path=., Converter={StaticResource EnumNameConverter}}" />
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
+                    SelectedItem="{Binding EmojiFontTask.NewState, Mode=TwoWay}"
+                    Classes="enum" />
             </controls:OptionControl>
 
             <controls:SectionHeader
-                Title="{x:Static resources:Strings.Common_Miscellaneous}"
-                Description="{x:Static resources:Strings.Menu_PresetMods_Misc_Description}" />
+                Title="{l:Tr Common_Miscellaneous}"
+                Description="{l:Tr Menu_PresetMods_Misc_Description}" />
 
             <controls:OptionControl
-                Header="{x:Static resources:Strings.Menu_PresetMods_Misc_CustomFont_Title}"
-                Description="{x:Static resources:Strings.Menu_PresetMods_Misc_CustomFont_Description}">
+                Header="{l:Tr Menu_PresetMods_Misc_CustomFont_Title}"
+                Description="{l:Tr Menu_PresetMods_Misc_CustomFont_Description}">
                 <Panel>
                     <controls:IconButton
                         Icon="FilePlusCorner"
-                        Content="{x:Static resources:Strings.Menu_PresetMods_Misc_CustomFont_Choose}"
+                        Content="{l:Tr Menu_PresetMods_Misc_CustomFont_Choose}"
                         Command="{Binding ChooseCustomFontCommand}"
                         IsVisible="{Binding !IsCustomFontSet}" />
                     <controls:IconButton
                         Classes="Danger"
                         Icon="Trash"
-                        Content="{x:Static resources:Strings.Menu_PresetMods_Misc_CustomFont_Remove}"
+                        Content="{l:Tr Menu_PresetMods_Misc_CustomFont_Remove}"
                         Command="{Binding RemoveCustomFontCommand}"
                         IsVisible="{Binding IsCustomFontSet}" />
                 </Panel>
             </controls:OptionControl>
 
             <controls:OptionControl
-                Header="{x:Static resources:Strings.Menu_PresetMods_Misc_CustomDeathSound_Title}"
-                Description="{x:Static resources:Strings.Menu_PresetMods_Misc_CustomDeathSound_Description}">
+                Header="{l:Tr Menu_PresetMods_Misc_CustomDeathSound_Title}"
+                Description="{l:Tr Menu_PresetMods_Misc_CustomDeathSound_Description}">
                 <Panel>
                     <controls:IconButton
                         Icon="FilePlusCorner"
-                        Content="{x:Static resources:Strings.Menu_PresetMods_Misc_CustomDeathSound_Choose}"
+                        Content="{l:Tr Menu_PresetMods_Misc_CustomDeathSound_Choose}"
                         Command="{Binding AddCustomDeathSoundCommand}"
                         IsVisible="{Binding !HasCustomDeathSound}" />
                     <controls:IconButton
                         Classes="Danger"
                         Icon="Trash"
-                        Content="{x:Static resources:Strings.Menu_PresetMods_Misc_CustomDeathSound_Remove}"
+                        Content="{l:Tr Menu_PresetMods_Misc_CustomDeathSound_Remove}"
                         Command="{Binding RemoveCustomDeathSoundCommand}"
                         IsVisible="{Binding HasCustomDeathSound}" />
                 </Panel>
             </controls:OptionControl>
 
             <controls:CardExpander
-                Header="{x:Static resources:Strings.Menu_PresetMods_Misc_CardExpander_CustomCursors_Title}"
-                Description="{x:Static resources:Strings.Menu_PresetMods_Misc_CardExpander_CustomCursors_Descriptions}"
+                Header="{l:Tr Menu_PresetMods_Misc_CardExpander_CustomCursors_Title}"
+                Description="{l:Tr Menu_PresetMods_Misc_CardExpander_CustomCursors_Descriptions}"
                 IsExpanded="True">
                 <StackPanel>
                     <controls:OptionControl
-                        Header="{x:Static resources:Strings.Menu_PresetMods_Misc_CustomCursor_Title}"
-                        Description="{x:Static resources:Strings.Menu_PresetMods_Misc_CustomCursor_Description}">
+                        Header="{l:Tr Menu_PresetMods_Misc_CustomCursor_Title}"
+                        Description="{l:Tr Menu_PresetMods_Misc_CustomCursor_Description}">
                         <Panel>
                             <controls:IconButton
                                 Icon="FilePlusCorner"
-                                Content="{x:Static resources:Strings.Menu_PresetMods_Misc_CustomCursor_Choose}"
+                                Content="{l:Tr Menu_PresetMods_Misc_CustomCursor_Choose}"
                                 Command="{Binding AddCustomCursorModCommand}"
                                 IsVisible="{Binding !HasCustomCursors}" />
                             <controls:IconButton
                                 Classes="Danger"
                                 Icon="Trash"
-                                Content="{x:Static resources:Strings.Menu_PresetMods_Misc_CustomCursor_Remove}"
+                                Content="{l:Tr Menu_PresetMods_Misc_CustomCursor_Remove}"
                                 Command="{Binding RemoveCustomCursorModCommand}"
                                 IsVisible="{Binding HasCustomCursors}" />
                         </Panel>
                     </controls:OptionControl>
 
                     <controls:OptionControl
-                        Header="{x:Static resources:Strings.Menu_PresetMods_Misc_CustomShiftLock_Title}"
-                        Description="{x:Static resources:Strings.Menu_PresetMods_Misc_CustomShiftLock_Description}">
+                        Header="{l:Tr Menu_PresetMods_Misc_CustomShiftLock_Title}"
+                        Description="{l:Tr Menu_PresetMods_Misc_CustomShiftLock_Description}">
                         <Panel>
                             <controls:IconButton
                                 Icon="FilePlusCorner"
-                                Content="{x:Static resources:Strings.Menu_PresetMods_Misc_CustomShiftLock_Choose}"
+                                Content="{l:Tr Menu_PresetMods_Misc_CustomShiftLock_Choose}"
                                 Command="{Binding AddCustomShiftlockModCommand}"
                                 IsVisible="{Binding !HasCustomShiftlock}" />
                             <controls:IconButton
                                 Classes="Danger"
                                 Icon="Trash"
-                                Content="{x:Static resources:Strings.Menu_PresetMods_Misc_CustomShiftLock_Remove}"
+                                Content="{l:Tr Menu_PresetMods_Misc_CustomShiftLock_Remove}"
                                 Command="{Binding RemoveCustomShiftlockModCommand}"
                                 IsVisible="{Binding HasCustomShiftlock}" />
                         </Panel>
                     </controls:OptionControl>
 
                     <controls:CardExpander
-                        Header="{x:Static resources:Strings.Menu_PresetMods_Misc_CustomCursorSet_Title}"
-                        Description="{x:Static resources:Strings.Menu_PresetMods_Misc_CustomCursorSet_Description}"
+                        Header="{l:Tr Menu_PresetMods_Misc_CustomCursorSet_Title}"
+                        Description="{l:Tr Menu_PresetMods_Misc_CustomCursorSet_Description}"
                         IsExpanded="True">
                         <Grid
                             MinHeight="300"
@@ -213,22 +190,18 @@ SPDX-License-Identifier: MPL-2.0
                                 </ListBox.ItemTemplate>
                             </ListBox>
 
-                            <Grid
-                                Grid.Row="1"
-                                Grid.Column="0"
-                                ColumnDefinitions="*,*"
-                                ColumnSpacing="8">
+                            <Grid Grid.Row="1" Grid.Column="0" ColumnDefinitions="*,*" ColumnSpacing="8">
                                 <controls:IconButton
                                     Grid.Column="0"
                                     Icon="Plus"
-                                    Content="{x:Static resources:Strings.Common_New}"
+                                    Content="{l:Tr Common_New}"
                                     Command="{Binding AddCustomCursorSetCommand}"
                                     HorizontalAlignment="Stretch" />
                                 <controls:IconButton
                                     Grid.Column="1"
                                     Classes="Danger"
                                     Icon="Trash"
-                                    Content="{x:Static resources:Strings.Common_Delete}"
+                                    Content="{l:Tr Common_Delete}"
                                     Command="{Binding DeleteCustomCursorSetCommand}"
                                     IsEnabled="{Binding IsCustomCursorSetSelected}"
                                     HorizontalAlignment="Stretch" />
@@ -249,17 +222,14 @@ SPDX-License-Identifier: MPL-2.0
                                     <controls:IconButton
                                         Grid.Column="1"
                                         Icon="Pencil"
-                                        Content="{x:Static resources:Strings.Common_Rename}"
+                                        Content="{l:Tr Common_Rename}"
                                         Command="{Binding RenameCustomCursorSetCommand}"
                                         FontWeight="Medium" />
                                 </Grid>
 
                                 <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="8">
                                     <Grid Grid.Column="0" RowDefinitions="Auto,*,Auto" RowSpacing="8">
-                                        <TextBlock
-                                            Grid.Row="0"
-                                            Text="ShiftLock"
-                                            TextAlignment="Center" />
+                                        <TextBlock Grid.Row="0" Text="ShiftLock" TextAlignment="Center" />
                                         <Border
                                             Grid.Row="1"
                                             MinWidth="100"
@@ -273,6 +243,7 @@ SPDX-License-Identifier: MPL-2.0
                                             <Viewbox Stretch="Uniform">
                                                 <Image
                                                     Source="{Binding ShiftlockCursorPreview}"
+                                                    RenderOptions.BitmapInterpolationMode="None"
                                                     Stretch="Uniform"
                                                     HorizontalAlignment="Center"
                                                     VerticalAlignment="Center" />
@@ -281,7 +252,7 @@ SPDX-License-Identifier: MPL-2.0
                                         <Panel Grid.Row="2">
                                             <controls:IconButton
                                                 Icon="Folder"
-                                                Content="{x:Static resources:Strings.Common_Browse}"
+                                                Content="{l:Tr Common_Browse}"
                                                 Command="{Binding AddMouseLockedCursorCommand}"
                                                 CommandParameter="{Binding $self}"
                                                 IsVisible="{Binding !HasShiftlockCursor}"
@@ -289,7 +260,7 @@ SPDX-License-Identifier: MPL-2.0
                                             <controls:IconButton
                                                 Classes="Danger"
                                                 Icon="Trash"
-                                                Content="{x:Static resources:Strings.Common_Remove}"
+                                                Content="{l:Tr Common_Remove}"
                                                 Command="{Binding DeleteCursorCommand}"
                                                 CommandParameter="MouseLockedCursor.png"
                                                 IsVisible="{Binding HasShiftlockCursor}"
@@ -298,10 +269,7 @@ SPDX-License-Identifier: MPL-2.0
                                     </Grid>
 
                                     <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto" RowSpacing="8">
-                                        <TextBlock
-                                            Grid.Row="0"
-                                            Text="Arrow Cursor"
-                                            TextAlignment="Center" />
+                                        <TextBlock Grid.Row="0" Text="Arrow Cursor" TextAlignment="Center" />
                                         <Border
                                             Grid.Row="1"
                                             MinWidth="100"
@@ -315,6 +283,7 @@ SPDX-License-Identifier: MPL-2.0
                                             <Viewbox Stretch="Uniform">
                                                 <Image
                                                     Source="{Binding ArrowCursorPreview}"
+                                                    RenderOptions.BitmapInterpolationMode="None"
                                                     Stretch="Uniform"
                                                     HorizontalAlignment="Center"
                                                     VerticalAlignment="Center" />
@@ -323,7 +292,7 @@ SPDX-License-Identifier: MPL-2.0
                                         <Panel Grid.Row="2">
                                             <controls:IconButton
                                                 Icon="Folder"
-                                                Content="{x:Static resources:Strings.Common_Browse}"
+                                                Content="{l:Tr Common_Browse}"
                                                 Command="{Binding AddArrowCursorCommand}"
                                                 CommandParameter="{Binding $self}"
                                                 IsVisible="{Binding !HasArrowCursor}"
@@ -331,7 +300,7 @@ SPDX-License-Identifier: MPL-2.0
                                             <controls:IconButton
                                                 Classes="Danger"
                                                 Icon="Trash"
-                                                Content="{x:Static resources:Strings.Common_Remove}"
+                                                Content="{l:Tr Common_Remove}"
                                                 Command="{Binding DeleteCursorCommand}"
                                                 CommandParameter="ArrowCursor.png"
                                                 IsVisible="{Binding HasArrowCursor}"
@@ -340,10 +309,7 @@ SPDX-License-Identifier: MPL-2.0
                                     </Grid>
 
                                     <Grid Grid.Column="2" RowDefinitions="Auto,*,Auto" RowSpacing="8">
-                                        <TextBlock
-                                            Grid.Row="0"
-                                            Text="ArrowFar Cursor"
-                                            TextAlignment="Center" />
+                                        <TextBlock Grid.Row="0" Text="ArrowFar Cursor" TextAlignment="Center" />
                                         <Border
                                             Grid.Row="1"
                                             MinWidth="100"
@@ -357,6 +323,7 @@ SPDX-License-Identifier: MPL-2.0
                                             <Viewbox Stretch="Uniform">
                                                 <Image
                                                     Source="{Binding ArrowFarCursorPreview}"
+                                                    RenderOptions.BitmapInterpolationMode="None"
                                                     Stretch="Uniform"
                                                     HorizontalAlignment="Center"
                                                     VerticalAlignment="Center" />
@@ -365,7 +332,7 @@ SPDX-License-Identifier: MPL-2.0
                                         <Panel Grid.Row="2">
                                             <controls:IconButton
                                                 Icon="Folder"
-                                                Content="{x:Static resources:Strings.Common_Browse}"
+                                                Content="{l:Tr Common_Browse}"
                                                 Command="{Binding AddArrowFarCursorCommand}"
                                                 CommandParameter="{Binding $self}"
                                                 IsVisible="{Binding !HasArrowFarCursor}"
@@ -373,7 +340,7 @@ SPDX-License-Identifier: MPL-2.0
                                             <controls:IconButton
                                                 Classes="Danger"
                                                 Icon="Trash"
-                                                Content="{x:Static resources:Strings.Common_Remove}"
+                                                Content="{l:Tr Common_Remove}"
                                                 Command="{Binding DeleteCursorCommand}"
                                                 CommandParameter="ArrowFarCursor.png"
                                                 IsVisible="{Binding HasArrowFarCursor}"
@@ -382,10 +349,7 @@ SPDX-License-Identifier: MPL-2.0
                                     </Grid>
 
                                     <Grid Grid.Column="3" RowDefinitions="Auto,*,Auto" RowSpacing="8">
-                                        <TextBlock
-                                            Grid.Row="0"
-                                            Text="IBeam Cursor"
-                                            TextAlignment="Center" />
+                                        <TextBlock Grid.Row="0" Text="IBeam Cursor" TextAlignment="Center" />
                                         <Border
                                             Grid.Row="1"
                                             MinWidth="100"
@@ -399,6 +363,7 @@ SPDX-License-Identifier: MPL-2.0
                                             <Viewbox Stretch="Uniform">
                                                 <Image
                                                     Source="{Binding IBeamCursorPreview}"
+                                                    RenderOptions.BitmapInterpolationMode="None"
                                                     Stretch="Uniform"
                                                     HorizontalAlignment="Center"
                                                     VerticalAlignment="Center" />
@@ -407,7 +372,7 @@ SPDX-License-Identifier: MPL-2.0
                                         <Panel Grid.Row="2">
                                             <controls:IconButton
                                                 Icon="Folder"
-                                                Content="{x:Static resources:Strings.Common_Browse}"
+                                                Content="{l:Tr Common_Browse}"
                                                 Command="{Binding AddIBeamCursorCommand}"
                                                 CommandParameter="{Binding $self}"
                                                 IsVisible="{Binding !HasIBeamCursor}"
@@ -415,7 +380,7 @@ SPDX-License-Identifier: MPL-2.0
                                             <controls:IconButton
                                                 Classes="Danger"
                                                 Icon="Trash"
-                                                Content="{x:Static resources:Strings.Common_Remove}"
+                                                Content="{l:Tr Common_Remove}"
                                                 Command="{Binding DeleteCursorCommand}"
                                                 CommandParameter="IBeamCursor.png"
                                                 IsVisible="{Binding HasIBeamCursor}"
@@ -434,21 +399,21 @@ SPDX-License-Identifier: MPL-2.0
                                 <controls:IconButton
                                     Grid.Column="0"
                                     Icon="CircleCheckBig"
-                                    Content="{x:Static resources:Strings.Menu_PresetMods_CursorSet_Apply}"
+                                    Content="{l:Tr Menu_PresetMods_CursorSet_Apply}"
                                     Command="{Binding ApplyCursorSetCommand}"
                                     HorizontalAlignment="Stretch"
                                     ToolTip.Tip="This will apply your cursors into your Mods Folder." />
                                 <controls:IconButton
                                     Grid.Column="1"
                                     Icon="Images"
-                                    Content="{x:Static resources:Strings.Menu_PresetMods_CursorSet_Fetch}"
+                                    Content="{l:Tr Menu_PresetMods_CursorSet_Fetch}"
                                     Command="{Binding GetCurrentCursorSetCommand}"
                                     HorizontalAlignment="Stretch"
                                     ToolTip.Tip="This will copy the cursors from your Mods folder." />
                                 <controls:IconButton
                                     Grid.Column="2"
                                     Icon="FolderArchive"
-                                    Content="{x:Static resources:Strings.Menu_PresetMods_CursorSet_Import}"
+                                    Content="{l:Tr Menu_PresetMods_CursorSet_Import}"
                                     Command="{Binding ImportCursorSetCommand}"
                                     CommandParameter="{Binding $self}"
                                     HorizontalAlignment="Stretch"
@@ -456,7 +421,7 @@ SPDX-License-Identifier: MPL-2.0
                                 <controls:IconButton
                                     Grid.Column="3"
                                     Icon="ArrowRightFromLine"
-                                    Content="{x:Static resources:Strings.Menu_PresetMods_CursorSet_Export}"
+                                    Content="{l:Tr Menu_PresetMods_CursorSet_Export}"
                                     Command="{Binding ExportCursorSetCommand}"
                                     CommandParameter="{Binding $self}"
                                     HorizontalAlignment="Stretch"
@@ -467,7 +432,7 @@ SPDX-License-Identifier: MPL-2.0
                                 Grid.Row="0"
                                 Grid.RowSpan="2"
                                 Grid.Column="1"
-                                Text="{x:Static resources:Strings.Menu_PresetMods_CursorSet_None}"
+                                Text="{l:Tr Menu_PresetMods_CursorSet_None}"
                                 FontWeight="Medium"
                                 TextAlignment="Center"
                                 HorizontalAlignment="Center"

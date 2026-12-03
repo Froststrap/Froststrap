@@ -6,8 +6,10 @@ using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Animation.Easings;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 using Avalonia.LogicalTree;
 using Avalonia.Controls.Notifications;
 using Avalonia.Markup.Xaml.MarkupExtensions;
@@ -31,10 +33,12 @@ using System.ComponentModel;
 
 namespace Froststrap.UI.Elements.Settings;
 
-internal sealed partial class MainWindow : Base.AvaloniaWindow
+internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware
 {
     protected override bool ApplyTopPadding => false;
     public static MainWindow? Instance { get; private set; }
+
+    public static bool IsStagingPages { get; private set; }
 
     public static WindowNotificationManager? NotificationManager { get; private set; }
 
@@ -51,6 +55,7 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow
     private readonly SearchIndexBuilder _searchIndexBuilder = new();
     private bool _isIndexingAllPagesStarted;
     private SearchDialog? _searchOverlay;
+    private readonly ConditionalWeakTable<object, Control> _pageViews = new();
     private EventHandler? _remoteDataHandler;
 
     private void ToggleSidebar(object? sender, Avalonia.Interactivity.RoutedEventArgs e) =>
@@ -72,6 +77,29 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow
     {
         Instance = this;
         InitializeComponent();
+        LanguageObservers.Track(this);
+#if DEBUG
+        AddHandler(KeyDownEvent, OnPreviewKeyDown, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+    }
+
+    private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.F3 || e.KeyModifiers != KeyModifiers.None)
+            return;
+
+        if (this.FindControl<Grid>("RootGrid") is { } rootGrid)
+            PerformanceOverlay.Toggle(this, rootGrid);
+
+        e.Handled = true;
+#endif
+    }
+
+    public void OnLanguageChanged()
+    {
+        _indexedPageTags.Clear();
+        _searchIndexBuilder.Clear();
+        _viewModel?.SearchBar.SetSearchIndex([]);
+        _isIndexingAllPagesStarted = false;
     }
 
     public MainWindow(bool showAlreadyRunningWarning) : this()
@@ -106,7 +134,89 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow
             if (_viewModel == null) return;
             UpdatePageView(_viewModel.CurrentPage);
             UpdateSelectedNavigationViewItem(_viewModel.SelectedPage);
+
+            _ = PrewarmPagesAsync();
         }, DispatcherPriority.Loaded);
+    }
+
+    private static List<string> GetPrewarmPages()
+    {
+        // the mod generator isn't prewarmed: its glyph previews cost ~30MB and are only built while it's on screen anyway
+        List<string> pages = ["integrations", "appearance", "fastflags", "mods", "shortcuts"];
+
+        if (UI.ViewModels.GlobalViewModel.HasClientSettingsPage)
+            pages.Add("linuxsettings");
+
+        if (BootstrapperViewModel.HasFreshRegionCache())
+            pages.Insert(1, "bootstrapper");
+
+        return pages;
+    }
+
+    private async Task PrewarmPagesAsync()
+    {
+        await Task.Delay(400);
+
+        var stagingArea = this.FindControl<Border>("OffscreenPrewarmCanvas");
+        if (stagingArea == null || _viewModel == null)
+            return;
+
+        foreach (string pageTag in GetPrewarmPages())
+        {
+            if (_viewModel == null || Instance != this)
+                return;
+
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+
+            Control? view = null;
+            try
+            {
+                if (_viewModel.PrewarmPage(pageTag) is not { } viewModel)
+                    continue;
+
+                view = ResolveViewForViewModel(viewModel);
+                if (view == null)
+                    continue;
+
+                view.DataContext = viewModel;
+                _pageViews.AddOrUpdate(viewModel, view);
+
+                stagingArea.IsVisible = true;
+                IsStagingPages = true;
+                try
+                {
+                    stagingArea.Child = view;
+                }
+                finally
+                {
+                    IsStagingPages = false;
+                }
+
+                await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Render);
+                await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+
+                if (ReferenceEquals(stagingArea.Child, view) && !_indexedPageTags.Contains(pageTag)
+                    && _pageInfo.TryGetValue(pageTag, out var info))
+                {
+                    IndexPage(view, pageTag, info.Title(), info.Icon);
+                    _indexedPageTags.Add(pageTag);
+                }
+            }
+            catch (Exception ex)
+            {
+                App.Logger.Warn($"Couldn't prepare the {pageTag} page: {ex.Message}");
+            }
+            finally
+            {
+                if (view != null && ReferenceEquals(stagingArea.Child, view))
+                    stagingArea.Child = null;
+                stagingArea.IsVisible = false;
+            }
+
+            await Task.Delay(50);
+        }
+
+        App.Logger.Info("Prepared settings pages in the background");
     }
 
     private SearchDialog? EnsureSearchOverlay()
@@ -130,6 +240,26 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow
 
         _searchOverlay = overlay;
         return overlay;
+    }
+
+    public void ShowCommunityModInfo(CommunityMod mod)
+    {
+        if (this.FindControl<Grid>("RootGrid") is not { } rootGrid)
+            return;
+
+        var overlay = new CommunityModInfoOverlay(mod);
+        Grid.SetRow(overlay, 0);
+        Grid.SetRowSpan(overlay, 3);
+        overlay.ZIndex = 2000;
+
+        App.FrostRPC?.SetDialog($"Viewing {mod.Name}");
+        overlay.Dismissed += (_, _) =>
+        {
+            rootGrid.Children.Remove(overlay);
+            App.FrostRPC?.ClearDialog();
+        };
+
+        rootGrid.Children.Add(overlay);
     }
 
     protected override async void OnOpened(EventArgs e)
@@ -228,7 +358,6 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow
             "mods" => () => _viewModel?.NavigateToPresetModsCommand.Execute(null),
             "fastflags" => () => _viewModel?.NavigateToFastFlagsCommand.Execute(null),
             "appearance" => () => _viewModel?.NavigateToAppearanceCommand.Execute(null),
-            "regionselector" => () => _viewModel?.NavigateToRegionSelectorCommand.Execute(null),
             "globalsettings" => () => _viewModel?.NavigateToGlobalSettingsCommand.Execute(null),
             "shortcuts" => () => _viewModel?.NavigateToShortcutsCommand.Execute(null),
             "quickplay" => () => _viewModel?.NavigateToQuickPlayCommand.Execute(null),
@@ -237,18 +366,18 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow
         };
     }
 
-    private readonly Dictionary<string, (string Title, LucideIconNames Icon)> _pageInfo = new()
+    private readonly Dictionary<string, (Func<string> Title, LucideIconNames Icon)> _pageInfo = new()
     {
-        ["home"] = (Strings.Menu_Home_Title, LucideIconNames.House),
-        ["integrations"] = (Strings.Menu_Integrations_Title, LucideIconNames.Plus),
-        ["bootstrapper"] = (Strings.Menu_Bootstrapper_Title, LucideIconNames.Play),
-        ["linuxsettings"] = (Strings.Menu_LinuxSettings_Title, LucideIconNames.Settings),
-        ["mods"] = (Strings.Menu_PresetMods_Title, LucideIconNames.BookOpen),
-        ["fastflags"] = (Strings.Menu_FastFlags_Title, LucideIconNames.Flag),
-        ["appearance"] = (Strings.Menu_Appearance_Title, LucideIconNames.Palette),
-        ["globalsettings"] = (Strings.Menu_GlobalSettings_Title, LucideIconNames.PenLine),
-        ["shortcuts"] = (Strings.Common_Shortcuts, LucideIconNames.Link2),
-        ["channels"] = (Strings.Common_Deployment, LucideIconNames.HardDriveUpload)
+        ["home"] = (() => Strings.Menu_Home_Title, LucideIconNames.House),
+        ["integrations"] = (() => Strings.Menu_Integrations_Title, LucideIconNames.Plus),
+        ["bootstrapper"] = (() => Strings.Menu_Bootstrapper_Title, LucideIconNames.Play),
+        ["linuxsettings"] = (() => Strings.Menu_LinuxSettings_Title, LucideIconNames.Settings),
+        ["mods"] = (() => Strings.Menu_PresetMods_Title, LucideIconNames.BookOpen),
+        ["fastflags"] = (() => Strings.Menu_FastFlags_Title, LucideIconNames.Flag),
+        ["appearance"] = (() => Strings.Menu_Appearance_Title, LucideIconNames.Palette),
+        ["globalsettings"] = (() => Strings.Menu_GlobalSettings_Title, LucideIconNames.PenLine),
+        ["shortcuts"] = (() => Strings.Common_Shortcuts, LucideIconNames.Link2),
+        ["channels"] = (() => Strings.Common_Deployment, LucideIconNames.HardDriveUpload)
     };
 
     private void UpdatePageView(object? viewModel)
@@ -259,20 +388,35 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow
         if (pageControl == null || viewModel == null) return;
 
         string pageTag = _viewModel?.SelectedPage ?? "";
-        Control? view = ResolveViewForViewModel(viewModel);
+        bool isCachedView = _pageViews.TryGetValue(viewModel, out var view);
+        view ??= ResolveViewForViewModel(viewModel);
         if (view == null) return;
 
-        if (view.DataContext == viewModel) return;
+        if (ReferenceEquals(pageControl.Content, view)) return;
 
         if (pageControl.Content is Control previousPage
-            && !ReferenceEquals(previousPage, view)
             && previousPage.DataContext is IDisposable previousViewModel
-            && !ReferenceEquals(previousViewModel, viewModel))
+            && !ReferenceEquals(previousViewModel, viewModel)
+            && _viewModel?.IsCachedPage(previousViewModel) != true)
         {
             previousViewModel.Dispose();
         }
 
-        view.DataContext = viewModel;
+        if (!isCachedView && _viewModel?.IsCachedPage(viewModel) == true)
+            _pageViews.AddOrUpdate(viewModel, view);
+
+        switch (view.GetVisualParent())
+        {
+            case ContentPresenter presenter:
+                presenter.Content = null;
+                break;
+            case Border staging when staging.Name == "OffscreenPrewarmCanvas":
+                staging.Child = null;
+                break;
+        }
+
+        if (!ReferenceEquals(view.DataContext, viewModel))
+            view.DataContext = viewModel;
         pageControl.Content = view;
 
         Dispatcher.UIThread.Post(() =>
@@ -280,7 +424,7 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow
             if (!string.IsNullOrEmpty(pageTag) && _pageInfo.TryGetValue(pageTag, out var info)
                 && !_indexedPageTags.Contains(pageTag))
             {
-                IndexPage(view, pageTag, info.Title, info.Icon);
+                IndexPage(view, pageTag, info.Title(), info.Icon);
                 _indexedPageTags.Add(pageTag);
             }
 
@@ -303,8 +447,6 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow
             {
                 return;
             }
-
-            SaveCurrentPage();
 
             var action = GetNavigationAction(tag);
             action?.Invoke();
@@ -343,7 +485,6 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow
         ModsPresetsViewModel => new ModsPresetsPage(),
         FastFlagsViewModel => new FastFlagsPage(),
         AppearanceViewModel => new AppearancePage(),
-        RegionSelectorViewModel => new RegionSelectorPage(),
         GlobalSettingsViewModel => new GlobalSettingsPage(),
         ShortcutsViewModel => new ShortcutsPage(),
         QuickPlayViewModel => new QuickPlayPage(),
@@ -464,8 +605,8 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow
         {
             transform.Transitions =
             [
-                new DoubleTransition { Property = TranslateTransform.XProperty, Duration = TimeSpan.FromMilliseconds(350), Easing = new QuarticEaseOut() },
-                new DoubleTransition { Property = TranslateTransform.YProperty, Duration = TimeSpan.FromMilliseconds(300), Easing = new QuarticEaseOut() }
+                new DoubleTransition { Property = TranslateTransform.XProperty, Duration = TimeSpan.FromMilliseconds(250), Easing = new QuarticEaseOut() },
+                new DoubleTransition { Property = TranslateTransform.YProperty, Duration = TimeSpan.FromMilliseconds(200), Easing = new QuarticEaseOut() }
             ];
         }
 
@@ -476,12 +617,16 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow
             Height = NotificationHeight,
             CornerRadius = new CornerRadius(10),
             RenderTransform = transform,
-            Child = contentGrid,
+            Child = new Surface
+            {
+                CornerRadius = new CornerRadius(10),
+                [!Surface.BackgroundProperty] = new DynamicResourceExtension("NotificationBackgroundColor"),
+                Content = contentGrid
+            },
             BoxShadow = new BoxShadows(new BoxShadow { Blur = 10, OffsetY = 4, Color = Color.Parse("#40000000") }),
             HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
             VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top
         };
-        notification.Bind(Border.BackgroundProperty, new DynamicResourceExtension("NotificationBackgroundColor"));
 
         var entry = new NotificationEntry { Element = notification, Transform = transform };
 
@@ -621,13 +766,21 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow
                     }
 
                     var container = new Border { Child = view };
-                    stagingArea.Child = container;
+                    IsStagingPages = true;
+                    try
+                    {
+                        stagingArea.Child = container;
+                    }
+                    finally
+                    {
+                        IsStagingPages = false;
+                    }
 
                     await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Render);
                     await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
 
                     var (title, icon) = _pageInfo[pageTag];
-                    IndexPage(view, pageTag, title, icon);
+                    IndexPage(view, pageTag, title(), icon);
                     _indexedPageTags.Add(pageTag);
 
                     container.Child = null;
@@ -806,8 +959,7 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow
             _remoteDataHandler = null;
         }
 
-        if (_viewModel?.CurrentPage is IDisposable currentPage)
-            currentPage.Dispose();
+        _viewModel?.DisposePages();
 
         NotificationManager = null;
         Instance = null;

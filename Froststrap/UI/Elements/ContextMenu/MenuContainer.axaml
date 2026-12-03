@@ -9,8 +9,7 @@ SPDX-License-Identifier: MPL-2.0
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:app="using:Froststrap"
-    xmlns:base="using:Froststrap.UI.Elements.Base"
-    xmlns:resources="using:Froststrap.Localisation"
+    xmlns:l="using:Froststrap.UI.Localisation"
     Title="ContextMenuContainer"
     Width="0" Height="0"
     ShowInTaskbar="False"
@@ -21,15 +20,15 @@ SPDX-License-Identifier: MPL-2.0
             <NativeMenuItem Header="{x:Static app:ProjectInfo.Name} {x:Static app:App.Version}" IsEnabled="False" />
             <NativeMenuItem Header="Total: 00:00" IsEnabled="False" />
             <NativeMenuItemSeparator />
-            <NativeMenuItem Header="{x:Static resources:Strings.Common_DiscordRichPresence}" IsVisible="False" Click="RichPresenceMenuItem_Click" ToggleType="CheckBox" IsChecked="True" />
-            <NativeMenuItem Header="{x:Static resources:Strings.Menu_Bootstrapper_SoftKey_Title}" IsVisible="False" Click="SoftkeyMenuItem_Click" ToggleType="CheckBox" IsChecked="True" />
-            <NativeMenuItem Header="{x:Static resources:Strings.ContextMenu_CopyDeeplinkInvite}" IsVisible="False" Click="InviteDeeplinkMenuItem_Click" />
-            <NativeMenuItem Header="{x:Static resources:Strings.Menu_ContextMenu_RegionJoin}" IsVisible="False" Click="AutoJoinRegionMenuItem_Click"/>
-            <NativeMenuItem Header="{x:Static resources:Strings.ContextMenu_ServerInformation_Title}" IsVisible="False" Click="ServerDetailsMenuItem_Click" />
-            <NativeMenuItem Header="{x:Static resources:Strings.ContextMenu_GameHistory_Title}" Click="JoinLastServerMenuItem_Click" />
+            <NativeMenuItem Header="{l:Tr Common_DiscordRichPresence}" IsVisible="False" Click="RichPresenceMenuItem_Click" ToggleType="CheckBox" IsChecked="True" />
+            <NativeMenuItem Header="{l:Tr Menu_Bootstrapper_SoftKey_Title}" IsVisible="False" Click="SoftkeyMenuItem_Click" ToggleType="CheckBox" IsChecked="True" />
+            <NativeMenuItem Header="{l:Tr ContextMenu_CopyDeeplinkInvite}" IsVisible="False" Click="InviteDeeplinkMenuItem_Click" />
+            <NativeMenuItem Header="{l:Tr Menu_ContextMenu_RegionJoin}" IsVisible="False" Click="AutoJoinRegionMenuItem_Click"/>
+            <NativeMenuItem Header="{l:Tr ContextMenu_ServerInformation_Title}" IsVisible="False" Click="ServerDetailsMenuItem_Click" />
+            <NativeMenuItem Header="{l:Tr ContextMenu_GameHistory_Title}" Click="JoinLastServerMenuItem_Click" />
             <NativeMenuItemSeparator />
-            <NativeMenuItem Header="{x:Static resources:Strings.ContextMenu_CloseRoblox}" Click="CloseRobloxMenuItem_Click" />
-            <NativeMenuItem Header="{x:Static resources:Strings.Menu_ContextMenu_CloseWatcher}" Click="CloseWatcheMenuItem_Click" />
+            <NativeMenuItem Header="{l:Tr ContextMenu_CloseRoblox}" Click="CloseRobloxMenuItem_Click" />
+            <NativeMenuItem Header="{l:Tr Menu_ContextMenu_CloseWatcher}" Click="CloseSessionMenuItem_Click" />
         </NativeMenu>
     </NativeMenu.Menu>
 </Window>

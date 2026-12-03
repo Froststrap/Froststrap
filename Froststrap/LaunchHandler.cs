@@ -35,6 +35,12 @@ internal static class LaunchHandler
                 break;
 
             default:
+                if (App.Bootstrapper is not null || Volatile.Read(ref activeSession) is not null)
+                {
+                    App.Logger.Info("Not closing, Roblox is still being launched or watched");
+                    break;
+                }
+
                 App.Logger.Info("Closing");
                 App.Terminate(ErrorCode.ERROR_SUCCESS);
                 break;
@@ -43,6 +49,13 @@ internal static class LaunchHandler
 
     public static async Task ProcessLaunchArgs()
     {
+        if (BackgroundUpdate.IsCurrentProcess)
+        {
+            App.Logger.Info("Running background update");
+            await BackgroundUpdate.RunAsync();
+            return;
+        }
+
         if (App.State.Prop.IsFirstLaunch)
         {
             App.Logger.Info("First launch detected, launching onboarding");
@@ -54,11 +67,6 @@ internal static class LaunchHandler
         {
             App.Logger.Info("Opening settings");
             LaunchSettings(quitIfAlreadyRunning: true);
-        }
-        else if (App.LaunchSettings.BackgroundUpdaterFlag.Active)
-        {
-            App.Logger.Info("Opening background updater");
-            await LaunchBackgroundUpdater();
         }
         else if (App.LaunchSettings.RobloxLaunchMode != LaunchMode.None)
         {
@@ -328,7 +336,7 @@ internal static class LaunchHandler
 
             if (result != MessageBoxResult.Yes)
             {
-                App.Terminate();
+                EndLaunch();
                 return;
             }
         }
@@ -364,24 +372,24 @@ internal static class LaunchHandler
                     await App.FinalizeExceptionHandling(t.Exception);
             }
 
-            WatcherData? watcherData = App.Bootstrapper.PendingWatcherData;
-
-            if (watcherData is null)
-            {
-                App.Terminate();
-                return;
-            }
-
-            App.Logger.Info("Handing off to the watcher");
+            SessionData? sessionData = App.Bootstrapper.PendingSessionData;
 
             App.Bootstrapper.Dispose();
             App.Bootstrapper = null;
 
-            // the watcher owns this process from here on, so only bail out of it if it refused to start
-            bool handedOff = await Dispatcher.UIThread.InvokeAsync(() => LaunchWatcher(watcherData));
+            if (sessionData is null)
+            {
+                EndLaunch();
+                return;
+            }
+
+            App.Logger.Info("Handing off to the session");
+
+            // the session owns this process from here on, so only bail out of it if it refused to start
+            bool handedOff = await Dispatcher.UIThread.InvokeAsync(() => LaunchSession(sessionData));
 
             if (!handedOff)
-                App.Terminate();
+                EndLaunch();
         }, TaskScheduler.Default);
 
 
@@ -395,50 +403,50 @@ internal static class LaunchHandler
             App.Bootstrapper.Dialog = null;
         }
 
-        App.Logger.Info("Bootstrapper started, this process may hand off to the watcher when it finishes");
+        App.Logger.Info("Bootstrapper started, this process may hand off to the session when it finishes");
     }
 
-    private static Watcher? _activeWatcher;
+    private static Session? activeSession;
 
-    public static bool LaunchWatcher(WatcherData data)
+    public static bool LaunchSession(SessionData data)
     {
-        if (Volatile.Read(ref _activeWatcher) is not null)
+        if (Volatile.Read(ref activeSession) is not null)
         {
-            App.Logger.Error("A watcher is already running in this process, ignoring the handoff");
+            App.Logger.Error("A session is already running in this process, ignoring the handoff");
             return true;
         }
 
-        var watcher = new Watcher(data, data.LaunchMode == LaunchMode.Player ? App.Clients.Player : App.Clients.Studio);
+        var session = new Session(data, data.LaunchMode == LaunchMode.Player ? App.Clients.Player : App.Clients.Studio);
 
-        if (!watcher.IsActive)
+        if (!session.IsActive)
         {
-            App.Logger.Error("Another process is already watching Roblox, not starting another watcher");
-            watcher.Dispose();
+            App.Logger.Error("Another process is already watching Roblox, not starting another session");
+            session.Dispose();
             return false;
         }
 
-        if (Interlocked.CompareExchange(ref _activeWatcher, watcher, null) is not null)
+        if (Interlocked.CompareExchange(ref activeSession, session, null) is not null)
         {
-            App.Logger.Error("A watcher is already running in this process, ignoring the handoff");
-            watcher.Dispose();
+            App.Logger.Error("A session is already running in this process, ignoring the handoff");
+            session.Dispose();
             return true;
         }
 
-        App.Logger.Info("Watcher started");
+        App.Logger.Info("Session started");
 
-        Task watcherTask = Task.Run(watcher.Run);
+        Task sessionTask = Task.Run(session.Run);
 
-        watcherTask.ContinueWith(async t =>
+        sessionTask.ContinueWith(async t =>
         {
-            App.Logger.Info("Watcher task has finished");
+            App.Logger.Info("Session task has finished");
 
-            watcher.Dispose();
+            session.Dispose();
 
-            Interlocked.CompareExchange(ref _activeWatcher, null, watcher);
+            Interlocked.CompareExchange(ref activeSession, null, session);
 
             if (t.IsFaulted)
             {
-                App.Logger.Error("An exception occurred when running the watcher");
+                App.Logger.Error("An exception occurred when running the session");
 
                 if (t.Exception is not null)
                     await App.FinalizeExceptionHandling(t.Exception);
@@ -448,53 +456,21 @@ internal static class LaunchHandler
             if (App.Settings.Prop.CleanerOptions != CleanerOptions.Never)
                 Cleaner.DoCleaning();
 
-            App.Terminate();
+            EndLaunch();
         }, TaskScheduler.Default);
 
         return true;
     }
 
-    public static async Task LaunchBackgroundUpdater()
+    private static void EndLaunch()
     {
-        App.LaunchSettings.NoLaunchFlag.Active = true;
-        App.LaunchSettings.Silent = true;
-
-        App.Logger.Info("Initializing bootstrapper");
-        App.Bootstrapper = new Bootstrapper(LaunchMode.Player)
+        if (App.SettingsOpen)
         {
-            LockName = Bootstrapper.BackgroundUpdaterLockName,
-            QuitIfLockExists = true
-        };
+            App.Logger.Info("Settings window is open, keeping the app running");
+            return;
+        }
 
-        using var cts = new CancellationTokenSource();
-
-        await Task.Run(() =>
-        {
-            App.Logger.Info("Started event waiter");
-            using (EventWaitHandle handle = new(false, EventResetMode.AutoReset, "Froststrap-BackgroundUpdaterKillEvent"))
-                handle.WaitOne();
-
-            App.Logger.Info("Received close event, killing it all!");
-            App.Bootstrapper.Cancel();
-        }, cts.Token);
-
-        await Task.Run(App.Bootstrapper.Run).ContinueWith(async t =>
-        {
-            App.Logger.Info("Bootstrapper task has finished");
-            await cts.CancelAsync(); // stop event waiter
-
-            if (t.IsFaulted)
-            {
-                App.Logger.Error("An exception occurred when running the bootstrapper");
-
-                if (t.Exception is not null)
-                    await App.FinalizeExceptionHandling(t.Exception);
-            }
-
-            App.Terminate();
-        }, TaskScheduler.Default);
-
-        App.Logger.Info("Exiting");
+        App.Terminate();
     }
 
     private static int _activationInFlight;

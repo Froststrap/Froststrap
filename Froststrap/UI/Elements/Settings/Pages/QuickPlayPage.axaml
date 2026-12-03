@@ -14,7 +14,7 @@ SPDX-License-Identifier: MPL-2.0
     xmlns:controls="using:Froststrap.UI.Elements.Controls"
     xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
     xmlns:ui="using:FluentAvalonia.UI.Controls"
-    xmlns:resources="using:Froststrap.Localisation"
+    xmlns:l="using:Froststrap.UI.Localisation"
     xmlns:utility="using:Froststrap.UI.Utility"
     x:Name="RootPage"
     x:DataType="vm:QuickPlayViewModel">
@@ -26,9 +26,7 @@ SPDX-License-Identifier: MPL-2.0
     </UserControl.Resources>
 
     <Grid>
-        <ScrollViewer
-            HorizontalScrollBarVisibility="Disabled"
-            VerticalScrollBarVisibility="Hidden">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Hidden">
             <StackPanel Margin="14,10">
                 <Border
                     Margin="0,0,0,16"
@@ -91,7 +89,7 @@ SPDX-License-Identifier: MPL-2.0
                                                     FontSize="11"
                                                     FontWeight="Medium" />
                                                 <TextBlock
-                                                    Text="{x:Static resources:Strings.Menu_QuickPlay_Active}"
+                                                    Text="{l:Tr Menu_QuickPlay_Active}"
                                                     FontSize="11"
                                                     Opacity="0.5" />
                                             </StackPanel>
@@ -110,7 +108,7 @@ SPDX-License-Identifier: MPL-2.0
                                                     FontSize="11"
                                                     FontWeight="Medium" />
                                                 <TextBlock
-                                                    Text="{x:Static resources:Strings.Menu_QuickPlay_Visits}"
+                                                    Text="{l:Tr Menu_QuickPlay_Visits}"
                                                     FontSize="11"
                                                     Opacity="0.5" />
                                             </StackPanel>
@@ -142,15 +140,8 @@ SPDX-License-Identifier: MPL-2.0
                             </Panel>
                         </Border>
 
-                        <StackPanel
-                            Grid.Column="1"
-                            Spacing="4"
-                            VerticalAlignment="Top">
-                            <TextBlock
-                                Text="Place ID"
-                                FontSize="11"
-                                Opacity="0.7"
-                                Margin="4,0,0,0" />
+                        <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Top">
+                            <TextBlock Text="Place ID" FontSize="11" Opacity="0.7" Margin="4,0,0,0" />
 
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
                                 <AutoCompleteBox
@@ -160,16 +151,13 @@ SPDX-License-Identifier: MPL-2.0
                                     SelectedItem="{Binding SelectedSearchResult, Mode=TwoWay}"
                                     ItemsSource="{Binding SearchResults}"
                                     IsDropDownOpen="{Binding IsSearchFlyoutOpen, Mode=TwoWay}"
-                                    PlaceholderText="{x:Static resources:Strings.Menu_RegionSelector_FindGame}"
+                                    PlaceholderText="{l:Tr Menu_RegionSelector_FindGame}"
                                     FilterMode="None"
                                     HorizontalAlignment="Stretch"
                                     VerticalAlignment="Center">
                                     <AutoCompleteBox.ItemTemplate>
                                         <DataTemplate DataType="apis:OmniSearchContent">
-                                            <Grid
-                                                ColumnDefinitions="Auto,*,Auto"
-                                                ColumnSpacing="8"
-                                                MaxWidth="380">
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" MaxWidth="380">
                                                 <Border
                                                     Grid.Column="0"
                                                     Width="44"
@@ -257,24 +245,17 @@ SPDX-License-Identifier: MPL-2.0
                                     HorizontalContentAlignment="Center"
                                     VerticalContentAlignment="Center"
                                     VerticalAlignment="Center"
-                                    ToolTip.Tip="{x:Static resources:Strings.Menu_QuickPlay_PrivateServers}" />
+                                    ToolTip.Tip="{l:Tr Menu_QuickPlay_PrivateServers}" />
                             </Grid>
 
-                            <TextBlock
-                                Text="Server ID (Optional)"
-                                FontSize="11"
-                                Opacity="0.7"
-                                Margin="4,4,0,0" />
+                            <TextBlock Text="Server ID (Optional)" FontSize="11" Opacity="0.7" Margin="4,4,0,0" />
 
                             <TextBox
                                 Text="{Binding ServerId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                 PlaceholderText="Enter Server ID"
                                 HorizontalAlignment="Stretch" />
 
-                            <Grid
-                                ColumnDefinitions="*,Auto"
-                                ColumnSpacing="4"
-                                Margin="0,4,0,0">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4" Margin="0,4,0,0">
                                 <controls:IconButton
                                     Grid.Column="0"
                                     Command="{Binding JoinServerByIdCommand}"
@@ -313,17 +294,14 @@ SPDX-License-Identifier: MPL-2.0
                                     BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}"
                                     BorderThickness="0,0,0,1">
                                     <Grid ColumnDefinitions="*,Auto">
-                                        <StackPanel
-                                            Orientation="Horizontal"
-                                            Spacing="8"
-                                            VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                                             <ic:Lucide
                                                 Icon="Layers"
                                                 Height="14"
                                                 Width="14"
                                                 VerticalAlignment="Center" />
                                             <TextBlock
-                                                Text="{x:Static resources:Strings.Menu_QuickPlay_ViewSubplaces}"
+                                                Text="{l:Tr Menu_QuickPlay_ViewSubplaces}"
                                                 FontSize="14"
                                                 FontWeight="SemiBold"
                                                 VerticalAlignment="Center" />
@@ -396,7 +374,7 @@ SPDX-License-Identifier: MPL-2.0
                                                                 VerticalContentAlignment="Center"
                                                                 VerticalAlignment="Center"
                                                                 Classes="Primary"
-                                                                ToolTip.Tip="{x:Static resources:Strings.Menu_QuickPlay_JoinGame}" />
+                                                                ToolTip.Tip="{l:Tr Menu_QuickPlay_JoinGame}" />
                                                         </Grid>
                                                     </Border>
                                                 </DataTemplate>
@@ -416,7 +394,7 @@ SPDX-License-Identifier: MPL-2.0
                                             Height="32"
                                             Foreground="{DynamicResource SystemAccentColor}" />
                                         <TextBlock
-                                            Text="{x:Static resources:Strings.Menu_QuickPlay_LoadingSubplaces}"
+                                            Text="{l:Tr Menu_QuickPlay_LoadingSubplaces}"
                                             FontSize="11"
                                             Opacity="0.6"
                                             HorizontalAlignment="Center" />
@@ -436,14 +414,14 @@ SPDX-License-Identifier: MPL-2.0
                                             HorizontalAlignment="Center" />
                                         <TextBlock
                                             IsVisible="{Binding !HasCurrentSearchPlace}"
-                                            Text="{x:Static resources:Strings.Menu_QuickPlay_NoSubplacesSelected}"
+                                            Text="{l:Tr Menu_QuickPlay_NoSubplacesSelected}"
                                             FontSize="11"
                                             Opacity="0.6"
                                             TextAlignment="Center"
                                             TextWrapping="Wrap" />
                                         <TextBlock
                                             IsVisible="{Binding HasCurrentSearchPlace}"
-                                            Text="{x:Static resources:Strings.Menu_QuickPlay_NoSubplacesFound}"
+                                            Text="{l:Tr Menu_QuickPlay_NoSubplacesFound}"
                                             FontSize="11"
                                             Opacity="0.6"
                                             TextAlignment="Center"
@@ -456,14 +434,12 @@ SPDX-License-Identifier: MPL-2.0
                 </Border>
 
                 <TabControl SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
-                    <TabItem Header="{x:Static resources:Strings.Menu_QuickPlay_ContinuePlaying}">
+                    <TabItem Header="{l:Tr Menu_QuickPlay_ContinuePlaying}">
                         <ui:TabItemHelper.Icon>
                             <ic:Lucide Icon="RotateCcwClock" />
                         </ui:TabItemHelper.Icon>
                         <Grid ClipToBounds="True">
-                            <ScrollViewer
-                                HorizontalScrollBarVisibility="Disabled"
-                                VerticalScrollBarVisibility="Auto">
+                            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                                 <ItemsControl
                                     ItemsSource="{Binding RecentGames}"
                                     ItemTemplate="{StaticResource GameCardTemplate}">
@@ -476,7 +452,7 @@ SPDX-License-Identifier: MPL-2.0
                             </ScrollViewer>
                             <TextBlock
                                 IsVisible="{Binding ShowRecentEmpty}"
-                                Text="{x:Static resources:Strings.Menu_QuickPlay_NoRecentGames}"
+                                Text="{l:Tr Menu_QuickPlay_NoRecentGames}"
                                 Opacity="0.6"
                                 IsHitTestVisible="False"
                                 HorizontalAlignment="Center"
@@ -490,7 +466,7 @@ SPDX-License-Identifier: MPL-2.0
                                 HorizontalAlignment="Center"
                                 VerticalAlignment="Center">
                                 <TextBlock
-                                    Text="{x:Static resources:Strings.Menu_QuickPlay_LoadingRecentGames}"
+                                    Text="{l:Tr Menu_QuickPlay_LoadingRecentGames}"
                                     FontSize="14"
                                     FontWeight="SemiBold"
                                     Opacity="0.9"
@@ -501,7 +477,7 @@ SPDX-License-Identifier: MPL-2.0
                                     Height="48"
                                     Foreground="{DynamicResource SystemAccentColor}" />
                                 <TextBlock
-                                    Text="{x:Static resources:Strings.Menu_QuickPlay_FetchingGameInfo}"
+                                    Text="{l:Tr Menu_QuickPlay_FetchingGameInfo}"
                                     FontSize="12"
                                     Opacity="0.6"
                                     HorizontalAlignment="Center" />
@@ -509,14 +485,12 @@ SPDX-License-Identifier: MPL-2.0
                         </Grid>
                     </TabItem>
 
-                    <TabItem Header="{x:Static resources:Strings.Menu_QuickPlay_Recommended}">
+                    <TabItem Header="{l:Tr Menu_QuickPlay_Recommended}">
                         <ui:TabItemHelper.Icon>
                             <ic:Lucide Icon="GamepadDirectional" />
                         </ui:TabItemHelper.Icon>
                         <Grid ClipToBounds="True">
-                            <ScrollViewer
-                                HorizontalScrollBarVisibility="Disabled"
-                                VerticalScrollBarVisibility="Auto">
+                            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                                 <ItemsControl
                                     ItemsSource="{Binding RecommendedGames}"
                                     ItemTemplate="{StaticResource GameCardTemplate}">
@@ -535,12 +509,12 @@ SPDX-License-Identifier: MPL-2.0
                                 VerticalAlignment="Center">
                                 <TextBlock
                                     IsVisible="{Binding IsLoggedIn}"
-                                    Text="{x:Static resources:Strings.Menu_QuickPlay_NoRecommendedGames}"
+                                    Text="{l:Tr Menu_QuickPlay_NoRecommendedGames}"
                                     Opacity="0.6"
                                     HorizontalAlignment="Center" />
                                 <TextBlock
                                     IsVisible="{Binding !IsLoggedIn}"
-                                    Text="{x:Static resources:Strings.Menu_QuickPlay_LoginToSeeRecommended}"
+                                    Text="{l:Tr Menu_QuickPlay_LoginToSeeRecommended}"
                                     Opacity="0.6"
                                     HorizontalAlignment="Center" />
                             </StackPanel>
@@ -553,7 +527,7 @@ SPDX-License-Identifier: MPL-2.0
                                 HorizontalAlignment="Center"
                                 VerticalAlignment="Center">
                                 <TextBlock
-                                    Text="{x:Static resources:Strings.Menu_QuickPlay_LoadingRecommended}"
+                                    Text="{l:Tr Menu_QuickPlay_LoadingRecommended}"
                                     FontSize="14"
                                     FontWeight="SemiBold"
                                     Opacity="0.9"
@@ -564,7 +538,7 @@ SPDX-License-Identifier: MPL-2.0
                                     Height="48"
                                     Foreground="{DynamicResource SystemAccentColor}" />
                                 <TextBlock
-                                    Text="{x:Static resources:Strings.Menu_QuickPlay_FetchingGameInfo}"
+                                    Text="{l:Tr Menu_QuickPlay_FetchingGameInfo}"
                                     FontSize="12"
                                     Opacity="0.6"
                                     HorizontalAlignment="Center" />
@@ -572,14 +546,12 @@ SPDX-License-Identifier: MPL-2.0
                         </Grid>
                     </TabItem>
 
-                    <TabItem Header="{x:Static resources:Strings.Menu_QuickPlay_Favorites}">
+                    <TabItem Header="{l:Tr Menu_QuickPlay_Favorites}">
                         <ui:TabItemHelper.Icon>
                             <ic:Lucide Icon="Star" />
                         </ui:TabItemHelper.Icon>
                         <Grid ClipToBounds="True">
-                            <ScrollViewer
-                                HorizontalScrollBarVisibility="Disabled"
-                                VerticalScrollBarVisibility="Auto">
+                            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                                 <ItemsControl
                                     ItemsSource="{Binding FavoriteGames}"
                                     ItemTemplate="{StaticResource GameCardTemplate}">
@@ -599,12 +571,12 @@ SPDX-License-Identifier: MPL-2.0
                                 VerticalAlignment="Center">
                                 <TextBlock
                                     IsVisible="{Binding IsLoggedIn}"
-                                    Text="{x:Static resources:Strings.Menu_QuickPlay_NoFavoriteGames}"
+                                    Text="{l:Tr Menu_QuickPlay_NoFavoriteGames}"
                                     Opacity="0.6"
                                     HorizontalAlignment="Center" />
                                 <TextBlock
                                     IsVisible="{Binding !IsLoggedIn}"
-                                    Text="{x:Static resources:Strings.Menu_QuickPlay_LoginToSeeFavorites}"
+                                    Text="{l:Tr Menu_QuickPlay_LoginToSeeFavorites}"
                                     Opacity="0.6"
                                     HorizontalAlignment="Center" />
                             </StackPanel>
@@ -617,7 +589,7 @@ SPDX-License-Identifier: MPL-2.0
                                 HorizontalAlignment="Center"
                                 VerticalAlignment="Center">
                                 <TextBlock
-                                    Text="{x:Static resources:Strings.Menu_QuickPlay_LoadingFavorites}"
+                                    Text="{l:Tr Menu_QuickPlay_LoadingFavorites}"
                                     FontSize="14"
                                     FontWeight="SemiBold"
                                     Opacity="0.9"
@@ -628,7 +600,7 @@ SPDX-License-Identifier: MPL-2.0
                                     Height="48"
                                     Foreground="{DynamicResource SystemAccentColor}" />
                                 <TextBlock
-                                    Text="{x:Static resources:Strings.Menu_QuickPlay_FetchingGameInfo}"
+                                    Text="{l:Tr Menu_QuickPlay_FetchingGameInfo}"
                                     FontSize="12"
                                     Opacity="0.6"
                                     HorizontalAlignment="Center" />
@@ -639,16 +611,10 @@ SPDX-License-Identifier: MPL-2.0
             </StackPanel>
         </ScrollViewer>
 
-        <Grid
-            IsVisible="{Binding IsJoiningBestRegion}"
-            Background="#99000000"
-            ZIndex="200">
-            <StackPanel
-                Spacing="16"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center">
+        <Grid IsVisible="{Binding IsJoiningBestRegion}" Background="#99000000" ZIndex="200">
+            <StackPanel Spacing="16" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <TextBlock
-                    Text="{x:Static resources:Strings.Menu_QuickPlay_FindingBestServer}"
+                    Text="{l:Tr Menu_QuickPlay_FindingBestServer}"
                     FontSize="14"
                     FontWeight="SemiBold"
                     Opacity="0.9"
@@ -659,7 +625,7 @@ SPDX-License-Identifier: MPL-2.0
                     Height="48"
                     Foreground="{DynamicResource SystemAccentColor}" />
                 <TextBlock
-                    Text="{x:Static resources:Strings.Menu_QuickPlay_CheckingServers}"
+                    Text="{l:Tr Menu_QuickPlay_CheckingServers}"
                     FontSize="12"
                     Opacity="0.7"
                     HorizontalAlignment="Center" />

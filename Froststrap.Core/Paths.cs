@@ -11,7 +11,18 @@ static class Paths
     public static string RoamingAppData => Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
     public static string Desktop => Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
     public static string WindowsStartMenu => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.StartMenu), "Programs");
-    public static string Process => Environment.ProcessPath!;
+    public static string Process
+    {
+        get
+        {
+            string? appImage = Environment.GetEnvironmentVariable("APPIMAGE");
+            return (!string.IsNullOrEmpty(appImage) && File.Exists(appImage))
+                ? appImage : Environment.ProcessPath!;
+        }
+    }
+
+    public static StringComparison Comparison { get; } = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+    public static StringComparer Comparer { get; } = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
 
     public static string ConfigRoot { get; private set; } = "";
     public static string DataRoot { get; private set; } = "";
@@ -69,8 +80,7 @@ static class Paths
         string fullRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
         string full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.Combine(fullRoot, name)));
 
-        StringComparison comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-        if (!string.Equals(Path.GetDirectoryName(full), fullRoot, comparison))
+        if (!string.Equals(Path.GetDirectoryName(full), fullRoot, Comparison))
             return false;
 
         directory = full;

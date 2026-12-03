@@ -78,8 +78,6 @@ namespace Froststrap.UI.Elements.Onboarding
             Navigate(page);
         }
 
-        public void SetNextButtonText(string text) => _viewModel.SetNextButtonText(text);
-
         #region Navigation methods
 
         public bool Navigate(Type pageType)
@@ -113,10 +111,7 @@ namespace Froststrap.UI.Elements.Onboarding
             if (index >= 0)
                 RootNavigation.CurrentIndex = index;
 
-            if (_currentPage == _pages.Last())
-                SetNextButtonText(Strings.Common_Finish);
-            else
-                SetNextButtonText(Strings.Common_Next);
+            _viewModel.IsLastPage = _currentPage == _pages.Last();
 
             _viewModel.BackButtonEnabled = _currentPage != _pages.First();
 

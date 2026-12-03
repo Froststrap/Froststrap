@@ -104,7 +104,7 @@ internal sealed class NativeLauncher(IClientLayout layout) : IClientLauncher
         if (launch.Length == 0)
             return $"-n \"{bundlePath}\"";
 
-        if (launch.StartsWith('-'))
+        if (launch.StartsWith('-', StringComparison.Ordinal))
             return $"-n \"{bundlePath}\" --args {launch}";
 
         App.Logger.Info("Delivering the launch url to Roblox through Launch Services");
