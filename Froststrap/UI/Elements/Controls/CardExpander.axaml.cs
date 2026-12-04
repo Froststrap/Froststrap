@@ -232,4 +232,30 @@ namespace Froststrap.UI.Elements.Controls
             ];
         }
     }
+
+    internal sealed class ExpanderContentPanel : Panel
+    {
+        protected override Size MeasureOverride(Size availableSize)
+        {
+            var unconstrained = new Size(availableSize.Width, double.PositiveInfinity);
+            double width = 0, height = 0;
+
+            foreach (var child in Children)
+            {
+                child.Measure(unconstrained);
+                width = Math.Max(width, child.DesiredSize.Width);
+                height = Math.Max(height, child.DesiredSize.Height);
+            }
+
+            return new Size(width, Math.Min(height, availableSize.Height));
+        }
+
+        protected override Size ArrangeOverride(Size finalSize)
+        {
+            foreach (var child in Children)
+                child.Arrange(new Rect(0, 0, finalSize.Width, child.DesiredSize.Height));
+
+            return finalSize;
+        }
+    }
 }

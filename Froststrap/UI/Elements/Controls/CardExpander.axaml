@@ -77,7 +77,9 @@ SPDX-License-Identifier: MPL-2.0
                         <Border Name="PART_ContentContainer"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 ClipToBounds="True">
-                            <ContentPresenter Name="PART_ContentPresenter" Padding="16"/>
+                            <controls:ExpanderContentPanel>
+                                <ContentPresenter Name="PART_ContentPresenter" Padding="16" />
+                            </controls:ExpanderContentPanel>
                         </Border>
                     </StackPanel>
                 </controls:Card>
@@ -136,7 +138,9 @@ SPDX-License-Identifier: MPL-2.0
                         <Border Name="PART_ContentContainer"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 ClipToBounds="True">
-                            <ContentPresenter Name="PART_ContentPresenter" Padding="16" />
+                            <controls:ExpanderContentPanel>
+                                <ContentPresenter Name="PART_ContentPresenter" Padding="16" />
+                            </controls:ExpanderContentPanel>
                         </Border>
                     </StackPanel>
                 </controls:Card>
