@@ -40,6 +40,28 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware
 
     public static bool IsStagingPages { get; private set; }
 
+    private static readonly FluentEntranceTransition pageTransition = new() { VerticalOffset = 40, Duration = TimeSpan.FromMilliseconds(250) };
+    private CancellationTokenSource? pageTransitionCts;
+    private Control? currentPageView;
+    private readonly Dictionary<Control, object> hostedPages = [];
+
+    public static void OnShown(Control page, Action action)
+    {
+        page.AttachedToVisualTree += (_, _) =>
+        {
+            if (!IsStagingPages && page.IsVisible)
+                action();
+        };
+
+        page.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == IsVisibleProperty && page.IsVisible && !IsStagingPages && TopLevel.GetTopLevel(page) is not null)
+                action();
+        };
+    }
+
+    private static bool DetachWhenHidden(Control view) => view is ModGeneratorPage or CommunityModsPage;
+
     public static WindowNotificationManager? NotificationManager { get; private set; }
 
     private static Models.Persistable.WindowState State => App.State.Prop.SettingsWindow;
@@ -152,8 +174,8 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware
     {
         await Task.Delay(400);
 
-        var stagingArea = this.FindControl<Border>("OffscreenPrewarmCanvas");
-        if (stagingArea == null || _viewModel == null)
+        var host = this.FindControl<Panel>("PageHost");
+        if (host == null || _viewModel == null)
             return;
 
         foreach (string pageTag in GetPrewarmPages())
@@ -163,24 +185,27 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware
 
             await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
 
-            Control? view = null;
             try
             {
                 if (_viewModel.PrewarmPage(pageTag) is not { } viewModel)
                     continue;
 
-                view = ResolveViewForViewModel(viewModel);
+                var view = ResolveViewForViewModel(viewModel);
                 if (view == null)
                     continue;
 
                 view.DataContext = viewModel;
                 _pageViews.AddOrUpdate(viewModel, view);
 
-                stagingArea.IsVisible = true;
+                view.Opacity = 0;
+                view.IsHitTestVisible = false;
+                view.ZIndex = -1;
+
                 IsStagingPages = true;
                 try
                 {
-                    stagingArea.Child = view;
+                    host.Children.Add(view);
+                    hostedPages[view] = viewModel;
                 }
                 finally
                 {
@@ -190,8 +215,15 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware
                 await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Render);
                 await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
 
-                if (ReferenceEquals(stagingArea.Child, view) && !_indexedPageTags.Contains(pageTag)
-                    && _pageInfo.TryGetValue(pageTag, out var info))
+                if (!ReferenceEquals(currentPageView, view))
+                {
+                    view.IsVisible = false;
+                    view.ClearValue(OpacityProperty);
+                    view.ClearValue(IsHitTestVisibleProperty);
+                    view.ClearValue(ZIndexProperty);
+                }
+
+                if (!_indexedPageTags.Contains(pageTag) && _pageInfo.TryGetValue(pageTag, out var info))
                 {
                     IndexPage(view, pageTag, info.Title(), info.Icon);
                     _indexedPageTags.Add(pageTag);
@@ -200,12 +232,6 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware
             catch (Exception ex)
             {
                 App.Logger.Warn($"Couldn't prepare the {pageTag} page: {ex.Message}");
-            }
-            finally
-            {
-                if (view != null && ReferenceEquals(stagingArea.Child, view))
-                    stagingArea.Child = null;
-                stagingArea.IsVisible = false;
             }
 
             await Task.Delay(50);
@@ -377,40 +403,80 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware
     {
         SaveCurrentPage();
 
-        var pageControl = this.FindControl<TransitioningContentControl>("PageContentControl");
-        if (pageControl == null || viewModel == null) return;
+        var host = this.FindControl<Panel>("PageHost");
+        if (host == null || viewModel == null) return;
 
         string pageTag = _viewModel?.SelectedPage ?? "";
         bool isCachedView = _pageViews.TryGetValue(viewModel, out var view);
         view ??= ResolveViewForViewModel(viewModel);
         if (view == null) return;
 
-        if (ReferenceEquals(pageControl.Content, view)) return;
+        if (ReferenceEquals(currentPageView, view)) return;
 
-        if (pageControl.Content is Control previousPage
-            && previousPage.DataContext is IDisposable previousViewModel
-            && !ReferenceEquals(previousViewModel, viewModel)
-            && _viewModel?.IsCachedPage(previousViewModel) != true)
+        Control? previousView = currentPageView;
+        bool keepPrevious = false;
+
+        if (previousView != null)
         {
-            previousViewModel.Dispose();
+            hostedPages.TryGetValue(previousView, out var previousPageViewModel);
+            bool previousCached = previousPageViewModel != null && _viewModel?.IsCachedPage(previousPageViewModel) == true;
+
+            if (previousView.DataContext is IDisposable previousViewModel
+                && !ReferenceEquals(previousViewModel, viewModel)
+                && _viewModel?.IsCachedPage(previousViewModel) != true)
+            {
+                previousViewModel.Dispose();
+            }
+
+            keepPrevious = previousCached && !DetachWhenHidden(previousView);
+            if (!keepPrevious)
+            {
+                host.Children.Remove(previousView);
+                hostedPages.Remove(previousView);
+            }
         }
 
         if (!isCachedView && _viewModel?.IsCachedPage(viewModel) == true)
             _pageViews.AddOrUpdate(viewModel, view);
 
-        switch (view.GetVisualParent())
-        {
-            case ContentPresenter presenter:
-                presenter.Content = null;
-                break;
-            case Border staging when staging.Name == "OffscreenPrewarmCanvas":
-                staging.Child = null;
-                break;
-        }
+        if (view.GetVisualParent() is Border staging && staging.Name == "OffscreenPrewarmCanvas")
+            staging.Child = null;
 
         if (!ReferenceEquals(view.DataContext, viewModel))
             view.DataContext = viewModel;
-        pageControl.Content = view;
+
+        view.ClearValue(OpacityProperty);
+        view.ClearValue(IsHitTestVisibleProperty);
+        view.ClearValue(ZIndexProperty);
+
+        currentPageView = view;
+
+        if (!host.Children.Contains(view))
+        {
+            view.IsVisible = false;
+            host.Children.Add(view);
+        }
+        hostedPages[view] = viewModel;
+
+        foreach (var child in host.Children.ToList())
+        {
+            if (ReferenceEquals(child, view) || (keepPrevious && ReferenceEquals(child, previousView)))
+                continue;
+
+            if (hostedPages.TryGetValue(child, out var hostedViewModel) && _viewModel?.IsCachedPage(hostedViewModel) == true)
+            {
+                child.IsVisible = false;
+            }
+            else
+            {
+                host.Children.Remove(child);
+                hostedPages.Remove(child);
+            }
+        }
+
+        pageTransitionCts?.Cancel();
+        pageTransitionCts = new CancellationTokenSource();
+        _ = RunPageTransition(keepPrevious ? previousView : null, view, pageTransitionCts.Token);
 
         Dispatcher.UIThread.Post(() =>
         {
@@ -430,6 +496,30 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware
                 }, DispatcherPriority.Render);
             }
         }, DispatcherPriority.Background);
+    }
+
+    private async Task RunPageTransition(Control? from, Control to, CancellationToken token)
+    {
+        // the slide-in only applies its first frame on the next animation tick, so start hidden to avoid a flash
+        if (!App.Settings.Prop.DisableAnimations)
+            to.Opacity = 0;
+
+        try
+        {
+            await pageTransition.Start(from, to, true, token);
+        }
+        catch (Exception ex)
+        {
+            App.Logger.Warn($"Page transition failed: {ex.Message}");
+            to.IsVisible = true;
+        }
+        finally
+        {
+            to.ClearValue(OpacityProperty);
+
+            if (from != null && !ReferenceEquals(currentPageView, from))
+                from.IsVisible = false;
+        }
     }
 
     private void NavView_ItemInvoked(object? sender, FANavigationViewItemInvokedEventArgs e)
@@ -852,8 +942,7 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware
     {
         try
         {
-            var pageControl = this.FindControl<TransitioningContentControl>("PageContentControl");
-            if (pageControl?.Content is not Control pageView) return;
+            if (currentPageView is not { } pageView) return;
 
             if (!string.IsNullOrWhiteSpace(item.ParentSectionName))
             {

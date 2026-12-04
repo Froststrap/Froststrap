@@ -15,7 +15,6 @@ SPDX-License-Identifier: MPL-2.0
     xmlns:local="using:Froststrap.UI.Elements.Settings"
     xmlns:enums="using:Froststrap.Enums"
     xmlns:l="using:Froststrap.UI.Localisation"
-    xmlns:transitions="using:Froststrap.UI.Utility"
     xmlns:ui="using:FluentAvalonia.UI.Controls"
     xmlns:vm="using:Froststrap.UI.ViewModels.Settings"
     Title="{l:Tr Menu_Title}"
@@ -229,16 +228,10 @@ SPDX-License-Identifier: MPL-2.0
                         IsClosable="False"
                         Severity="Informational" />
                     <Panel Grid.Row="1">
-                        <TransitioningContentControl
-                            x:Name="PageContentControl"
+                        <Panel
+                            x:Name="PageHost"
                             TextOptions.TextHintingMode="None"
-                            TextOptions.BaselinePixelAlignment="Unaligned"
-                            HorizontalContentAlignment="Stretch"
-                            VerticalAlignment="Stretch">
-                            <TransitioningContentControl.PageTransition>
-                                <transitions:FluentEntranceTransition VerticalOffset="40" Duration="0:0:0.25" />
-                            </TransitioningContentControl.PageTransition>
-                        </TransitioningContentControl>
+                            TextOptions.BaselinePixelAlignment="Unaligned" />
                     </Panel>
                 </Grid>
             </ui:FANavigationView.Content>

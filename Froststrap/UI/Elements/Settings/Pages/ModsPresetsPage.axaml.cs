@@ -23,7 +23,7 @@ namespace Froststrap.UI.Elements.Settings.Pages
         public ModsPresetsPage()
         {
             InitializeComponent();
-            AttachedToVisualTree += (_, _) => { if (!MainWindow.IsStagingPages) App.FrostRPC?.SetPage("Preset Mods"); };
+            MainWindow.OnShown(this, () => App.FrostRPC?.SetPage("Preset Mods"));
             this.DataContextChanged += OnDataContextChanged;
         }
 

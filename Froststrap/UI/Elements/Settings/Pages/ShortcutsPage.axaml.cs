@@ -11,7 +11,7 @@ namespace Froststrap.UI.Elements.Settings.Pages
         public ShortcutsPage()
         {
             InitializeComponent();
-            AttachedToVisualTree += (_, _) => { if (!MainWindow.IsStagingPages) App.FrostRPC?.SetPage("Shortcut"); };
+            MainWindow.OnShown(this, () => App.FrostRPC?.SetPage("Shortcut"));
         }
     }
 }
