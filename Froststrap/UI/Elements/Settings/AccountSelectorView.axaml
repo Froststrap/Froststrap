@@ -10,6 +10,7 @@ SPDX-License-Identifier: MPL-2.0
              xmlns:l="using:Froststrap.UI.Localisation"
              xmlns:controls="using:Froststrap.UI.Elements.Controls"
              xmlns:vm="using:Froststrap.UI.ViewModels.Settings"
+             xmlns:models="using:Froststrap.Models"
              xmlns:utility="using:Froststrap.UI.Utility"
              x:Class="Froststrap.UI.Elements.Settings.AccountSelectorView"
              x:DataType="vm:AccountSelectorViewModel">
@@ -81,11 +82,17 @@ SPDX-License-Identifier: MPL-2.0
                 <Panel VerticalAlignment="Center">
                     <StackPanel Orientation="Vertical" VerticalAlignment="Center" Spacing="1" HorizontalAlignment="Stretch"
                                 IsVisible="{Binding CurrentAccount, Converter={x:Static ObjectConverters.IsNotNull}}">
-                        <TextBlock Text="{Binding CurrentAccount.DisplayName}"
-                                   FontSize="11"
-                                   FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                   TextTrimming="CharacterEllipsis"/>
+                        <ContentControl Content="{Binding CurrentAccount}" HorizontalContentAlignment="Stretch">
+                            <ContentControl.ContentTemplate>
+                                <DataTemplate x:DataType="models:AccountManagerAccount">
+                                    <TextBlock Text="{Binding DisplayName}"
+                                               FontSize="11"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                               TextTrimming="CharacterEllipsis"/>
+                                </DataTemplate>
+                            </ContentControl.ContentTemplate>
+                        </ContentControl>
                         <TextBlock Text="{Binding CurrentAccountDisplayName}"
                                    FontSize="9"
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"

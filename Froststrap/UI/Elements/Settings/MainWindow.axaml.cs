@@ -33,6 +33,7 @@ using System.ComponentModel;
 
 namespace Froststrap.UI.Elements.Settings;
 
+[SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable", Justification = "Deliberate: the page transition source is disposed when it's replaced and in the Closed handler")]
 internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware
 {
     protected override bool ApplyTopPadding => false;
@@ -399,6 +400,7 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware
         ["channels"] = (() => Strings.Common_Deployment, LucideIconNames.HardDriveUpload)
     };
 
+    [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "Deliberate: page views are long-lived UI objects owned by the page host")]
     private void UpdatePageView(object? viewModel)
     {
         SaveCurrentPage();
@@ -475,6 +477,7 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware
         }
 
         pageTransitionCts?.Cancel();
+        pageTransitionCts?.Dispose();
         pageTransitionCts = new CancellationTokenSource();
         _ = RunPageTransition(keepPrevious ? previousView : null, view, pageTransitionCts.Token);
 
@@ -1034,6 +1037,10 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware
 
     private void MainWindow_Closed(object? sender, EventArgs e)
     {
+        pageTransitionCts?.Cancel();
+        pageTransitionCts?.Dispose();
+        pageTransitionCts = null;
+
         if (_remoteDataHandler != null)
         {
             App.RemoteData.Unsubscribe(_remoteDataHandler);
