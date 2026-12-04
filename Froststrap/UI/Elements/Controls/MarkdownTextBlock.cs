@@ -146,7 +146,7 @@ namespace Froststrap.UI.Elements.Controls
                 if (emphasisInline.DelimiterChar == '=')
                 {
                     span.Background = (IBrush)Application.Current!.FindResource("AccentFillColorSelectedTextBackgroundBrush")!;
-                    span.Foreground = (IBrush)Application.Current!.FindResource("SystemAccentColor")!;
+                    span.Foreground = new SolidColorBrush((Color)Application.Current!.FindResource("SystemAccentColor")!);
                 }
 
                 foreach (var child in emphasisInline)
