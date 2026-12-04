@@ -161,6 +161,7 @@
   "ContextMenu_GameHistory_Description": "Games will appear here as you leave them or teleport within them. Not all servers will be rejoinable.",
   "ContextMenu_GameHistory_Rejoin": "Rejoin",
   "ContextMenu_GameHistory_Title": "Game History",
+  "ContextMenu_OpenSettings": "Open Settings",
   "ContextMenu_ServerDetails_Notification_Text": "Location: {0}\nUptime: {1}",
   "ContextMenu_ServerDetails_Notification_Text_ServerID": "Location: {0}\nServer ID: {1}",
   "ContextMenu_ServerInformation_AccessCode": "Access Code",

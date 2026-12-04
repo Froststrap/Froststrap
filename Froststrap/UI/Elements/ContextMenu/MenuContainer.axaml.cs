@@ -68,7 +68,7 @@ namespace Froststrap.UI.Elements.ContextMenu
             AutoJoinRegionMenuItem = items.ElementAtOrDefault(6);
             ServerDetailsMenuItem = items.ElementAtOrDefault(7);
             GameHistoryMenuItem = items.ElementAtOrDefault(8);
-            CloseRobloxMenuItem = items.ElementAtOrDefault(10);
+            CloseRobloxMenuItem = items.ElementAtOrDefault(11);
         }
 
         public MenuContainer(Session session) : this()
@@ -225,6 +225,8 @@ namespace Froststrap.UI.Elements.ContextMenu
 
         private void ServerDetailsMenuItem_Click(object? sender, EventArgs e) => ShowServerInformationWindow();
         private void CloseRobloxMenuItem_Click(object? sender, EventArgs e) => session?.KillRobloxProcess();
+
+        private void OpenSettingsMenuItem_Click(object? sender, EventArgs e) => LaunchHandler.LaunchSettings();
 
         private void JoinLastServerMenuItem_Click(object? sender, EventArgs e)
         {
