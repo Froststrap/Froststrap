@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
+#![no_std]
+
 pub mod cs;
 pub mod registration;
 
