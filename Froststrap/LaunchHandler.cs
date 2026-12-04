@@ -316,10 +316,32 @@ internal static class LaunchHandler
         };
     }
 
+    private static int launchInProgress;
+
     public static async Task LaunchRoblox(LaunchMode launchMode)
     {
         if (launchMode == LaunchMode.None)
             throw new InvalidOperationException("No Roblox launch mode set");
+
+        if (Interlocked.Exchange(ref launchInProgress, 1) == 1)
+        {
+            App.Logger.Warn("A launch is already in progress, ignoring this one");
+            return;
+        }
+
+        try
+        {
+            await StartLaunch(launchMode);
+        }
+        catch
+        {
+            Volatile.Write(ref launchInProgress, 0);
+            throw;
+        }
+    }
+
+    private static async Task StartLaunch(LaunchMode launchMode)
+    {
 
         if (OperatingSystem.IsWindows() && !File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "mfplat.dll")))
         {
@@ -336,6 +358,7 @@ internal static class LaunchHandler
 
             if (result != MessageBoxResult.Yes)
             {
+                Volatile.Write(ref launchInProgress, 0);
                 EndLaunch();
                 return;
             }
@@ -343,24 +366,25 @@ internal static class LaunchHandler
 
         // start bootstrapper and show the bootstrapper modal if we're not running silently
         App.Logger.Info("Initializing bootstrapper");
-        App.Bootstrapper = new Bootstrapper(launchMode);
+        var bootstrapper = new Bootstrapper(launchMode);
+        App.Bootstrapper = bootstrapper;
         IBootstrapperDialog? dialog = null;
 
         try
         {
             ThemeCycler.HandleLaunchCycle();
             dialog = await App.Settings.Prop.BootstrapperStyle.GetNew();
-            App.Bootstrapper.Dialog = dialog;
-            dialog.Bootstrapper = App.Bootstrapper;
+            bootstrapper.Dialog = dialog;
+            dialog.Bootstrapper = bootstrapper;
         }
         catch (Exception ex)
         {
             App.Logger.Error(ex, "Failed to create the bootstrapper dialog, launching without one");
-            App.Bootstrapper.Dialog = null;
+            bootstrapper.Dialog = null;
             dialog = null;
         }
 
-        _ = Task.Run(App.Bootstrapper.Run).ContinueWith(async t =>
+        _ = Task.Run(bootstrapper.Run).ContinueWith(async t =>
         {
             App.Logger.Info("Bootstrapper task has finished");
 
@@ -372,10 +396,13 @@ internal static class LaunchHandler
                     await App.FinalizeExceptionHandling(t.Exception);
             }
 
-            SessionData? sessionData = App.Bootstrapper.PendingSessionData;
+            SessionData? sessionData = bootstrapper.PendingSessionData;
 
-            App.Bootstrapper.Dispose();
-            App.Bootstrapper = null;
+            bootstrapper.Dispose();
+            if (App.Bootstrapper == bootstrapper)
+                App.Bootstrapper = null;
+
+            Volatile.Write(ref launchInProgress, 0);
 
             if (sessionData is null)
             {
@@ -400,7 +427,7 @@ internal static class LaunchHandler
         catch (Exception ex)
         {
             App.Logger.Error(ex, "Failed to show the bootstrapper dialog, continuing without it");
-            App.Bootstrapper.Dialog = null;
+            bootstrapper.Dialog = null;
         }
 
         App.Logger.Info("Bootstrapper started, this process may hand off to the session when it finishes");
