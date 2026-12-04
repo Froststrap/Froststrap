@@ -33,7 +33,7 @@ strip = "symbols"
 panic = "abort"
 incremental = false
 
-[profile.release.package.mod-generator]
+[profile.release.package.modgenerator]
 opt-level = 3
 
 [profile.release.package.clipper2-rust]
@@ -87,7 +87,7 @@ opt-level = 3
 [profile.dev.package."*"]
 opt-level = 3
 
-[profile.dev.package.mod-generator]
+[profile.dev.package.modgenerator]
 opt-level = 3
 
 [workspace.dependencies]

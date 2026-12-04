@@ -43,7 +43,7 @@ public static unsafe class NativeLog
             (IntPtr)(delegate* unmanaged[Cdecl]<int, byte*, byte*, void>)&OnLog;
 
         SetLogger("notify", InternalNativeNotify.SetLogger, callback);
-        SetLogger("mod_generator", InternalModGenerator.SetLogger, callback);
+        SetLogger("modgenerator", InternalModGenerator.SetLogger, callback);
 
         if (OperatingSystem.IsMacOS())
         {
