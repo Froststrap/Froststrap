@@ -347,7 +347,7 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
         ViewReviewsCommand = new RelayCommand<QuickPlayGameItem>(async item =>
         {
             if (item == null || MainWindow.Instance is not { } owner) return;
-            var dialog = new RoReviewsDialog(item.PlaceId, item.Name);
+            var dialog = new RoReviewsDialog(item.PlaceId, item.Name, item.ThumbnailUrl);
             await dialog.ShowDialog(owner);
         });
 

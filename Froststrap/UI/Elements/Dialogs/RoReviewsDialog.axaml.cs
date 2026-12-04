@@ -10,9 +10,12 @@ namespace Froststrap.UI.Elements.Dialogs;
 
 internal partial class RoReviewsDialog : Base.AvaloniaWindow
 {
-    public RoReviewsDialog(long targetId, string gameName) : this()
+    public RoReviewsDialog(long targetId, string gameName, string? thumbnailUrl = null) : this()
     {
-        DataContext = new RoReviewsViewModel(targetId, gameName);
+        DataContext = new RoReviewsViewModel(targetId, gameName)
+        {
+            GameThumbnailUrl = thumbnailUrl
+        };
     }
 
     public RoReviewsDialog()
@@ -44,5 +47,11 @@ internal partial class RoReviewsDialog : Base.AvaloniaWindow
     {
         base.OnClosed(e);
         (DataContext as IDisposable)?.Dispose();
+    }
+
+    private void OnHeaderPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+            BeginMoveDrag(e);
     }
 }

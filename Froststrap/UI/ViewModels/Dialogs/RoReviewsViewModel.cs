@@ -45,6 +45,12 @@ internal sealed class RoReviewsViewModel : NotifyPropertyChangedViewModel, IDisp
         }
     }
     public int CharacterCount => Draft.Length;
+    private string? _gameThumbnailUrl;
+    public string? GameThumbnailUrl
+    {
+        get => _gameThumbnailUrl;
+        set => SetProperty(ref _gameThumbnailUrl, value);
+    }
 
     public IAsyncRelayCommand AuthorizeCommand { get; }
     public IAsyncRelayCommand SubmitCommand { get; }
@@ -91,35 +97,60 @@ internal sealed class RoReviewsViewModel : NotifyPropertyChangedViewModel, IDisp
             if (authUrl == null || sessionId == null) throw new InvalidOperationException(Strings.RoReviews_AuthorizationFailed);
 
             Process.Start(new ProcessStartInfo(authUrl) { UseShellExecute = true });
+            int consecutiveFailures = 0;
             while (!_cancellation.IsCancellationRequested)
             {
                 await Task.Delay(TimeSpan.FromSeconds(2), _cancellation.Token);
-                using var statusResponse = await SendAsync(HttpMethod.Get, $"/api/roblox/oauth/status/{Uri.EscapeDataString(sessionId)}", null, includeAuth: false);
-                var status = await JsonHelper.ReadFromJsonAsync<JsonElement>(statusResponse.Content, _cancellation.Token);
-                if (string.Equals(GetString(status, "status"), "ok", StringComparison.OrdinalIgnoreCase))
+                try
                 {
-                    _sessionToken = GetString(status, "session_token");
-                    if (string.IsNullOrWhiteSpace(_sessionToken))
-                        throw new InvalidOperationException(Strings.RoReviews_AuthorizationFailed);
-
-                    AccountSecurity.SetCredential("RoReviews", _sessionToken);
-                    if (GetLong(status, "user_id") is long authenticatedUserId)
+                    using var statusResponse = await SendAsync(HttpMethod.Get, $"/api/roblox/oauth/status/{Uri.EscapeDataString(sessionId)}", null, includeAuth: false);
+                    var status = await JsonHelper.ReadFromJsonAsync<JsonElement>(statusResponse.Content, _cancellation.Token);
+                    consecutiveFailures = 0;
+                    if (string.Equals(GetString(status, "status"), "ok", StringComparison.OrdinalIgnoreCase))
                     {
-                        _userId = authenticatedUserId;
-                        AccountSecurity.SetCredential("RoReviewsUserId", authenticatedUserId.ToString(CultureInfo.InvariantCulture));
+                        _sessionToken = GetString(status, "session_token");
+                        if (string.IsNullOrWhiteSpace(_sessionToken))
+                            throw new InvalidOperationException(Strings.RoReviews_AuthorizationFailed);
+
+                        AccountSecurity.SetCredential("RoReviews", _sessionToken);
+                        if (GetLong(status, "user_id") is long authenticatedUserId)
+                        {
+                            _userId = authenticatedUserId;
+                            AccountSecurity.SetCredential("RoReviewsUserId", authenticatedUserId.ToString(CultureInfo.InvariantCulture));
+                        }
+                        OnPropertyChanged(nameof(IsAuthenticated));
+                        SubmitCommand.NotifyCanExecuteChanged();
+                        await LoadReviewsAsync();
+                        return;
                     }
-                    OnPropertyChanged(nameof(IsAuthenticated));
-                    SubmitCommand.NotifyCanExecuteChanged();
-                    await LoadReviewsAsync();
-                    return;
+                    if (string.Equals(GetString(status, "status"), "expired", StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidOperationException(Strings.RoReviews_AuthorizationExpired);
                 }
-                if (string.Equals(GetString(status, "status"), "expired", StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidOperationException(Strings.RoReviews_AuthorizationExpired);
+                catch (Exception ex) when (IsTransientNetworkError(ex))
+                {
+                    consecutiveFailures++;
+                    if (consecutiveFailures >= 10)
+                    {
+                        App.Logger.Error($"RoReviews authorization failed after {consecutiveFailures} consecutive network errors: {ex.Message}");
+                        throw;
+                    }
+                    App.Logger.Warn($"RoReviews status poll transient error (attempt {consecutiveFailures}): {ex.Message}");
+                }
             }
         }
         catch (OperationCanceledException) when (_cancellation.IsCancellationRequested) { }
         catch (Exception ex) { App.Logger.Error($"RoReviews authorization failed: {ex.Message}"); }
         finally { IsLoading = false; }
+    }
+
+    private static bool IsTransientNetworkError(Exception ex)
+    {
+        return ex is HttpRequestException
+            || ex is System.Net.Sockets.SocketException
+            || ex is System.Security.Authentication.AuthenticationException
+            || ex is System.IO.IOException
+            || ex is TaskCanceledException
+            || (ex.InnerException != null && IsTransientNetworkError(ex.InnerException));
     }
 
     private async Task LoadReviewsAsync(bool showLoading = true)
