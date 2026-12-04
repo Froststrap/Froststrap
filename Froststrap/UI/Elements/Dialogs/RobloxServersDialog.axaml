@@ -115,14 +115,15 @@ SPDX-License-Identifier: MPL-2.0
 									<Grid ColumnDefinitions="*,Auto,Auto">
 										<StackPanel Grid.Column="0" MinWidth="150" VerticalAlignment="Center" Spacing="4">
 											<StackPanel Orientation="Horizontal" Spacing="8">
-												<ic:Lucide Icon="Globe" Height="14" Width="14" />
+												<ic:Lucide Icon="Globe" Height="14" Width="14" VerticalAlignment="Center" />
 												<TextBlock Text="{Binding Region}" FontWeight="SemiBold" VerticalAlignment="Center"/>
-												<Border Margin="4,0,0,0" Padding="5,1" CornerRadius="4"
+												<Border Margin="4,0,0,0" Padding="6,3" CornerRadius="4" VerticalAlignment="Center"
                                                         Background="{DynamicResource AccentButtonBackground}"
                                                         IsVisible="{Binding IsLatest}">
 													<TextBlock Text="{l:Tr Menu_QuickPlay_Latest}"
                                                                Foreground="{DynamicResource AccentButtonForeground}"
-                                                               FontSize="8" />
+                                                               FontSize="8"
+                                                               VerticalAlignment="Center" />
 												</Border>
 											</StackPanel>
 
