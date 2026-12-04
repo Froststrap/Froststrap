@@ -243,9 +243,10 @@ jobs:
         run: |
           apt="$RUNNER_TEMP/apt-jammy"
           mkdir -p "$apt"/{lists/partial,cache/archives/partial,sources.list.d,preferences.d,debs} "$SYSROOT"
+          touch "$apt/status"
           echo "deb [arch=amd64 signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] http://azure.archive.ubuntu.com/ubuntu jammy main" > "$apt/sources.list"
           opts=(-o Dir::Etc::SourceList="$apt/sources.list" -o Dir::Etc::SourceParts="$apt/sources.list.d"
-                -o Dir::Etc::PreferencesParts="$apt/preferences.d" -o Dir::State::Lists="$apt/lists"
+                -o Dir::Etc::PreferencesParts="$apt/preferences.d" -o Dir::State::Lists="$apt/lists" -o Dir::State::status="$apt/status"
                 -o Dir::Cache="$apt/cache" -o Debug::NoLocking=1 -o Acquire::Retries=5)
           apt-get "${opts[@]}" update
           cd "$apt/debs"
