@@ -69,9 +69,11 @@ internal sealed class NativeLauncher(IClientLayout layout) : IClientLauncher
         {
             throw new OperationCanceledException(ex.Message, ex);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
             // attempt a reinstall on next launch
+            App.Logger.Warn($"Failed to start the client ({ex.Message}); removing {executablePath} so it is reinstalled on next launch");
+
             try
             {
                 if (install.IsBundle)

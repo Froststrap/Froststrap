@@ -73,6 +73,33 @@ internal sealed class Bootstrapper : IDisposable
         }
     }
 
+    private string DescribeUpgradeReason()
+    {
+        switch (UpgradeReason)
+        {
+            case InstallReason.Forced:
+                return App.LaunchSettings.ForceFlag.Active
+                    ? "forced via the --force launch flag"
+                    : "forced via the 'Force Roblox reinstallation' setting";
+
+            case InstallReason.FirstInstall:
+                return "no installed version is recorded (first install)";
+
+            case InstallReason.Missing:
+                return $"the client executable is missing ({AppData.ExecutablePath})";
+
+            case InstallReason.Repair:
+                var missing = TargetClient.Layout.RequiredFiles
+                    .Where(file => !File.Exists(Path.Combine(CurrentDirectory, file)));
+                return $"required files are missing from {CurrentDirectory}: {string.Join(", ", missing)}";
+        }
+
+        if (AppData.DistributionState.VersionGuid != _latestVersionGuid)
+            return $"a new version is available ({AppData.DistributionState.VersionGuid} -> {_latestVersionGuid})";
+
+        return "unknown";
+    }
+
     private DeploymentInstaller? _installer;
 
 
@@ -257,6 +284,8 @@ internal sealed class Bootstrapper : IDisposable
 
                 if (AppData.DistributionState.VersionGuid != _latestVersionGuid || MustUpgrade)
                 {
+                    App.Logger.Info($"{TargetClient.DisplayName}: Install required because {DescribeUpgradeReason()}");
+
                     if (MustUpgrade)
                         await BackgroundUpdate.StopAsync();
 
@@ -275,7 +304,7 @@ internal sealed class Bootstrapper : IDisposable
             {
                 if (MustUpgrade)
                 {
-                    App.Logger.Debug($"{TargetClient.DisplayName}: Force reinstall enabled.");
+                    App.Logger.Info($"{TargetClient.DisplayName}: Reinstalling because {DescribeUpgradeReason()}");
 
                     if (TargetClient.ResetInstalledPackages())
                         App.State.Prop.ForceReinstall = false;
