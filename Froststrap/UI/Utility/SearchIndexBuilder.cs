@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 using Avalonia.Controls;
-using Avalonia.VisualTree;
+using Avalonia.LogicalTree;
 using Froststrap.UI.Elements.Controls;
 
 namespace Froststrap.UI.Utility
@@ -17,6 +17,7 @@ namespace Froststrap.UI.Utility
     {
         private readonly Dictionary<string, List<SearchBarItem>> _pageIndexCache = [];
 
+        public void Clear() => _pageIndexCache.Clear();
 
         public List<SearchBarItem> ScanRenderedPageForElements(Control pageView, string pageTag)
         {
@@ -50,8 +51,9 @@ namespace Froststrap.UI.Utility
 
         private static void ScanForCardExpanders(Control pageView, string pageTag, string pageTitle, List<SearchBarItem> searchIndex)
         {
-            var cardExpanders = pageView.GetVisualDescendants()
-                .OfType<CardExpander>();
+            var cardExpanders = pageView.GetLogicalDescendants()
+                .OfType<CardExpander>()
+                .Where(c => !IsGeneratedItem(c));
 
             foreach (var expander in cardExpanders)
             {
@@ -73,8 +75,9 @@ namespace Froststrap.UI.Utility
 
         private static void ScanForOptionControls(Control pageView, string pageTag, string pageTitle, List<SearchBarItem> searchIndex)
         {
-            var optionControls = pageView.GetVisualDescendants()
-                .OfType<OptionControl>();
+            var optionControls = pageView.GetLogicalDescendants()
+                .OfType<OptionControl>()
+                .Where(c => !IsGeneratedItem(c));
 
             foreach (var option in optionControls)
             {
@@ -100,8 +103,9 @@ namespace Froststrap.UI.Utility
 
         private static void ScanForCardActions(Control pageView, string pageTag, string pageTitle, List<SearchBarItem> searchIndex)
         {
-            var cardActions = pageView.GetVisualDescendants()
-                .OfType<CardAction>();
+            var cardActions = pageView.GetLogicalDescendants()
+                .OfType<CardAction>()
+                .Where(c => !IsGeneratedItem(c));
 
             foreach (var action in cardActions)
             {
@@ -122,8 +126,9 @@ namespace Froststrap.UI.Utility
 
         private static void ScanForSquareCards(Control pageView, string pageTag, string pageTitle, List<SearchBarItem> searchIndex)
         {
-            var squareCards = pageView.GetVisualDescendants()
-                .OfType<SquareCard>();
+            var squareCards = pageView.GetLogicalDescendants()
+                .OfType<SquareCard>()
+                .Where(c => !IsGeneratedItem(c));
 
             foreach (var card in squareCards)
             {
@@ -142,6 +147,9 @@ namespace Froststrap.UI.Utility
                 }
             }
         }
+
+        private static bool IsGeneratedItem(Control control) =>
+            control.GetLogicalAncestors().OfType<ItemsControl>().Any(items => items.ItemsSource is not null);
 
         private static CardExpander? FindParentCardExpander(Control control)
         {

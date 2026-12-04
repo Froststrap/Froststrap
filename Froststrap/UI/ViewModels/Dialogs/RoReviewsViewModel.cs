@@ -8,6 +8,8 @@ using System.Text.Json;
 using CommunityToolkit.Mvvm.Input;
 using Froststrap.Integrations.AccountManager;
 
+using Froststrap;
+
 namespace Froststrap.UI.ViewModels.Dialogs;
 
 internal sealed class RoReviewsViewModel : NotifyPropertyChangedViewModel, IDisposable
@@ -83,7 +85,7 @@ internal sealed class RoReviewsViewModel : NotifyPropertyChangedViewModel, IDisp
         try
         {
             using var challenge = await SendAsync(HttpMethod.Post, "/api/roblox/oauth/challenge", null, includeAuth: false);
-            var challengeData = await challenge.Content.ReadFromJsonAsync<JsonElement>(_cancellation.Token);
+            var challengeData = await JsonHelper.ReadFromJsonAsync<JsonElement>(challenge.Content, _cancellation.Token);
             string? authUrl = GetString(challengeData, "auth_url");
             string? sessionId = GetString(challengeData, "session_id");
             if (authUrl == null || sessionId == null) throw new InvalidOperationException(Strings.RoReviews_AuthorizationFailed);
@@ -93,7 +95,7 @@ internal sealed class RoReviewsViewModel : NotifyPropertyChangedViewModel, IDisp
             {
                 await Task.Delay(TimeSpan.FromSeconds(2), _cancellation.Token);
                 using var statusResponse = await SendAsync(HttpMethod.Get, $"/api/roblox/oauth/status/{Uri.EscapeDataString(sessionId)}", null, includeAuth: false);
-                var status = await statusResponse.Content.ReadFromJsonAsync<JsonElement>(_cancellation.Token);
+                var status = await JsonHelper.ReadFromJsonAsync<JsonElement>(statusResponse.Content, _cancellation.Token);
                 if (string.Equals(GetString(status, "status"), "ok", StringComparison.OrdinalIgnoreCase))
                 {
                     _sessionToken = GetString(status, "session_token");
@@ -130,7 +132,7 @@ internal sealed class RoReviewsViewModel : NotifyPropertyChangedViewModel, IDisp
             if (showLoading)
                 IsLoading = true;
             using var response = await SendAsync(HttpMethod.Get, $"/api/roblox/reviews/{_targetId}?game=true", null, includeAuth: true);
-            var root = await response.Content.ReadFromJsonAsync<JsonElement>(_cancellation.Token);
+            var root = await JsonHelper.ReadFromJsonAsync<JsonElement>(response.Content, _cancellation.Token);
             if (IsSessionError(root))
             {
                 ResetAuthentication();

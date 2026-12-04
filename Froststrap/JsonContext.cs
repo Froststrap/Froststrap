@@ -26,6 +26,7 @@ namespace Froststrap
     [JsonSerializable(typeof(WebView2LatestResponse))]
     [JsonSerializable(typeof(WebView2ContentId))]
     [JsonSerializable(typeof(WebView2Download))]
+    [JsonSerializable(typeof(WebView2Hashes))]
     [JsonSerializable(typeof(List<WebView2Download>))]
     [JsonSerializable(typeof(FontFamily))]
     [JsonSerializable(typeof(FontFace))]
@@ -65,7 +66,6 @@ namespace Froststrap
     [JsonSerializable(typeof(UniverseIdResponse))]
     [JsonSerializable(typeof(GradientStops))]
     [JsonSerializable(typeof(GradientExport))]
-    [JsonSerializable(typeof(ModGeneratorInfo))]
     [JsonSerializable(typeof(VersionCacheEntry))]
     [JsonSerializable(typeof(StoredCredential))]
     [JsonSerializable(typeof(LoginCodeRequest))]
@@ -73,6 +73,7 @@ namespace Froststrap
     [JsonSerializable(typeof(PresenceBatchRequest))]
     [JsonSerializable(typeof(JoinGameInstanceRequest))]
     [JsonSerializable(typeof(OmniRecommendationRequest))]
+    [JsonSerializable(typeof(JsonElement))]
     internal partial class JsonContext : JsonSerializerContext
     {
     }

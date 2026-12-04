@@ -12,6 +12,6 @@ internal sealed partial class LinuxSettingsPage : UserControl
     {
         InitializeComponent();
 
-        App.FrostRPC?.SetPage("Sober Settings");
+        MainWindow.OnShown(this, () => App.FrostRPC?.SetPage("Sober Settings"));
     }
 }

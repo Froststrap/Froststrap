@@ -16,16 +16,9 @@ using FontFamily = Avalonia.Media.FontFamily;
 
 namespace Froststrap.UI.ViewModels.Settings.Mods
 {
-    internal interface IModsDialogService
-    {
-        Task OpenCommunityModsAsync();
-        Task OpenPresetModsAsync();
-        Task OpenModGeneratorAsync();
-    }
-
     internal sealed partial class ModsViewModel : NotifyPropertyChangedViewModel
     {
-        private readonly IModsDialogService _dialogService;
+        protected override string[] LocalizedProperties => [nameof(PreviewStatus)];
 
         private ModConfig? _selectedMod;
         public ModConfig? SelectedMod
@@ -83,11 +76,11 @@ namespace Froststrap.UI.ViewModels.Settings.Mods
             set => SetProperty(ref _isLoadingPreview, value);
         }
 
-        private string _previewStatus = string.Empty;
+        private LocalizedText _previewStatus = LocalizedText.Empty;
         public string PreviewStatus
         {
-            get => _previewStatus;
-            set => SetProperty(ref _previewStatus, value);
+            get => _previewStatus.ToString();
+            set => SetText(ref _previewStatus, new(() => value));
         }
 
         private bool _isPreviewOpen;
@@ -168,24 +161,13 @@ namespace Froststrap.UI.ViewModels.Settings.Mods
         public ICommand ExportModCommand => new AsyncRelayCommand<ModConfig>(ExportModAsync);
 
         public ModsViewModel()
-            : this(new DefaultModsDialogService())
         {
-        }
-
-        public ModsViewModel(IModsDialogService dialogService)
-        {
-            _dialogService = dialogService ?? throw new ArgumentNullException(nameof(dialogService));
-
             FontVariants = ["Regular", "Filled"];
             SelectedFontVariant = "Regular";
 
             LoadModifications();
             _ = LoadTogglePreviewGlyphsAsync();
         }
-
-        public ICommand OpenModGeneratorCommand => new AsyncRelayCommand(async () => await _dialogService.OpenModGeneratorAsync());
-        public ICommand OpenCommunityModsCommand => new AsyncRelayCommand(async () => await _dialogService.OpenCommunityModsAsync());
-        public ICommand OpenPresetModsCommand => new AsyncRelayCommand(async () => await _dialogService.OpenPresetModsAsync());
 
         private void OpenFolder(ModConfig? mod)
         {
@@ -705,7 +687,7 @@ namespace Froststrap.UI.ViewModels.Settings.Mods
             }
 
             IsLoadingPreview = true;
-            PreviewStatus = Strings.Menu_Mods_Preview_Loading;
+            SetText(ref _previewStatus, new(() => Strings.Menu_Mods_Preview_Loading), nameof(PreviewStatus));
             PreviewGlyphItems = [];
 
             try
@@ -714,7 +696,7 @@ namespace Froststrap.UI.ViewModels.Settings.Mods
 
                 if (brush == null)
                 {
-                    PreviewStatus = Strings.Menu_Mods_Preview_NoColor;
+                    SetText(ref _previewStatus, new(() => Strings.Menu_Mods_Preview_NoColor), nameof(PreviewStatus));
                     IsLoadingPreview = false;
                     HasFontPreview = false;
                     return;
@@ -757,14 +739,15 @@ namespace Froststrap.UI.ViewModels.Settings.Mods
                     }
                 }
 
-                PreviewStatus = string.Format(CultureInfo.InvariantCulture, Strings.Menu_Mods_Preview_LoadingFont, _currentFontVariant);
+                var fontVariant = _currentFontVariant;
+                SetText(ref _previewStatus, new(() => string.Format(CultureInfo.InvariantCulture, Strings.Menu_Mods_Preview_LoadingFont, fontVariant)), nameof(PreviewStatus));
                 await LoadGlyphsWithColorAsync(brush, _currentFontVariant);
-                PreviewStatus = Strings.Menu_Mods_Preview_Loaded;
+                SetText(ref _previewStatus, new(() => Strings.Menu_Mods_Preview_Loaded), nameof(PreviewStatus));
             }
             catch (Exception ex)
             {
                 App.Logger.Error(ex, "Failed to load mod font preview");
-                PreviewStatus = string.Format(CultureInfo.InvariantCulture, Strings.Menu_Mods_Preview_Failed, ex.Message);
+                SetText(ref _previewStatus, new(() => string.Format(CultureInfo.InvariantCulture, Strings.Menu_Mods_Preview_Failed, ex.Message)), nameof(PreviewStatus));
                 PreviewGlyphItems = [];
             }
             finally
@@ -951,12 +934,5 @@ namespace Froststrap.UI.ViewModels.Settings.Mods
                 HasFontPreview = false;
             }
         }
-    }
-
-    internal sealed class DefaultModsDialogService : IModsDialogService
-    {
-        public Task OpenCommunityModsAsync() => Task.CompletedTask;
-        public Task OpenPresetModsAsync() => Task.CompletedTask;
-        public Task OpenModGeneratorAsync() => Task.CompletedTask;
     }
 }

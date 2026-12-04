@@ -26,7 +26,7 @@ namespace Froststrap.UI.Elements.Settings.Pages
         public FastFlagsPage()
         {
             InitializeComponent();
-            App.FrostRPC?.SetPage("FastFlags Settings");
+            MainWindow.OnShown(this, () => App.FrostRPC?.SetPage("FastFlags Settings"));
         }
     }
 }

@@ -17,6 +17,7 @@ using Froststrap.Clients.Registry;
 using Froststrap.Clients.Runtime;
 using Froststrap.Integrations;
 using Froststrap.UI.Elements.Base;
+using Froststrap.UI.Utility;
 using Microsoft.Win32;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -80,7 +81,7 @@ internal sealed partial class App : Application
 
     public static readonly Dictionary<string, BaseTask> PendingSettingTasks = [];
 
-    // Disambiguate Settings so we use the persistable Settings (Bloxstrap.Models.Persistable.Settings),
+    // Disambiguate Settings so we use the persistable Settings (Froststrap.Models.Persistable.Settings),
     // not the auto-generated Properties.Settings which doesn't contain the clicker fields.
     public static readonly JsonManager<Settings> Settings = new();
 
@@ -142,19 +143,6 @@ internal sealed partial class App : Application
     private static DateTime _waitStart;
     private static List<Style>? _disableAnimationStyles;
 
-    private static string? GetEnvironmentVariable(params string[] names)
-    {
-        foreach (string name in names)
-        {
-            string? value = Environment.GetEnvironmentVariable(name);
-
-            if (!string.IsNullOrWhiteSpace(value))
-                return value;
-        }
-
-        return null;
-    }
-
     private async void OnUnhandledException(object? sender, UnhandledExceptionEventArgs e)
     {
         if (e.ExceptionObject is Exception ex) await FinalizeExceptionHandling(ex);
@@ -188,20 +176,6 @@ internal sealed partial class App : Application
         Froststrap.Backend.VirtualDisplay.End();
 #endif
         Environment.Exit(exitCodeNum);
-    }
-
-    public static void SoftTerminate(ErrorCode exitCode = ErrorCode.ERROR_SUCCESS)
-    {
-        int exitCodeNum = (int)exitCode;
-
-        Logger.Debug($"Terminating with exit code {exitCodeNum} ({exitCode})");
-
-        Dispatcher.UIThread.Invoke(() =>
-        {
-
-            if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-                desktop.Shutdown((int)exitCode);
-        });
     }
 
     async void GlobalExceptionHandler(object? sender, DispatcherUnhandledExceptionEventArgs e)
@@ -444,7 +418,7 @@ internal sealed partial class App : Application
     {
         AvaloniaXamlLoader.Load(this);
 
-        Resources["ContentControlThemeFontFamily"] = new Avalonia.Media.FontFamily("fonts:Froststrap#Inter");
+        Resources["ContentControlThemeFontFamily"] = new Avalonia.Media.FontFamily("fonts:Inter#Inter");
         Resources["ComboBoxPadding"] = new Thickness(12, 7, 0, 5);
         Resources["ComboBoxItemThemePadding"] = new Thickness(11, 7, 11, 5);
         Resources["ComboBoxEditableTextPadding"] = new Thickness(11, 7, 32, 4);
@@ -458,6 +432,8 @@ internal sealed partial class App : Application
 
         if (OperatingSystem.IsMacOS() && TryGetFeature(typeof(IActivatableLifetime)) is IActivatableLifetime activatableLifetime)
             activatableLifetime.Activated += OnAppActivated;
+
+        MacOSDock.Initialize();
     }
 
     private static void OnAppActivated(object? sender, ActivatedEventArgs e)
@@ -533,14 +509,14 @@ internal sealed partial class App : Application
 
         // must happen before anything below loads Settings/State from the new data root
         if (OperatingSystem.IsWindows())
-            Updater.MigrateOutOfInstallRoot();
+            Migrations.MigrateOutOfInstallRoot();
 
         NLog.GlobalDiagnosticsContext.Set("logRoot", Paths.Logs);
         NLog.GlobalDiagnosticsContext.Set("startTime", DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss", CultureInfo.InvariantCulture));
 
         Logger.Debug($"Starting {ProjectInfo.Name} {Version} ({Paths.Process})");
-        Logger.Debug($"OS Description: {RuntimeInformation.OSDescription}");
-        Logger.Debug($"Compiled for RID: {RuntimeInformation.RuntimeIdentifier}");
+        Logger.Debug($"OS Description: {BuildInformation.BuildIdentifiers.Description}");
+        Logger.Debug($"Compiled for arch: {BuildInformation.BuildInfoExtensions.ToDescription(BuildInformation.BuildIdentifiers.Arch)}");
         Logger.Debug($"Compiled {BuildMetadata.LocalTimestamp.ToFriendlyString()}");
 
         _clients = ClientCatalog.Build(ClientEnvironment.FromHost());
@@ -588,6 +564,7 @@ internal sealed partial class App : Application
             platformSettings.ColorValuesChanged += OnSystemColorValuesChanged;
 
         Locale.Set(locale);
+        UI.Localisation.LanguageState.Initialise();
         LoadRemoteTranslations();
 
         if (Settings.Prop.DisableAnimations)
@@ -607,7 +584,7 @@ internal sealed partial class App : Application
 
                 _ = AssertWindowsAUMIDAsync();
 
-                await Updater.RunMigrations();
+                await Migrations.RunMigrations();
 
                 if (Settings.Prop.AllowCookieAccess)
                     await Cookies.LoadCookies();
@@ -671,8 +648,40 @@ internal sealed partial class App : Application
         await LaunchHandler.ProcessLaunchArgs();
         await ShowPendingUpdateNotesAsync();
 
+#if DEBUG
+        ThrowTestExceptionIfRequested();
+#endif
+
         base.OnFrameworkInitializationCompleted();
     }
+
+#if DEBUG
+    private static void ThrowTestExceptionIfRequested()
+    {
+        string? text = Environment.GetEnvironmentVariable("FROSTSTRAP_TEST_EXCEPTION");
+        if (string.IsNullOrWhiteSpace(text))
+            return;
+
+        int dash = text.IndexOf('-', StringComparison.Ordinal);
+        string title = (dash < 0 ? text : text[..dash]).Trim();
+        string? description = dash < 0 ? null : text[(dash + 1)..].Trim();
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            try
+            {
+                if (!string.IsNullOrEmpty(description))
+                    throw new InvalidOperationException(description);
+            }
+            catch (InvalidOperationException inner)
+            {
+                throw new InvalidOperationException(title, inner);
+            }
+
+            throw new InvalidOperationException(title);
+        }, DispatcherPriority.Background);
+    }
+#endif
 
     private static async Task WaitForColdStartActivationAsync()
     {
@@ -682,7 +691,7 @@ internal sealed partial class App : Application
         if (LaunchSettings.RobloxLaunchMode != LaunchMode.None
             || State.Prop.IsFirstLaunch
             || LaunchSettings.SettingsFlag.Active
-            || LaunchSettings.BackgroundUpdaterFlag.Active)
+            || BackgroundUpdate.IsCurrentProcess)
             return;
 
         Logger.Debug("Waiting for a possible cold-start URL activation");

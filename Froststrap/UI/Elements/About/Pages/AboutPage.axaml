@@ -6,102 +6,101 @@ SPDX-License-Identifier: MPL-2.0
 
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:models="using:Froststrap.UI.ViewModels"
              xmlns:dmodels="using:Froststrap.UI.ViewModels.About"
              xmlns:controls="using:Froststrap.UI.Elements.Controls"
-             xmlns:resources="using:Froststrap.Localisation"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="1500"
+             xmlns:l="using:Froststrap.UI.Localisation"
+             xmlns:utility="using:Froststrap.UI.Utility"
+             xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
              x:DataType="dmodels:AboutViewModel"
              x:Class="Froststrap.UI.Elements.About.Pages.AboutPage">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="14">
             <Grid Margin="0,24" HorizontalAlignment="Center" ColumnDefinitions="Auto,*">
                 <Image Grid.Column="0" x:Name="Image" Width="76" Height="76" VerticalAlignment="Center"
-                       Source="avares://Froststrap/Resources/Froststrap.png" RenderOptions.BitmapInterpolationMode="HighQuality" />
+                       Source="avares://Froststrap/Resources/BootstrapperIcons/Froststrap.png" RenderOptions.BitmapInterpolationMode="HighQuality" />
 
                 <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center">
                     <TextBlock Text="Froststrap" FontSize="30" FontWeight="Bold" />
-                    <TextBlock Text="{x:Static resources:Strings.Menu_About_Description}"
+                    <TextBlock Text="{l:Tr Menu_About_Description}"
                                Foreground="{DynamicResource TextFillColorTertiaryBrush}"  />
                 </StackPanel>
             </Grid>
 
-            <WrapPanel HorizontalAlignment="Center" Orientation="Horizontal">
-                <controls:IconButton
-                    Icon="SquareArrowOutUpRight"
-                    VerticalAlignment="Center"
-                    Padding="14,8"
-                    IconSize="18"
-                    Margin="0,0,8,0"
-                    Content="{x:Static resources:Strings.Menu_About_GithubRepository}"
-                    Command="{x:Static models:GlobalViewModel.OpenWebpageCommand}"
-                    CommandParameter="https://github.com/Froststrap/Froststrap" />
-
-                <controls:IconButton
-                    Icon="CircleQuestionMark"
-                    VerticalAlignment="Center"
-                    Padding="14,8"
-                    IconSize="18"
-                    Margin="0,0,8,0"
-                    Content="{x:Static resources:Strings.Menu_About_HelpInformation}"
-                    Command="{x:Static models:GlobalViewModel.OpenWebpageCommand}"
-                    CommandParameter="https://bloxstraplabs.com/wiki/" />
-
-                <controls:IconButton
-                    Icon="Flag"
-                    VerticalAlignment="Center"
-                    Padding="14,8"
-                    IconSize="18"
-                    Margin="0,0,8,0"
-                    Content="{x:Static resources:Strings.Menu_About_ReportIssue}"
-                    Command="{x:Static models:GlobalViewModel.OpenWebpageCommand}"
-                    CommandParameter="https://github.com/Froststrap/Froststrap/issues" />
-
-                <controls:IconButton
-                    Icon="Users"
-                    VerticalAlignment="Center"
-                    Padding="14,8"
-                    IconSize="18"
-                    Margin="0,0,8,0"
-                    Content="{x:Static resources:Strings.Menu_About_DiscordServer}"
-                    Command="{x:Static models:GlobalViewModel.OpenWebpageCommand}"
-                    CommandParameter="https://discord.gg/KdR9vpRcUN" />
-            </WrapPanel>
-
             <StackPanel>
-                <TextBlock Text="{x:Static resources:Strings.Menu_About_BuildInfo}" FontWeight="Bold" FontSize="20" Margin="0,16,0,0" />
+                <TextBlock Text="{l:Tr Menu_About_BuildInfo}" FontWeight="Bold" FontSize="20" />
 
                 <Grid Margin="0,8,0,0" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto">
-                    <TextBlock Grid.Row="0" Grid.Column="0" Margin="0,4,16,4" FontSize="14" Text="{x:Static resources:Strings.Common_Timestamp}" />
+                    <TextBlock Grid.Row="0" Grid.Column="0" Margin="0,4,16,4" FontSize="14" Text="{l:Tr Common_Timestamp}" />
                     <TextBlock Grid.Row="0" Grid.Column="1" VerticalAlignment="Center"
                                Text="{Binding BuildTimestamp}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
 
-                    <TextBlock Grid.Row="1" Grid.Column="0" Margin="0,4,16,4" FontSize="14" Text="{x:Static resources:Strings.Common_Version}" />
+                    <TextBlock Grid.Row="1" Grid.Column="0" Margin="0,4,16,4" FontSize="14" Text="{l:Tr Common_Version}" />
                     <TextBlock Grid.Row="1" Grid.Column="1" VerticalAlignment="Center"
                                Text="{Binding Version}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
                 </Grid>
             </StackPanel>
 
-            <TextBlock Text="{x:Static resources:Strings.Menu_About_Contributors}" FontWeight="Bold" FontSize="20" Margin="0,16,0,0" />
+            <TextBlock Text="{l:Tr Menu_About_Contributors}" FontWeight="Bold" FontSize="20" Margin="0,16,0,0" />
 
             <controls:CardExpander
-                Header="{x:Static resources:Strings.Menu_About_Contributors_Code}"
-                Description="{x:Static resources:Strings.Menu_About_Contributors_Code_Description}"
+                Header="{l:Tr Menu_About_Contributors_Code}"
+                Description="{l:Tr Menu_About_Contributors_Code_Description}"
                 Margin="0,4,0,0"
                 IsExpanded="True"
             >
-                <StackPanel>
-                    <controls:MarkdownTextBlock MarkdownText="[meddsam](https://discord.com/users/1051148571371647017)" />
-                    <controls:MarkdownTextBlock MarkdownText="[SquireDot](https://github.com/UltimatePlayer97)" />
-                    <controls:MarkdownTextBlock MarkdownText="[Invra](https://invra.net)" />
-                </StackPanel>
+                <ItemsControl ItemsSource="{Binding CodeContributors}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="3" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="dmodels:ContributorItem">
+                            <controls:Card Margin="4" Padding="0" CornerRadius="12,12,4,4" ClipToBounds="True">
+                                <StackPanel>
+                                    <Border Margin="8,8,8,0" CornerRadius="8" ClipToBounds="True"
+                                            Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                                        <Viewbox Stretch="Uniform">
+                                            <Panel Width="100" Height="100">
+                                                <ic:Lucide
+                                                    Icon="User"
+                                                    Width="40"
+                                                    Height="40"
+                                                    HorizontalAlignment="Center"
+                                                    VerticalAlignment="Center" />
+                                                <Image
+                                                    utility:RemoteImage.SourceUrl="{Binding AvatarUrl}"
+                                                    Stretch="UniformToFill"
+                                                    RenderOptions.BitmapInterpolationMode="HighQuality" />
+                                            </Panel>
+                                        </Viewbox>
+                                    </Border>
+                                    <StackPanel Margin="8" Spacing="8">
+                                        <TextBlock
+                                            Text="{Binding Name}"
+                                            FontWeight="SemiBold"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <controls:IconButton
+                                            Command="{x:Static models:GlobalViewModel.OpenWebpageCommand}"
+                                            CommandParameter="{Binding Url}"
+                                            Icon="Link"
+                                            IconSize="14"
+                                            HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Center"
+                                            Classes="Primary"
+                                            ToolTip.Tip="{Binding Url}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </controls:Card>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
             </controls:CardExpander>
 
             <controls:CardExpander
-                Header="{x:Static resources:Strings.Menu_About_Contributors}"
-                Description="{x:Static resources:Strings.Menu_About_Contributors_Description}"
+                Header="{l:Tr Menu_About_Contributors}"
+                Description="{l:Tr Menu_About_Contributors_Description}"
             >
                 <StackPanel>
                     <controls:MarkdownTextBlock MarkdownText="[Efaz](https://github.com/EfazDev)" />
@@ -125,11 +124,11 @@ SPDX-License-Identifier: MPL-2.0
             </controls:CardExpander>
 
             <controls:CardExpander
-                Header="{x:Static resources:Strings.Menu_About_Contributors_Insipirations}"
-                Description="{x:Static resources:Strings.Menu_About_Contributors_Insipirations_Description}"
+                Header="{l:Tr Menu_About_Contributors_Insipirations}"
+                Description="{l:Tr Menu_About_Contributors_Insipirations_Description}"
             >
                 <StackPanel>
-                    <controls:MarkdownTextBlock MarkdownText="[Bloxstrap](https://github.com/bloxstraplabs/bloxstrap)" />
+                    <controls:MarkdownTextBlock MarkdownText="[Corestrap](https://github.com/selvoxel/corestrap)" />
                     <controls:MarkdownTextBlock MarkdownText="[Fishstrap](https://github.com/fishstrap/fishstrap)" />
                     <controls:MarkdownTextBlock MarkdownText="[AppleBlox](https://github.com/AppleBlox/appleblox)" />
                     <controls:MarkdownTextBlock MarkdownText="[Sober/Vinegar](https://github.com/vinegarhq/vinegar)" />

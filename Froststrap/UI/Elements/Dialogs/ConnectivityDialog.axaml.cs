@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-using Avalonia.Media.Imaging;
-using Avalonia.Platform;
 
 namespace Froststrap.UI.Elements.Dialogs
 {
@@ -18,37 +16,7 @@ namespace Froststrap.UI.Elements.Dialogs
         {
             App.FrostRPC?.SetDialog("Connectivity");
 
-            string? iconFilename = null;
-
-            switch (image)
-            {
-                case MessageBoxImage.Error:
-                    iconFilename = "Error";
-                    break;
-
-                case MessageBoxImage.Question:
-                    iconFilename = "Question";
-                    break;
-
-                case MessageBoxImage.Warning:
-                    iconFilename = "Warning";
-                    break;
-
-                case MessageBoxImage.Information:
-                    iconFilename = "Information";
-                    break;
-            }
-
-            if (iconFilename is null)
-            {
-                IconImage.IsVisible = false;
-            }
-            else
-            {
-                var uri = new Uri($"avares://Froststrap/Resources/MessageBox/{iconFilename}.png");
-                using var stream = AssetLoader.Open(uri);
-                IconImage.Source = new Bitmap(stream);
-            }
+            MessageBoxIcon.Apply(IconImage, image);
 
             TitleTextBlock.Text = title;
             DescriptionMarkdownTextBlock.MarkdownText = description;

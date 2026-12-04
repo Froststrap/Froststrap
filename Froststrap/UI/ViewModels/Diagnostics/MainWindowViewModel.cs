@@ -13,8 +13,6 @@ namespace Froststrap.UI.ViewModels.Diagnostics;
 
 internal sealed partial class MainWindowViewModel : NotifyPropertyChangedViewModel
 {
-    public bool IsNotLinux { get; } = !OperatingSystem.IsLinux();
-    public int TitlebarSpaceHeight { get; } = OperatingSystem.IsMacOS() ? 52 : 40;
 
     public ICommand OpenFroststrapLogsCommand { get; } = new RelayCommand(() => OpenFolder(Paths.Logs));
     public ICommand OpenRobloxLogsCommand { get; } = new RelayCommand(() => OpenFolder(App.Clients.Player.Install.LogsRoot!));
@@ -23,15 +21,16 @@ internal sealed partial class MainWindowViewModel : NotifyPropertyChangedViewMod
 
     public ICommand TakeScreenshotCommand => new AsyncRelayCommand<Control>(TakeScreenshotAsync);
 
-    private string _screenshotStatus = string.Empty;
-    public string ScreenshotStatus
+    protected override string[] LocalizedProperties => [nameof(ScreenshotStatus)];
+
+    private LocalizedText _screenshotStatus = LocalizedText.Empty;
+    public string ScreenshotStatus => _screenshotStatus.ToString();
+
+    private void SetScreenshotStatus(Func<string> text)
     {
-        get => _screenshotStatus;
-        set
-        {
-            SetProperty(ref _screenshotStatus, value);
-            OnPropertyChanged(nameof(HasScreenshotStatus));
-        }
+        _screenshotStatus = new(text);
+        OnPropertyChanged(nameof(ScreenshotStatus));
+        OnPropertyChanged(nameof(HasScreenshotStatus));
     }
 
     public bool HasScreenshotStatus => !string.IsNullOrEmpty(ScreenshotStatus);
@@ -51,7 +50,7 @@ internal sealed partial class MainWindowViewModel : NotifyPropertyChangedViewMod
 
         if (!App.SettingsOpen || settingsWindow?.Content is not Control content || content.Bounds.Width < 1 || content.Bounds.Height < 1)
         {
-            ScreenshotStatus = Strings.Menu_Diagnostics_Screenshot_NotOpen;
+            SetScreenshotStatus(() => Strings.Menu_Diagnostics_Screenshot_NotOpen);
             return;
         }
 
@@ -79,12 +78,12 @@ internal sealed partial class MainWindowViewModel : NotifyPropertyChangedViewMod
             await using var stream = await file.OpenWriteAsync();
             bitmap.Save(stream, PngBitmapEncoderOptions.Default);
 
-            ScreenshotStatus = Strings.Menu_Diagnostics_Screenshot_Saved;
+            SetScreenshotStatus(() => Strings.Menu_Diagnostics_Screenshot_Saved);
         }
         catch (Exception ex)
         {
             App.Logger.Error(ex, "Failed to take screenshot:");
-            ScreenshotStatus = Strings.Menu_Diagnostics_Screenshot_Failed;
+            SetScreenshotStatus(() => Strings.Menu_Diagnostics_Screenshot_Failed);
         }
     }
 }

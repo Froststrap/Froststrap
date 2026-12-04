@@ -1,0 +1,462 @@
+﻿// SPDX-FileCopyrightText: 2026 Froststrap
+//
+// SPDX-License-Identifier: MPL-2.0
+
+using Froststrap.Clients.Contracts;
+using Froststrap.Integrations;
+
+namespace Froststrap;
+
+internal sealed class Session : IDisposable
+{
+    private readonly InterProcessLock _lock = new("Watcher");
+
+    private readonly SessionData? sessionData;
+
+    private readonly NotifyIconWrapper? _notifyIcon;
+
+    public readonly Integrations.ActivityWatcher.Watcher? ActivityWatcher;
+
+    public readonly IntegrationWatcher? IntegrationWatcher;
+
+    public readonly WindowManipulation? WindowManipulation;
+
+    public readonly Softkey? Softkey;
+
+    public readonly PlayerDiscordRichPresence? PlayerRichPresence;
+    public readonly StudioDiscordRichPresence? StudioRichPresence;
+
+    private readonly CancellationTokenSource _cancellationTokenSource = new();
+    private bool _isDisposed;
+    private int _closingRoblox;
+    private readonly Lock _closeLock = new();
+#pragma warning disable CA2213 // borrowed from CloseRobloxAsync, which disposes it
+    private CancellationTokenSource? _closeCancel;
+#pragma warning restore CA2213
+    private int _gameModeHandle = -1;
+    private int _fallbackPid;
+
+    public static int? ProcessId { get; private set; }
+
+    public bool IsActive => _lock.IsAcquired;
+
+    private readonly IRobloxClient _client;
+
+    public Session(SessionData sessionData, IRobloxClient client)
+    {
+        _client = client;
+
+        if (!_lock.IsAcquired)
+        {
+            App.Logger.Error("Session instance already exists");
+            return;
+        }
+
+        this.sessionData = sessionData;
+
+        ProcessId = sessionData.ProcessId;
+
+        if (OperatingSystem.IsWindowsVersionAtLeast(5, 0) && App.Settings.Prop.EnableWindowManipulation && App.Settings.Prop.EnableActivityTracking)
+            WindowManipulation = new(sessionData.ProcessId);
+
+        if (_client.RuntimeEnvironment is not null && App.Settings.Prop.StudioGameMode && (sessionData.LaunchMode == LaunchMode.Studio || sessionData.LaunchMode == LaunchMode.StudioAuth))
+        {
+            _ = Task.Run(async () =>
+            {
+                await Task.Delay(1000);
+                _gameModeHandle = await RegisterGameModeWithDbusSendAsync(sessionData.ProcessId, _cancellationTokenSource.Token);
+            });
+        }
+
+        if (App.Settings.Prop.EnableActivityTracking)
+        {
+            ActivityWatcher = new(_client, sessionData.LogFile, sessionData.LaunchMode, sessionData.ProcessId);
+
+            if (!string.IsNullOrEmpty(sessionData.AccessCode))
+            {
+                ActivityWatcher.Data.AccessCode = sessionData.AccessCode;
+                ActivityWatcher.Data.ServerType = ServerType.Private;
+                App.Logger.Info($"Set access code from launch data: {sessionData.AccessCode}");
+            }
+
+            if (App.Settings.Prop.UseDisableAppPatch)
+            {
+                Integrations.ActivityWatcher.Events.OnAppClose += OnAppClose;
+                Integrations.ActivityWatcher.Events.OnGameJoining += OnGameJoining;
+            }
+
+            if ((sessionData.LaunchMode == LaunchMode.Studio || sessionData.LaunchMode == LaunchMode.StudioAuth) && App.Settings.Prop.StudioRPC)
+                StudioRichPresence = new(ActivityWatcher);
+            else if (sessionData.LaunchMode == LaunchMode.Player && App.Settings.Prop.UseDiscordRichPresence)
+                PlayerRichPresence = new(ActivityWatcher);
+
+            if (sessionData.LaunchMode == LaunchMode.Player && OperatingSystem.IsWindows())
+                IntegrationWatcher = new IntegrationWatcher(ActivityWatcher, WindowManipulation);
+
+            if (sessionData.LaunchMode == LaunchMode.Player && App.Settings.Prop.SoftKeyEnabled)
+                Softkey = new Softkey(sessionData.ProcessId);
+
+            _notifyIcon = new(this);
+        }
+
+        if (sessionData.LaunchMode == LaunchMode.Player)
+        {
+            _ = Task.Run(async () =>
+            {
+                await Task.Delay(20000);
+
+                try
+                {
+                    if (App.Settings.Prop.AutoCloseCrashHandler)
+                        await _client.CloseCrashHandlersAsync();
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.Error($"Post-launch task error: {ex.Message}");
+                }
+            });
+        }
+    }
+
+    private static async Task<int> RegisterGameModeWithDbusSendAsync(int pid, CancellationToken cancellationToken)
+    {
+        const string GameModePortalService = "org.freedesktop.portal.Desktop";
+        const string GameModePortalPath = "/org/freedesktop/portal/desktop";
+        const string GameModePortalInterface = "org.freedesktop.portal.GameMode";
+
+        if (pid <= 0)
+        {
+            App.Logger.Error($"Invalid PID: {pid}");
+            return -1;
+        }
+
+        try
+        {
+            var whichPsi = new ProcessStartInfo
+            {
+                FileName = "which",
+                Arguments = "dbus-send",
+                RedirectStandardOutput = true,
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+
+            using var whichProcess = Process.Start(whichPsi);
+            if (whichProcess == null)
+            {
+                App.Logger.Info("Failed to start 'which' command, GameMode registration skipped");
+                return -1;
+            }
+
+            var exitTask = whichProcess.WaitForExitAsync(cancellationToken);
+            var timeoutTask = Task.Delay(1000, cancellationToken);
+            var completedTask = await Task.WhenAny(exitTask, timeoutTask);
+
+            if (completedTask == timeoutTask)
+            {
+                App.Logger.Info("'which' command timed out, GameMode registration skipped");
+                return -1;
+            }
+
+            if (whichProcess.ExitCode != 0)
+            {
+                App.Logger.Info("dbus-send not found, GameMode registration skipped");
+                return -1;
+            }
+
+            var psi = new ProcessStartInfo
+            {
+                FileName = "dbus-send",
+                Arguments = $"--session --print-reply --dest={GameModePortalService} {GameModePortalPath} {GameModePortalInterface}.RegisterGame int32:{pid}",
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+
+            using var process = Process.Start(psi);
+            if (process == null)
+            {
+                App.Logger.Info("Failed to start dbus-send");
+                return -1;
+            }
+
+#pragma warning disable CA2016 // ReadToEndAsync doesn't support cancellation tokens
+            string output = await process.StandardOutput.ReadToEndAsync();
+            string error = await process.StandardError.ReadToEndAsync();
+#pragma warning restore CA2016
+            await process.WaitForExitAsync(cancellationToken);
+
+            if (process.ExitCode != 0)
+            {
+                App.Logger.Error($"dbus-send failed: {error}");
+                return -1;
+            }
+
+            var match = Regex.Match(output, @"int32\s+(\d+)");
+            if (!match.Success)
+            {
+                App.Logger.Error($"Failed to parse GameMode response: {output}");
+                return -1;
+            }
+
+            int handle = int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
+
+            if (handle < 0)
+            {
+                App.Logger.Error($"GameMode registration rejected with handle {handle}");
+                return -1;
+            }
+
+            App.Logger.Info($"Registered with GameMode via dbus-send, handle: {handle}");
+            return handle;
+        }
+        catch (Exception ex)
+        {
+            App.Logger.Error($"Failed to register with GameMode: {ex.Message}");
+            return -1;
+        }
+    }
+
+    private static async Task UnregisterGameModeWithDbusSendAsync(int handle)
+    {
+        const string GameModePortalService = "org.freedesktop.portal.Desktop";
+        const string GameModePortalPath = "/org/freedesktop/portal/desktop";
+        const string GameModePortalInterface = "org.freedesktop.portal.GameMode";
+
+        if (handle <= 0)
+            return;
+
+        try
+        {
+            var psi = new ProcessStartInfo
+            {
+                FileName = "dbus-send",
+                Arguments = $"--session --print-reply --dest={GameModePortalService} {GameModePortalPath} {GameModePortalInterface}.UnregisterGame int32:{handle}",
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+
+            using var process = Process.Start(psi);
+            if (process != null)
+            {
+                await process.WaitForExitAsync();
+                if (process.ExitCode == 0)
+                {
+                    App.Logger.Info($"Unregistered from GameMode, handle: {handle}");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            App.Logger.Error($"Failed to unregister from GameMode: {ex.Message}");
+        }
+    }
+
+    public void KillRobloxProcess() => _client.Kill(sessionData!.ProcessId);
+
+    private static bool IsProcessRunning(int pid)
+    {
+        if (pid <= 0)
+            return false;
+
+        try
+        {
+            using var process = Process.GetProcessById(pid);
+            return true;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+    }
+
+    private bool IsRobloxRunning(SessionData sessionData, bool isStudio)
+    {
+        if (IsProcessRunning(sessionData.ProcessId))
+            return true;
+
+        if (_fallbackPid != 0 && IsProcessRunning(_fallbackPid))
+            return true;
+
+        _fallbackPid = 0;
+
+        var processes = Utility.Processes.GetProcessList();
+
+        try
+        {
+            if (isStudio)
+            {
+                var studioProcesses = processes.Where(_client.Processes.IsStudioProcess).ToList();
+
+                if (studioProcesses.Count == 0)
+                    return false;
+
+                int newestStudioPid = _client.Processes.FindNewestStudioPid(studioProcesses);
+
+                if (newestStudioPid != 0)
+                {
+                    App.Logger.Info($"Studio process {sessionData.ProcessId} is no longer running, now tracking PID {newestStudioPid}");
+                    sessionData.ProcessId = newestStudioPid;
+                    ProcessId = newestStudioPid;
+                }
+
+                return true;
+            }
+
+            if (sessionData.LaunchMode != LaunchMode.Player)
+                return false;
+
+            if (!_client.Processes.CanFollowRelaunch)
+                return false;
+
+            var player = processes.FirstOrDefault(_client.Processes.Owns);
+
+            if (player is null)
+                return false;
+
+            App.Logger.Info($"Roblox process {sessionData.ProcessId} is no longer running, watching '{player.ProcessName}' (PID {player.Id}) instead");
+            _fallbackPid = player.Id;
+
+            return true;
+        }
+        finally
+        {
+            foreach (var process in processes)
+                process.Dispose();
+        }
+    }
+
+    public async Task Run()
+    {
+        if (!_lock.IsAcquired || sessionData is null)
+            return;
+
+        ActivityWatcher?.Start();
+
+        if (OperatingSystem.IsWindowsVersionAtLeast(5, 0))
+            WindowManipulation?.Start();
+
+        bool isStudio = sessionData.LaunchMode == LaunchMode.Studio || sessionData.LaunchMode == LaunchMode.StudioAuth;
+
+        try
+        {
+            while (!_cancellationTokenSource.Token.IsCancellationRequested)
+            {
+                if (!IsRobloxRunning(sessionData, isStudio))
+                    break;
+
+                await Task.Delay(1000, _cancellationTokenSource.Token);
+            }
+        }
+        catch (OperationCanceledException) { return; }
+
+        if (_gameModeHandle > 0)
+        {
+            await UnregisterGameModeWithDbusSendAsync(_gameModeHandle);
+        }
+
+        AppStorageManager.Apply();
+
+        if (sessionData.AutoclosePids is not null)
+        {
+            foreach (int pid in sessionData.AutoclosePids)
+                Utility.Processes.Close(pid);
+        }
+
+        if (App.LaunchSettings.TestModeFlag.Active)
+            Process.Start(Paths.Process, "--settings --test-mode");
+    }
+
+    private void OnAppClose(object? sender, EventArgs e) => _ = CloseRobloxAsync(sessionData!.ProcessId);
+
+    // joining another game during the wait cancels the force-close (the close request was already sent)
+    private void OnGameJoining(object? sender, EventArgs e)
+    {
+        lock (_closeLock)
+            _closeCancel?.Cancel();
+    }
+
+    // "Close To Desktop": asks Roblox to close, then ends it if it's still running
+    // (newer Roblox builds can keep running in the system tray when their window is closed)
+    private async Task CloseRobloxAsync(int pid)
+    {
+        // one attempt at a time; a repeat leave line while closing is ignored
+        if (Interlocked.Exchange(ref _closingRoblox, 1) == 1)
+        {
+            App.Logger.Info("Already closing Roblox, ignoring repeat desktop app exit");
+            return;
+        }
+
+        App.Logger.Info("Received desktop app exit, closing Roblox");
+        using var joined = new CancellationTokenSource();
+
+        lock (_closeLock)
+            _closeCancel = joined;
+
+        try
+        {
+            await _client.CloseAsync(pid, TimeSpan.FromSeconds(5), joined.Token);
+        }
+        catch (OperationCanceledException) when (joined.IsCancellationRequested)
+        {
+            App.Logger.Info("Joined another game, leaving Roblox open");
+        }
+        catch (ArgumentException)
+        {
+            // already gone
+        }
+        catch (InvalidOperationException)
+        {
+            // exited between being found and being asked to close
+        }
+        catch (Exception ex)
+        {
+            App.Logger.Error(ex, $"Couldn't close Roblox (PID {pid})");
+        }
+        finally
+        {
+            // cleared under the lock so the log reader can't cancel it after it's disposed
+            lock (_closeLock)
+                _closeCancel = null;
+
+            Interlocked.Exchange(ref _closingRoblox, 0);
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_isDisposed)
+            return;
+
+        App.Logger.Info("Disposing Session");
+
+        _cancellationTokenSource.Cancel();
+
+        if (_gameModeHandle > 0)
+        {
+            _ = UnregisterGameModeWithDbusSendAsync(_gameModeHandle);
+            _gameModeHandle = -1;
+        }
+
+        if (OperatingSystem.IsWindowsVersionAtLeast(5, 0))
+        {
+            IntegrationWatcher?.Dispose();
+            WindowManipulation?.Dispose();
+        }
+        Softkey?.Dispose();
+        _notifyIcon?.Dispose();
+        PlayerRichPresence?.Dispose();
+        StudioRichPresence?.Dispose();
+        Integrations.ActivityWatcher.Events.OnAppClose -= OnAppClose;
+        Integrations.ActivityWatcher.Events.OnGameJoining -= OnGameJoining;
+        ActivityWatcher?.Dispose();
+        _cancellationTokenSource.Dispose();
+        _lock.Dispose();
+
+        _isDisposed = true;
+        GC.SuppressFinalize(this);
+    }
+}

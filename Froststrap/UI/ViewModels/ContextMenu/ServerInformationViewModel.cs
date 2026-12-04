@@ -7,14 +7,13 @@ using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
-using Froststrap.Integrations;
 using System.Windows.Input;
 
 namespace Froststrap.UI.ViewModels.ContextMenu;
 
 internal sealed class ServerInformationViewModel : NotifyPropertyChangedViewModel
 {
-    private ActivityWatcher? _activityWatcher;
+    private Integrations.ActivityWatcher.Watcher? _activityWatcher;
     private string _serverType = string.Empty;
     private string _instanceId = string.Empty;
     private string _accessCode = string.Empty;
@@ -94,7 +93,7 @@ internal sealed class ServerInformationViewModel : NotifyPropertyChangedViewMode
     public bool ShowInstanceId => HasServerData && !string.IsNullOrEmpty(InstanceId);
     public bool AccessCodeVisibility => HasServerData && !string.IsNullOrEmpty(AccessCode);
     public bool ServerLocationVisibility => HasServerData && !string.IsNullOrEmpty(ServerLocation) && ServerLocation != Strings.Common_NotAvailable;
-    public bool ServerUptimeVisibility => HasServerData && !string.IsNullOrEmpty(ServerUptime) && ServerUptime != Strings.Common_NotAvailable && App.Settings.Prop.ShowServerUptime;
+    public bool ServerUptimeVisibility => HasServerData && !string.IsNullOrEmpty(ServerUptime) && ServerUptime != Strings.Common_NotAvailable && App.Settings.Prop.ShowServerDetails && App.Settings.Prop.ShowServerUptime;
     public bool ShowCopyButton => HasServerData;
 
     public ICommand CopyCommand { get; }
@@ -117,7 +116,7 @@ internal sealed class ServerInformationViewModel : NotifyPropertyChangedViewMode
         _uptimeTimer.Tick += (s, e) => RefreshUptime();
     }
 
-    public void SetWatcher(ActivityWatcher? watcher)
+    public void SetWatcher(Integrations.ActivityWatcher.Watcher? watcher)
     {
         _activityWatcher = watcher;
     }
@@ -170,21 +169,10 @@ internal sealed class ServerInformationViewModel : NotifyPropertyChangedViewMode
         {
             ServerLocation = data.Region;
         }
-        else if (data.MachineAddressValid)
-        {
-            string? location = await data.QueryServerLocation();
-            if (!string.IsNullOrEmpty(location))
-            {
-                ServerLocation = location;
-            }
-            else
-            {
-                ServerLocation = Strings.Common_NotAvailable;
-            }
-        }
         else
         {
-            ServerLocation = Strings.Common_NotAvailable;
+            string? location = await data.QueryServerLocation();
+            ServerLocation = string.IsNullOrEmpty(location) ? Strings.Common_NotAvailable : location;
         }
     }
 

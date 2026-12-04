@@ -7,58 +7,57 @@ SPDX-License-Identifier: MPL-2.0
 <base:AvaloniaWindow x:Class="Froststrap.UI.Elements.Dialogs.ExceptionDialog"
                      xmlns="https://github.com/avaloniaui"
                      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-                     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-                     xmlns:fa="using:FluentAvalonia.UI.Controls"
                      xmlns:base="using:Froststrap.UI.Elements.Base"
+                     xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
                      xmlns:md="using:Froststrap.UI.Elements.Controls"
-                     xmlns:resources="using:Froststrap.Localisation"
-                     mc:Ignorable="d"
-                     Title="{x:Static resources:Strings.Dialog_Exception_Title}"
-                     Width="600"
-                     SizeToContent="Height"
+                     xmlns:l="using:Froststrap.UI.Localisation"
+                     Title="{l:Tr Dialog_Exception_Title}"
+                     Width="640" Height="480"
+                     MinWidth="610" MinHeight="400"
                      WindowStartupLocation="CenterScreen">
 
-    <Grid RowDefinitions="*,Auto">
-        <Grid Grid.Row="0" Margin="16" ColumnDefinitions="Auto,*">
-            <Image Grid.Column="0" Width="32" Height="32"
-                   Margin="0,0,15,0" VerticalAlignment="Top"
-                   Source="avares://Froststrap/Resources/MessageBox/Error.png" RenderOptions.BitmapInterpolationMode="HighQuality" />
+    <Grid x:Name="RootPanel" RowDefinitions="Auto,Auto,*,Auto">
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,*">
+            <ic:Lucide Grid.Column="0" Width="36" Height="36" Icon="CircleX"
+                       Margin="0,0,14,0" VerticalAlignment="Top" StrokeThickness="2"
+                       StrokeBrush="{DynamicResource SystemFillColorCriticalBrush}" />
 
-            <StackPanel Grid.Column="1">
-                <TextBlock Text="{x:Static resources:Strings.Dialog_Exception_Info_1}"
-                           FontSize="18" TextWrapping="Wrap" />
-
-                <TextBox x:Name="ErrorTextBox" Padding="8" Margin="0,16,0,0"
-                         FontFamily="Courier New" IsReadOnly="True"
-                         AcceptsReturn="True" TextWrapping="Wrap"
-                         ScrollViewer.VerticalScrollBarVisibility="Auto"
-                         Height="150" />
-
-                <md:MarkdownTextBlock x:Name="HelpMessageMarkdown"
-                                      Margin="0,16,0,0"
-                                      TextWrapping="Wrap" />
+            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                <TextBlock Text="{l:Tr Dialog_Exception_Info_1}"
+                           FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock x:Name="SummaryText" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
             </StackPanel>
         </Grid>
 
-        <Border Grid.Row="1" Padding="15"
-                Background="{DynamicResource ControlFillColorDefaultBrush}">
-            <Grid>
-                <TextBlock x:Name="VersionText" VerticalAlignment="Center"
-                           HorizontalAlignment="Left"
-                           Foreground="{DynamicResource TextFillColorTertiaryBrush}" Margin="0,0,8,0" />
+        <md:MarkdownTextBlock Grid.Row="1" x:Name="HelpMessageMarkdown" Margin="0,16,0,0" TextWrapping="Wrap" />
 
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                    <Button x:Name="CopyLogButton"
-                            Content="{x:Static resources:Strings.Dialog_Exception_CopyLog}" />
-                    <Button x:Name="ReportExceptionButton"
-                            Content="{x:Static resources:Strings.Dialog_Exception_Report}"
-                            Margin="6,0,0,0" />
-                    <Button x:Name="LocateLogFileButton"
-                            Content="{x:Static resources:Strings.Common_OpenLogFile}"
-                            Margin="6,0,0,0" />
-                </StackPanel>
-            </Grid>
+        <Border Grid.Row="2" Margin="0,16,0,0" CornerRadius="6" BorderThickness="1"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                <SelectableTextBlock x:Name="ErrorTextBlock" Margin="12,10"
+                                     FontFamily="Cascadia Mono, Consolas, Menlo, Courier New" FontSize="12"
+                                     LineHeight="18" TextWrapping="Wrap" />
+            </ScrollViewer>
         </Border>
+
+        <DockPanel Grid.Row="3" Margin="0,18,0,0">
+            <StackPanel x:Name="ButtonsPanel" DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                <StackPanel.Styles>
+                    <Style Selector="Button">
+                        <Setter Property="Height" Value="36" />
+                        <Setter Property="VerticalContentAlignment" Value="Center" />
+                    </Style>
+                </StackPanel.Styles>
+                <Button x:Name="LocateLogFileButton" Content="{l:Tr Common_OpenLogFile}" />
+                <Button x:Name="CopyLogButton" Content="{l:Tr Dialog_Exception_CopyLog}" />
+                <Button x:Name="ReportExceptionButton" Classes="accent" Content="{l:Tr Dialog_Exception_Report}" />
+            </StackPanel>
+
+            <TextBlock x:Name="VersionText" VerticalAlignment="Center" Margin="0,0,12,0"
+                       FontSize="14" TextTrimming="CharacterEllipsis"
+                       Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+        </DockPanel>
     </Grid>
 </base:AvaloniaWindow>

@@ -55,19 +55,6 @@ namespace Froststrap.Localisation
             { "zh-TW", "中文 (繁體)" } // Chinese Traditional
         };
 
-        public static string GetIdentifierFromName(string language) => SupportedLocales.FirstOrDefault(x => x.Value == language).Key ?? SystemDefault;
-
-        public static IReadOnlyList<string> GetLanguages()
-        {
-            var languages = new List<string>();
-
-            languages.AddRange(SupportedLocales.Values.Take(2));
-            languages.AddRange(SupportedLocales.Values.Where(x => !languages.Contains(x)).OrderBy(x => x));
-            languages[0] = Strings.Common_SystemDefault;
-
-            return languages;
-        }
-
         public static string Normalise(string? identifier)
         {
             if (string.IsNullOrEmpty(identifier) || identifier == SystemDefault)

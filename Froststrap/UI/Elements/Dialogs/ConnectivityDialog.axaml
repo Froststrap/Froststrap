@@ -7,22 +7,19 @@ SPDX-License-Identifier: MPL-2.0
 <base:AvaloniaWindow x:Class="Froststrap.UI.Elements.Dialogs.ConnectivityDialog"
                      xmlns="https://github.com/avaloniaui"
                      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-                     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-                     xmlns:fa="using:FluentAvalonia.UI.Controls"
                      xmlns:base="using:Froststrap.UI.Elements.Base"
+                     xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
                      xmlns:md="using:Froststrap.UI.Elements.Controls"
-                     xmlns:resources="using:Froststrap.Localisation"
-                     mc:Ignorable="d"
+                     xmlns:l="using:Froststrap.UI.Localisation"
                      Width="480"
                      SizeToContent="Height"
-                     Title="{x:Static resources:Strings.Dialog_Connectivity_Title}"
+                     Title="{l:Tr Dialog_Connectivity_Title}"
                      WindowStartupLocation="CenterScreen">
 
     <Grid RowDefinitions="*,Auto">
         <Grid Grid.Row="0" Margin="16" ColumnDefinitions="Auto,*">
-            <Image x:Name="IconImage" Grid.Column="0" Width="32" Height="32"
-                   Margin="0,0,15,0" VerticalAlignment="Top" RenderOptions.BitmapInterpolationMode="HighQuality" />
+            <ic:Lucide x:Name="IconImage" Grid.Column="0" Width="32" Height="32"
+                       Margin="0,0,15,0" VerticalAlignment="Top" StrokeThickness="2" />
 
             <StackPanel Grid.Column="1">
                 <TextBlock x:Name="TitleTextBlock" Text="? is unable to connect to ?"
@@ -32,7 +29,7 @@ SPDX-License-Identifier: MPL-2.0
                                       MarkdownText="?" Margin="0,16,0,0"
                                       TextWrapping="Wrap" />
 
-                <TextBlock Text="{x:Static resources:Strings.Dialog_Connectivity_MoreInfo}"
+                <TextBlock Text="{l:Tr Dialog_Connectivity_MoreInfo}"
                            Margin="0,16,0,0" TextWrapping="Wrap" />
 
                 <TextBox x:Name="ErrorTextBox" Padding="8" Margin="0,8,0,0"
@@ -43,8 +40,7 @@ SPDX-License-Identifier: MPL-2.0
             </StackPanel>
         </Grid>
 
-        <Border Grid.Row="1" Padding="15"
-                Background="{DynamicResource ControlFillColorDefaultBrush}">
+        <Border Grid.Row="1" Padding="15" Background="{DynamicResource ControlFillColorDefaultBrush}">
             <Grid>
                 <TextBlock x:Name="VersionText"
                            VerticalAlignment="Center"
@@ -53,7 +49,7 @@ SPDX-License-Identifier: MPL-2.0
                            FontSize="14" />
                 <Button x:Name="CloseButton"
                         MinWidth="100"
-                        Content="{x:Static resources:Strings.Common_Close}"
+                        Content="{l:Tr Common_Close}"
                         HorizontalAlignment="Right" />
             </Grid>
         </Border>

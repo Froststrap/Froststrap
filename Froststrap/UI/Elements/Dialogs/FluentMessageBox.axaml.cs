@@ -5,8 +5,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
-using Avalonia.Media.Imaging;
-using Avalonia.Platform;
+using Froststrap.UI.ViewModels;
 
 namespace Froststrap.UI.Elements.Dialogs
 {
@@ -14,44 +13,17 @@ namespace Froststrap.UI.Elements.Dialogs
     {
         public MessageBoxResult Result = MessageBoxResult.None;
 
+        protected override bool ApplyTopPadding => false;
+
         public FluentMessageBox()
         {
             InitializeComponent();
+            RootPanel.Margin = new Thickness(18, GlobalViewModel.TitlebarHeight + 18, 18, 18);
         }
 
         public FluentMessageBox(string message, MessageBoxImage image, MessageBoxButton buttons) : this()
         {
-            string? iconFilename = null;
-
-            switch (image)
-            {
-                case MessageBoxImage.Error:
-                    iconFilename = "Error";
-                    break;
-
-                case MessageBoxImage.Question:
-                    iconFilename = "Question";
-                    break;
-
-                case MessageBoxImage.Warning:
-                    iconFilename = "Warning";
-                    break;
-
-                case MessageBoxImage.Information:
-                    iconFilename = "Information";
-                    break;
-            }
-
-            if (iconFilename is null)
-            {
-                IconImage.IsVisible = false;
-            }
-            else
-            {
-                var uri = new Uri($"avares://Froststrap/Resources/MessageBox/{iconFilename}.png");
-                using var stream = AssetLoader.Open(uri);
-                IconImage.Source = new Bitmap(stream);
-            }
+            MessageBoxIcon.Apply(IconImage, image);
 
             Title = ProjectInfo.Name;
 
@@ -84,23 +56,6 @@ namespace Froststrap.UI.Elements.Dialogs
                     SetButton(ButtonOne, MessageBoxResult.OK);
                     break;
             }
-
-            if (ButtonThree.IsVisible)
-                Width = 356;
-            else if (ButtonTwo.IsVisible)
-                Width = 245;
-
-            double textWidth = 180;
-
-            if (image != MessageBoxImage.None)
-                textWidth += 50;
-
-            textWidth += message.Length * 0.6;
-
-            if (textWidth > MaxWidth)
-                Width = MaxWidth;
-            else if (textWidth > Width)
-                Width = textWidth;
 
             if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
             {

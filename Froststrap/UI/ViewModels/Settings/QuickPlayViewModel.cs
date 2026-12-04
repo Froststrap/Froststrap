@@ -199,6 +199,26 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
 
     public bool HasSelectedGame => SelectedGame != null;
 
+    public bool IsListLayout
+    {
+        get => App.State.Prop.QuickPlayListLayout;
+        set
+        {
+            if (App.State.Prop.QuickPlayListLayout == value)
+                return;
+
+            App.State.Prop.QuickPlayListLayout = value;
+            OnPropertyChanged(nameof(IsListLayout));
+            OnPropertyChanged(nameof(IsGridLayout));
+        }
+    }
+
+    public bool IsGridLayout
+    {
+        get => !IsListLayout;
+        set => IsListLayout = !value;
+    }
+
     public OmniSearchContent? SelectedSearchResult
     {
         get => _selectedSearchResult;
