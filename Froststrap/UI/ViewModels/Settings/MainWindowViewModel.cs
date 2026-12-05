@@ -421,6 +421,7 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware
         }
 
         App.Settings.Save();
+        App.SyncForceReinstallFromDisk();
         App.State.Save();
         App.FastFlags.Save();
         App.GlobalSettings.Save();

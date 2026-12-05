@@ -307,7 +307,7 @@ internal sealed class Bootstrapper : IDisposable
                     App.Logger.Info($"{TargetClient.DisplayName}: Reinstalling because {DescribeUpgradeReason()}");
 
                     if (TargetClient.ResetInstalledPackages())
-                        App.State.Prop.ForceReinstall = false;
+                        App.SetForceReinstall(false);
                 }
 
                 PackageDirectoryMap ??= [];

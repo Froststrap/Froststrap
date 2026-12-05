@@ -36,6 +36,9 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
         RestartOnboardingCommand = new RelayCommand(RestartOnboarding);
         BrowseStorageDirectoryCommand = new AsyncRelayCommand<object?>(BrowseStorageDirectoryAsync);
         MoveStorageDirectoryCommand = new AsyncRelayCommand(MoveStorageDirectoryAsync, () => !_isMoving);
+
+        App.SyncForceReinstallFromDisk();
+        App.ForceReinstallChanged += OnForceReinstallChanged;
     }
 
     public bool AutomaticUpdatesEnabled
@@ -566,7 +569,14 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
     public static bool ForceRobloxReinstallation
     {
         get => App.State.Prop.ForceReinstall || IsRobloxInstallationMissing;
-        set => App.State.Prop.ForceReinstall = value;
+        set => App.SetForceReinstall(value);
+    }
+
+    // the bootstrapper turns the flag off once the reinstall has happened
+    private void OnForceReinstallChanged()
+    {
+        OnPropertyChanged(nameof(ForceRobloxReinstallation));
+        OnPropertyChanged(nameof(IsRobloxInstallationMissing));
     }
 
     public bool StudioVersionOverrideEnabled
@@ -933,6 +943,8 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
 
         if (disposing)
         {
+            App.ForceReinstallChanged -= OnForceReinstallChanged;
+
             _playerCts?.Cancel();
             _playerCts?.Dispose();
             _playerCts = null;

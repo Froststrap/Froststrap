@@ -87,6 +87,44 @@ internal sealed partial class App : Application
 
     public static readonly JsonManager<State> State = new();
 
+    public static event Action? ForceReinstallChanged;
+
+    public static void SetForceReinstall(bool value)
+    {
+        if (State.Prop.ForceReinstall == value)
+            return;
+
+        State.Prop.ForceReinstall = value;
+        State.SaveSetting(nameof(State.Prop.ForceReinstall));
+        Dispatcher.UIThread.Post(() => ForceReinstallChanged?.Invoke());
+    }
+
+    public static void SyncForceReinstallFromDisk()
+    {
+        if (!State.HasFileOnDiskChanged())
+            return;
+
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(State.FileLocation));
+            if (!doc.RootElement.TryGetProperty(nameof(State.Prop.ForceReinstall), out var element)
+                || element.ValueKind is not (System.Text.Json.JsonValueKind.True or System.Text.Json.JsonValueKind.False))
+                return;
+
+            bool onDisk = element.GetBoolean();
+            if (State.Prop.ForceReinstall == onDisk)
+                return;
+
+            Logger.Info($"ForceReinstall was changed by another process ({State.Prop.ForceReinstall} -> {onDisk})");
+            State.Prop.ForceReinstall = onDisk;
+            Dispatcher.UIThread.Post(() => ForceReinstallChanged?.Invoke());
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        {
+            Logger.Warn($"Couldn't read ForceReinstall from disk: {ex.Message}");
+        }
+    }
+
     public static readonly LazyJsonManager<DistributionState> PlayerState = new(nameof(PlayerState));
 
     public static readonly LazyJsonManager<DistributionState> StudioState = new(nameof(StudioState));
