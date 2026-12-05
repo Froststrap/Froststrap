@@ -21,7 +21,7 @@ namespace Froststrap.UI.Elements.Dialogs
             RootPanel.Margin = new Thickness(18, GlobalViewModel.TitlebarHeight + 18, 18, 18);
         }
 
-        public FluentMessageBox(string message, MessageBoxImage image, MessageBoxButton buttons) : this()
+        public FluentMessageBox(string message, MessageBoxImage image, MessageBoxButton buttons, IReadOnlyList<string>? buttonLabels = null) : this()
         {
             MessageBoxIcon.Apply(IconImage, image);
 
@@ -55,6 +55,16 @@ namespace Froststrap.UI.Elements.Dialogs
                 default:
                     SetButton(ButtonOne, MessageBoxResult.OK);
                     break;
+            }
+
+            if (buttonLabels is not null)
+            {
+                Button[] ordered = [ButtonOne, ButtonTwo, ButtonThree];
+                for (int i = 0; i < ordered.Length && i < buttonLabels.Count; i++)
+                {
+                    if (ordered[i].IsVisible)
+                        ordered[i].Content = buttonLabels[i];
+                }
             }
 
             if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)

@@ -5,6 +5,7 @@
 using Avalonia.Controls;
 using Avalonia.Threading;
 using System.Diagnostics.CodeAnalysis;
+using Froststrap.Clients.Model;
 using Froststrap.Integrations;
 using Avalonia.Controls.ApplicationLifetimes;
 using Froststrap.UI.Elements.Dialogs;
@@ -340,6 +341,22 @@ internal static class LaunchHandler
         }
     }
 
+    private static async Task CloseRunningPlayerAsync()
+    {
+        App.Logger.Info("Closing the running Roblox before launching");
+
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+
+        try
+        {
+            await App.Clients.Player.CloseAllAsync(new KillRequest { Force = true, WaitForExit = true }, timeout.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            App.Logger.Warn("Roblox didn't exit within 10 seconds, launching anyway");
+        }
+    }
+
     private static async Task StartLaunch(LaunchMode launchMode)
     {
 
@@ -352,16 +369,27 @@ internal static class LaunchHandler
             App.Terminate(ErrorCode.ERROR_FILE_NOT_FOUND);
         }
 
-        if (App.Settings.Prop.ConfirmLaunches && App.Clients.Player.Processes.IsRunning() && launchMode == LaunchMode.Player)
+        if (launchMode == LaunchMode.Player && App.Clients.Player.Processes.IsRunning())
         {
-            var result = await Frontend.ShowMessageBox(Strings.Bootstrapper_ConfirmLaunch, MessageBoxImage.Warning, MessageBoxButton.YesNo);
-
-            if (result != MessageBoxResult.Yes)
+            if (App.Settings.Prop.ConfirmLaunches)
             {
-                Volatile.Write(ref launchInProgress, 0);
-                EndLaunch();
-                return;
+                var result = await Frontend.ShowMessageBox(
+                    Strings.Bootstrapper_ConfirmLaunch,
+                    MessageBoxImage.Warning,
+                    MessageBoxButton.OKCancel,
+                    MessageBoxResult.Cancel,
+                    buttonLabels: [Strings.Bootstrapper_CloseRoblox, Strings.Common_Cancel]);
+
+                if (result != MessageBoxResult.OK)
+                {
+                    App.Logger.Info("Launch cancelled, Roblox is still running");
+                    Volatile.Write(ref launchInProgress, 0);
+                    EndLaunch();
+                    return;
+                }
             }
+
+            await CloseRunningPlayerAsync();
         }
 
         // start bootstrapper and show the bootstrapper modal if we're not running silently

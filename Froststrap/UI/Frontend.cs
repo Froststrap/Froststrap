@@ -13,14 +13,14 @@ namespace Froststrap.UI
 {
     internal static class Frontend
     {
-        public static async Task<MessageBoxResult> ShowMessageBox(string message, MessageBoxImage icon = MessageBoxImage.Information, MessageBoxButton buttons = MessageBoxButton.OK, MessageBoxResult defaultResult = MessageBoxResult.None, Window? owner = null)
+        public static async Task<MessageBoxResult> ShowMessageBox(string message, MessageBoxImage icon = MessageBoxImage.Information, MessageBoxButton buttons = MessageBoxButton.OK, MessageBoxResult defaultResult = MessageBoxResult.None, Window? owner = null, IReadOnlyList<string>? buttonLabels = null)
         {
             App.Logger.Info(message);
 
             if (App.LaunchSettings.Silent)
                 return defaultResult;
 
-            return await ShowFluentMessageBox(message, icon, buttons, owner);
+            return await ShowFluentMessageBox(message, icon, buttons, owner, buttonLabels);
         }
 
         public static async Task ShowReleaseNotesDialog(string title, string releaseNotes)
@@ -142,11 +142,11 @@ namespace Froststrap.UI
             };
         }
 
-        private static async Task<MessageBoxResult> ShowFluentMessageBox(string message, MessageBoxImage icon, MessageBoxButton buttons, Window? owner)
+        private static async Task<MessageBoxResult> ShowFluentMessageBox(string message, MessageBoxImage icon, MessageBoxButton buttons, Window? owner, IReadOnlyList<string>? buttonLabels)
         {
             return await Dispatcher.UIThread.InvokeAsync(async () =>
             {
-                var messagebox = new FluentMessageBox(message, icon, buttons);
+                var messagebox = new FluentMessageBox(message, icon, buttons, buttonLabels);
 
                 if (owner is null && Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
                     owner = desktop.Windows.FirstOrDefault(w => w.IsActive) ?? desktop.MainWindow;
