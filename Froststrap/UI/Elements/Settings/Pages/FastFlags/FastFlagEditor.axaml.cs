@@ -56,7 +56,7 @@ namespace Froststrap.UI.Elements.Settings.Pages.FastFlags
             DataGrid.Columns[1].SortKey = o => ((FastFlag)o!).Name;
             DataGrid.Columns[2].SortKey = o => ((FastFlag)o!).Value;
 
-            AttachedToVisualTree += (_, _) => { if (!MainWindow.IsStagingPages) App.FrostRPC?.SetPage("FastFlag Editor"); };
+            MainWindow.OnShown(this, () => App.FrostRPC?.SetPage("FastFlag Editor"));
         }
 
         protected override void OnLoaded(RoutedEventArgs e)
@@ -202,11 +202,9 @@ namespace Froststrap.UI.Elements.Settings.Pages.FastFlags
                 entry = _fastFlagList.FirstOrDefault(x => x.Name == name);
             }
 
-            var remoteManager = new RemoteDataManager();
-            await remoteManager.LoadData();
-            var base64Flags = DecodeBase64Flags(remoteManager.Prop.AllowedFastFlags);
+            var allowedFlags = await LoadAllowedFlagsAsync();
 
-            if (!base64Flags.Contains(name))
+            if (allowedFlags is not null && !allowedFlags.Contains(name))
             {
                 var result = await Frontend.ShowMessageBox(
                     string.Format(CultureInfo.InvariantCulture, Strings.Menu_FastFlagEditor_NotInWhiteList, name),
@@ -244,10 +242,10 @@ namespace Froststrap.UI.Elements.Settings.Pages.FastFlags
             Dictionary<string, object>? list = null;
             json = json.Trim();
 
-            if (!json.StartsWith('{')) json = '{' + json;
-            if (!json.EndsWith('}'))
+            if (!json.StartsWith('{', StringComparison.Ordinal)) json = '{' + json;
+            if (!json.EndsWith('}', StringComparison.Ordinal))
             {
-                int lastIndex = json.LastIndexOf('}');
+                int lastIndex = json.LastIndexOf('}', StringComparison.Ordinal);
                 json = lastIndex == -1 ? json + '}' : json[..(lastIndex + 1)];
             }
 
@@ -300,11 +298,9 @@ namespace Froststrap.UI.Elements.Settings.Pages.FastFlags
 
             App.FastFlags.suspendUndoSnapshot = false;
 
-            var remoteManager = new RemoteDataManager();
-            await remoteManager.LoadData();
-            var base64Flags = DecodeBase64Flags(remoteManager.Prop.AllowedFastFlags);
+            var allowedFlags = await LoadAllowedFlagsAsync();
 
-            var invalidFlags = list.Keys.Where(flag => !base64Flags.Contains(flag)).ToList();
+            var invalidFlags = allowedFlags is null ? [] : list.Keys.Where(flag => !allowedFlags.Contains(flag)).ToList();
             if (invalidFlags.Count > 0)
             {
                 var result = await Frontend.ShowMessageBox(
@@ -532,31 +528,36 @@ namespace Froststrap.UI.Elements.Settings.Pages.FastFlags
 
             try
             {
-                var remoteManager = new RemoteDataManager();
-                await remoteManager.LoadData();
-
-                var base64Flags = DecodeBase64Flags(remoteManager.Prop.AllowedFastFlags);
-                App.Logger.Info($"Loaded {base64Flags.Count} allowed flags.");
-
-                var allFlags = App.FastFlags.GetAllFlags();
-                var invalidRemoved = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
-
-                foreach (var flag in allFlags)
+                var allowedFlags = await LoadAllowedFlagsAsync();
+                if (allowedFlags is null)
                 {
-                    var name = flag.Name.Trim();
-                    if (!base64Flags.Contains(name))
-                    {
-                        invalidRemoved[name] = flag.Value;
-                        App.FastFlags.SetValue(name, null);
-                    }
+                    await Frontend.ShowMessageBox(Strings.Menu_FastFlagEditor_AllowlistUnavailable, MessageBoxImage.Warning);
+                    return;
                 }
 
-                int totalChanges = invalidRemoved.Count;
+                var invalidFlags = App.FastFlags.GetAllFlags()
+                    .Select(flag => flag.Name.Trim())
+                    .Where(name => !allowedFlags.Contains(name))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+
+                int totalChanges = invalidFlags.Count;
                 if (totalChanges == 0)
                 {
                     await Frontend.ShowMessageBox(Strings.Menu_FastFlagEditor_NoInvalid, MessageBoxImage.Information);
                     return;
                 }
+
+                var confirm = await Frontend.ShowMessageBox(
+                    string.Format(CultureInfo.InvariantCulture, Strings.Menu_FastFlagEditor_ConfirmClean, totalChanges),
+                    MessageBoxImage.Warning,
+                    MessageBoxButton.YesNo);
+
+                if (confirm != MessageBoxResult.Yes)
+                    return;
+
+                foreach (var name in invalidFlags)
+                    App.FastFlags.SetValue(name, null);
 
                 await Frontend.ShowMessageBox(
                     string.Format(CultureInfo.InvariantCulture, Strings.Menu_FastFlagEditor_HaveBeenRemoved, totalChanges),
@@ -573,6 +574,22 @@ namespace Froststrap.UI.Elements.Settings.Pages.FastFlags
                 App.FastFlags.suspendUndoSnapshot = false;
                 App.FrostRPC?.ClearDialog();
             }
+        }
+
+        private static async Task<HashSet<string>?> LoadAllowedFlagsAsync()
+        {
+            var remoteManager = new RemoteDataManager();
+            await remoteManager.LoadData();
+
+            var allowedFlags = DecodeBase64Flags(remoteManager.Prop.AllowedFastFlags);
+            if (allowedFlags.Count == 0)
+            {
+                App.Logger.Warn("FastFlag allowlist is unavailable");
+                return null;
+            }
+
+            App.Logger.Info($"Loaded {allowedFlags.Count} allowed flags.");
+            return allowedFlags;
         }
 
         private static HashSet<string> DecodeBase64Flags(string? base64)

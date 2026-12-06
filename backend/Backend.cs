@@ -569,7 +569,7 @@ public class MobileAppReg
 internal partial class InternalModGenerator
 {
     [LibraryImport(
-        "mod_generator",
+        "modgenerator",
         EntryPoint = "generate_mod"
     )]
     public static partial int GenerateMod(
@@ -578,7 +578,7 @@ internal partial class InternalModGenerator
     );
 
     [LibraryImport(
-        "mod_generator",
+        "modgenerator",
         EntryPoint = "zip_mod"
     )]
     public static partial int ZipMod(
@@ -587,13 +587,13 @@ internal partial class InternalModGenerator
     );
 
     [LibraryImport(
-        "mod_generator",
+        "modgenerator",
         EntryPoint = "last_error"
     )]
     public static partial IntPtr LastError();
 
     [LibraryImport(
-        "mod_generator",
+        "modgenerator",
         EntryPoint = "set_logger"
     )]
     public static partial void SetLogger(IntPtr callback);
@@ -628,7 +628,7 @@ public static unsafe class ModGeneratorNative
         }
         catch (Exception ex) when (NativeLibraryFailure.IsLoadFailure(ex))
         {
-            NativeLibraryFailure.Report("mod_generator", ex);
+            NativeLibraryFailure.Report("modgenerator", ex);
             throw new InvalidOperationException("The mod generator library couldn't be loaded.", ex);
         }
         ThrowIfFailed(result, fallback);

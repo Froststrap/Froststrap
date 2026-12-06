@@ -55,22 +55,22 @@ namespace Froststrap.Extensions
                     }
                 }
 
-                var result = customIcon ?? LoadFromResource("IconFroststrap");
+                var result = customIcon ?? LoadFromResource("Froststrap");
                 _cache[icon] = result;
                 return result;
             }
 
             var bitmap = icon switch
             {
-                RobloxIcon.Icon2008 => LoadFromResource("Icon2008"),
-                RobloxIcon.Icon2011 => LoadFromResource("Icon2011"),
-                RobloxIcon.IconEarly2015 => LoadFromResource("IconEarly2015"),
-                RobloxIcon.IconLate2015 => LoadFromResource("IconLate2015"),
-                RobloxIcon.Icon2017 => LoadFromResource("Icon2017"),
-                RobloxIcon.Icon2019 => LoadFromResource("Icon2019"),
-                RobloxIcon.Icon2022 => LoadFromResource("Icon2022"),
-                RobloxIcon.IconFroststrap => LoadFromResource("IconFroststrap"),
-                _ => LoadFromResource("Icon2025")
+                RobloxIcon.Icon2008 => LoadFromResource("2008"),
+                RobloxIcon.Icon2011 => LoadFromResource("2011"),
+                RobloxIcon.IconEarly2015 => LoadFromResource("Early2015"),
+                RobloxIcon.IconLate2015 => LoadFromResource("Late2015"),
+                RobloxIcon.Icon2017 => LoadFromResource("2017"),
+                RobloxIcon.Icon2019 => LoadFromResource("2019"),
+                RobloxIcon.Icon2022 => LoadFromResource("2022"),
+                RobloxIcon.IconFroststrap => LoadFromResource("Froststrap"),
+                _ => LoadFromResource("2025")
             };
 
             _cache[icon] = bitmap;
@@ -94,7 +94,7 @@ namespace Froststrap.Extensions
 
         private static Bitmap LoadFromResource(string name)
         {
-            var uri = new Uri($"avares://Froststrap/Resources/{name}.png");
+            var uri = new Uri($"avares://Froststrap/Resources/BootstrapperIcons/{name}.png");
             using var stream = AssetLoader.Open(uri);
             return new Bitmap(stream);
         }
@@ -116,20 +116,20 @@ namespace Froststrap.Extensions
                     catch (Exception ex) { App.Logger.Error($"Failed to read custom icon! {ex}"); }
                 }
 
-                return LoadResourceBytes("IconFroststrap");
+                return LoadResourceBytes("Froststrap");
             }
 
             string name = icon switch
             {
-                RobloxIcon.Icon2008 => "Icon2008",
-                RobloxIcon.Icon2011 => "Icon2011",
-                RobloxIcon.IconEarly2015 => "IconEarly2015",
-                RobloxIcon.IconLate2015 => "IconLate2015",
-                RobloxIcon.Icon2017 => "Icon2017",
-                RobloxIcon.Icon2019 => "Icon2019",
-                RobloxIcon.Icon2022 => "Icon2022",
-                RobloxIcon.IconFroststrap => "IconFroststrap",
-                _ => "Icon2025"
+                RobloxIcon.Icon2008 => "2008",
+                RobloxIcon.Icon2011 => "2011",
+                RobloxIcon.IconEarly2015 => "Early2015",
+                RobloxIcon.IconLate2015 => "Late2015",
+                RobloxIcon.Icon2017 => "2017",
+                RobloxIcon.Icon2019 => "2019",
+                RobloxIcon.Icon2022 => "2022",
+                RobloxIcon.IconFroststrap => "Froststrap",
+                _ => "2025"
             };
 
             return LoadResourceBytes(name);
@@ -137,7 +137,7 @@ namespace Froststrap.Extensions
 
         private static byte[] LoadResourceBytes(string name)
         {
-            var uri = new Uri($"avares://Froststrap/Resources/{name}.png");
+            var uri = new Uri($"avares://Froststrap/Resources/BootstrapperIcons/{name}.png");
             using var stream = AssetLoader.Open(uri);
             using var ms = new MemoryStream();
             stream.CopyTo(ms);

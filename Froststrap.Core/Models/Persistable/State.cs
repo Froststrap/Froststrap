@@ -23,6 +23,8 @@ namespace Froststrap.Models.Persistable
 
         public LaunchMode LastLaunchMode { get; set; } = LaunchMode.Player;
 
+        public bool QuickPlayListLayout { get; set; }
+
         public string? LastMigratedVersion { get; set; }
 
         public string? PendingUpdateVersion { get; set; }

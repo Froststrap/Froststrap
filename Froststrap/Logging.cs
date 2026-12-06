@@ -22,6 +22,8 @@ namespace Froststrap
         private const string ConsoleLayout =
             """${froststrap-date} ${froststrap-level} ${froststrap-message} ${froststrap-exception}""";
 
+        public const string CallsiteProperty = "Callsite";
+
         public static bool Initialized => LogManager.Configuration != null;
 
         public static void Configure(string logRoot)
@@ -212,11 +214,11 @@ namespace Froststrap
 
         protected override void Append(StringBuilder builder, LogEventInfo logEvent)
         {
-            if (logEvent.Properties.TryGetValue("RustCallsite", out var rust)
-                && rust is string native
-                && !string.IsNullOrWhiteSpace(native))
+            if (logEvent.Properties.TryGetValue(Logging.CallsiteProperty, out var explicitCallsite)
+                && explicitCallsite is string callsite
+                && !string.IsNullOrWhiteSpace(callsite))
             {
-                builder.Append(native);
+                builder.Append(callsite);
                 return;
             }
 
@@ -269,7 +271,7 @@ namespace Froststrap
             if (paren >= 0)
                 text = text[..paren];
 
-            int lastDot = text.LastIndexOf('.');
+            int lastDot = text.LastIndexOf('.', StringComparison.Ordinal);
             if (lastDot <= 0)
                 return false;
 
@@ -284,7 +286,7 @@ namespace Froststrap
             if (plus >= 0)
                 full = full[..plus];
 
-            int dot = full.LastIndexOf('.');
+            int dot = full.LastIndexOf('.', StringComparison.Ordinal);
             if (dot >= 0)
                 full = full[(dot + 1)..];
 
@@ -299,8 +301,8 @@ namespace Froststrap
         {
             if (methodName == "MoveNext" && typeName is not null)
             {
-                int open = typeName.LastIndexOf('<');
-                int close = open >= 0 ? typeName.IndexOf('>', open + 1) : -1;
+                int open = typeName.LastIndexOf('<', StringComparison.Ordinal);
+                int close = open >= 0 ? typeName.IndexOf('>', open + 1, StringComparison.Ordinal) : -1;
                 if (close > open)
                     methodName = typeName[(open + 1)..close];
             }

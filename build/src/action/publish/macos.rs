@@ -171,7 +171,7 @@ pub fn main() -> (PathBuf, PathBuf) {
         "libmobileappreg.dylib",
         "libnotify.dylib",
         "libaudioplayer.dylib",
-        "libmod_generator.dylib",
+        "libmodgenerator.dylib",
     ] {
         let dylib = find_dylib(lib);
         builder = builder.framework(dylib);

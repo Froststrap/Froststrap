@@ -44,7 +44,6 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware
         ["mods"] = LucideIconNames.BookOpen,
         ["fastflags"] = LucideIconNames.Flag,
         ["appearance"] = LucideIconNames.Palette,
-        ["regionselector"] = LucideIconNames.Globe,
         ["globalsettings"] = LucideIconNames.PenLine,
         ["shortcuts"] = LucideIconNames.Link2,
         ["quickplay"] = LucideIconNames.Gamepad2,
@@ -145,7 +144,6 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware
     public IRelayCommand NavigateToFastFlagsCommand { get; }
     public IRelayCommand NavigateToFastFlagEditorCommand { get; }
     public IRelayCommand NavigateToAppearanceCommand { get; }
-    public IRelayCommand NavigateToRegionSelectorCommand { get; }
     public IRelayCommand NavigateToGlobalSettingsCommand { get; }
     public IRelayCommand NavigateToGlobalSettingsEditorCommand { get; }
     public IRelayCommand NavigateToShortcutsCommand { get; }
@@ -189,7 +187,6 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware
             ["mods"] = () => new ModsPresetsViewModel(),
             ["fastflags"] = () => new FastFlagsViewModel(new DefaultFastFlagsService(), new DefaultSettingsService(), new FastFlagsDialogService(this)),
             ["appearance"] = () => new AppearanceViewModel(),
-            ["regionselector"] = () => new RegionSelectorViewModel(),
             ["globalsettings"] = () => new GlobalSettingsViewModel(),
             ["shortcuts"] = () => new ShortcutsViewModel(),
             ["quickplay"] = () => new QuickPlayViewModel(),
@@ -207,7 +204,6 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware
         NavigateToPresetModsCommand = new RelayCommand(() => Navigate("mods", () => Strings.Menu_PresetMods_Title, () => Strings.Menu_PresetMods_Description, _pageFactories["mods"]));
         NavigateToFastFlagsCommand = new RelayCommand(() => Navigate("fastflags", () => Strings.Menu_FastFlags_Title, () => Strings.Menu_FastFlags_Description, _pageFactories["fastflags"]));
         NavigateToAppearanceCommand = new RelayCommand(() => Navigate("appearance", () => Strings.Menu_Appearance_Title, () => Strings.Menu_Appearance_Description, _pageFactories["appearance"]));
-        NavigateToRegionSelectorCommand = new RelayCommand(() => Navigate("regionselector", () => Strings.Menu_RegionSelector_Title, () => Strings.Menu_RegionSelector_Description, _pageFactories["regionselector"]));
         NavigateToGlobalSettingsCommand = new RelayCommand(() => Navigate("globalsettings", () => Strings.Menu_GlobalSettings_Title, () => Strings.Menu_GBSEditor_Description, _pageFactories["globalsettings"]));
         NavigateToShortcutsCommand = new RelayCommand(() => Navigate("shortcuts", () => Strings.Common_Shortcuts, () => Strings.Menu_Shortcuts_Description, _pageFactories["shortcuts"]));
         NavigateToQuickPlayCommand = new RelayCommand(() => Navigate("quickplay", () => Strings.Menu_QuickPlay_Title, () => Strings.Menu_QuickPlay_Description, _pageFactories["quickplay"]));
@@ -389,7 +385,7 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware
                 NavigateToModGeneratorCommand.Execute(null);
                 break;
             case "Froststrap.UI.ViewModels.Settings.RegionSelectorViewModel":
-                NavigateToRegionSelectorCommand.Execute(null);
+                NavigateToQuickPlayCommand.Execute(null);
                 break;
             case "Froststrap.UI.ViewModels.Settings.FastFlags.FastFlagEditorViewModel":
                 NavigateToFastFlagEditorCommand.Execute(null);
@@ -425,6 +421,7 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware
         }
 
         App.Settings.Save();
+        App.SyncForceReinstallFromDisk();
         App.State.Save();
         App.FastFlags.Save();
         App.GlobalSettings.Save();

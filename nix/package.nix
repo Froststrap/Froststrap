@@ -31,7 +31,6 @@
   zlib,
   krb5,
   dbus,
-  libpulseaudio,
   openssl,
   apple-sdk,
   darwin,
@@ -79,7 +78,6 @@ let
     libsecret
     skia
     dbus
-    libpulseaudio
     openssl
 
     # X11 libs
@@ -121,7 +119,7 @@ buildDotnetModule {
 
   cargoDeps = rustPlatform.fetchCargoVendor {
     src = "${src}/backend";
-    hash = "sha256-ofcuybSYLCp9WLqYLowJ4Di6aHGkU3Sv0NwjY1p4a2I=";
+    hash = "sha256-yxqFZa90FPc6CB13AkY6gjY86wVcMeHMQwB07R5eE98=";
   };
 
   nativeBuildInputs = [
@@ -137,7 +135,6 @@ buildDotnetModule {
   buildInputs =
     lib.optionals stdenv.hostPlatform.isLinux [
       dbus
-      libpulseaudio
       fontconfig
       zlib
       krb5

@@ -30,7 +30,7 @@ public static unsafe class NativeLog
             loggerName,
             Marshal.PtrToStringUTF8((IntPtr)message) ?? string.Empty
         );
-        logEvent.Properties["RustCallsite"] = loggerName;
+        logEvent.Properties["Callsite"] = loggerName;
 
         logger.Log(logEvent);
     }
@@ -45,7 +45,7 @@ public static unsafe class NativeLog
         var callback = Callback;
 
         SetLogger("notify", InternalNativeNotify.SetLogger, callback);
-        SetLogger("mod_generator", InternalModGenerator.SetLogger, callback);
+        SetLogger("modgenerator", InternalModGenerator.SetLogger, callback);
 
         if (OperatingSystem.IsMacOS())
         {

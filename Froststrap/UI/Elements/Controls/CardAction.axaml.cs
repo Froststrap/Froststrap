@@ -48,14 +48,16 @@ namespace Froststrap.UI.Elements.Controls
             set => SetValue(IconSizeProperty, value);
         }
 
-        private StackPanel? _text;
+        private Grid? _layout;
+        private Control? _icon;
         private MarkdownTextBlock? _description;
 
         protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
         {
             base.OnApplyTemplate(e);
 
-            _text = e.NameScope.Find<StackPanel>("PART_Text");
+            _layout = e.NameScope.Find<Grid>("PART_Layout");
+            _icon = e.NameScope.Find<Control>("PART_Icon");
             _description = null;
             UpdateDescription();
         }
@@ -70,10 +72,14 @@ namespace Froststrap.UI.Elements.Controls
 
         private void UpdateDescription()
         {
-            if (_text is null)
+            if (_layout is null)
                 return;
 
-            if (string.IsNullOrEmpty(Description))
+            bool show = !string.IsNullOrEmpty(Description);
+            if (_icon is not null)
+                Grid.SetRowSpan(_icon, show ? 2 : 1);
+
+            if (!show)
             {
                 _description?.IsVisible = false;
                 return;
@@ -87,7 +93,10 @@ namespace Froststrap.UI.Elements.Controls
                     TextWrapping = TextWrapping.Wrap
                 };
                 _description.Bind(TextBlock.ForegroundProperty, this.GetResourceObservable("TextFillColorSecondaryBrush"));
-                _text.Children.Add(_description);
+                _description.Margin = new Thickness(16, RowLayout.HeaderDescriptionGap, 0, 0);
+                Grid.SetRow(_description, 1);
+                Grid.SetColumn(_description, 1);
+                _layout.Children.Add(_description);
             }
 
             _description.MarkdownText = Description;

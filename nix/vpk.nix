@@ -4,43 +4,61 @@
 {
   lib,
   stdenv,
-  symlinkJoin,
+  fetchurl,
+  unzip,
   makeWrapper,
-  buildDotnetGlobalTool,
 }:
 {
   dotnix,
   ...
 }:
 let
-  dotnet = dotnix.packages.${stdenv.hostPlatform.system};
-  dotnet-sdk = dotnet.combine [ dotnet."10-0".stable.sdk ];
-  dotnet-runtime = dotnet.combine [ dotnet."10-0".stable.runtime ];
+  version = "1.3.89";
+  hash = null;
 
-  vpk-unwrapped = buildDotnetGlobalTool {
-    pname = "vpk";
-    version = "1.2.161";
-    nugetSha256 =
-      if stdenv.hostPlatform.isDarwin then
-        "sha256-rJvnOEbZp6dkg/hoSr0VA81QcDuZJydCnc3ARVicXgg="
-      else if stdenv.hostPlatform.isLinux then
-        "sha256-rJvnOEbZp6dkg/hoSr0VA81QcDuZJydCnc3ARVicXgg="
-      else
-        lib.fakeSha256;
-    nugetName = "vpk";
-    inherit dotnet-sdk dotnet-runtime;
-  };
+  dotnet = dotnix.packages.${stdenv.hostPlatform.system};
+  dotnet-runtime = dotnet.combine [ dotnet."10-0".stable.runtime ];
 in
-symlinkJoin {
-  name = "vpk-${vpk-unwrapped.version}";
-  paths = [ vpk-unwrapped ];
-  nativeBuildInputs = [ makeWrapper ];
-  postBuild = ''
-    wrapProgram $out/bin/vpk \
-      --set DOTNET_ROOT "${dotnet-runtime}/share/dotnet" \
-      --set DOTNET_MULTILEVEL_LOOKUP 0 \
-      --set DOTNET_ROLL_FORWARD LatestMajor \
-      --prefix PATH : "${lib.makeBinPath [ dotnet-sdk ]}"
-  '';
-  meta = vpk-unwrapped.meta or { };
-}
+if hash == null then
+  null
+else
+  stdenv.mkDerivation {
+    pname = "vpk";
+    inherit version;
+
+    src = fetchurl {
+      url = "https://github.com/Froststrap/velopack/releases/download/v${version}/vpk.${version}.nupkg";
+      inherit hash;
+    };
+
+    nativeBuildInputs = [
+      unzip
+      makeWrapper
+    ];
+
+    unpackPhase = ''
+      runHook preUnpack
+      mkdir -p pkg
+      unzip -q $src -d pkg
+      runHook postUnpack
+    '';
+
+    installPhase = ''
+      runHook preInstall
+      mkdir -p $out/lib/vpk $out/bin
+      cp -r pkg/tools pkg/vendor $out/lib/vpk/
+      chmod +x $out/lib/vpk/vendor/UpdateMac_* $out/lib/vpk/vendor/UpdateNix_* 2>/dev/null || true
+      makeWrapper ${dotnet-runtime}/share/dotnet/dotnet $out/bin/vpk \
+        --add-flags $out/lib/vpk/tools/net10.0/any/vpk.dll \
+        --set DOTNET_ROOT "${dotnet-runtime}/share/dotnet" \
+        --set DOTNET_MULTILEVEL_LOOKUP 0
+      runHook postInstall
+    '';
+
+    meta = {
+      description = "Velopack packaging CLI (Froststrap fork)";
+      homepage = "https://github.com/Froststrap/velopack";
+      license = lib.licenses.mit;
+      mainProgram = "vpk";
+    };
+  }

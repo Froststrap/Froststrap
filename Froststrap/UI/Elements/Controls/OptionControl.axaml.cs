@@ -4,6 +4,7 @@
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -52,8 +53,9 @@ namespace Froststrap.UI.Elements.Controls
             set => SetValue(InnerContentProperty, value);
         }
 
-        private StackPanel? _text;
+        private Grid? _layout;
         private TextBlock? _header;
+        private ContentPresenter? _content;
         private MarkdownTextBlock? _description;
         private Hyperlink? _helpLink;
 
@@ -61,8 +63,9 @@ namespace Froststrap.UI.Elements.Controls
         {
             base.OnApplyTemplate(e);
 
-            _text = e.NameScope.Find<StackPanel>("PART_Text");
+            _layout = e.NameScope.Find<Grid>("PART_Layout");
             _header = e.NameScope.Find<TextBlock>("PART_Header");
+            _content = e.NameScope.Find<ContentPresenter>("PART_Content");
             _description = null;
             _helpLink = null;
 
@@ -82,10 +85,15 @@ namespace Froststrap.UI.Elements.Controls
 
         private void UpdateDescription()
         {
-            if (_text is null)
+            if (_layout is null)
                 return;
 
-            if (string.IsNullOrEmpty(Description))
+            bool show = !string.IsNullOrEmpty(Description);
+
+            if (_content is not null)
+                Grid.SetRowSpan(_content, show ? 2 : 1);
+
+            if (!show)
             {
                 _description?.IsVisible = false;
                 return;
@@ -97,10 +105,12 @@ namespace Froststrap.UI.Elements.Controls
                 {
                     FontSize = 12,
                     Background = Brushes.Transparent,
-                    TextWrapping = TextWrapping.Wrap
+                    TextWrapping = TextWrapping.Wrap,
+                    Margin = new Thickness(0, RowLayout.HeaderDescriptionGap, 0, 0)
                 };
                 _description.Bind(TextBlock.ForegroundProperty, this.GetResourceObservable("TextFillColorSecondaryBrush"));
-                _text.Children.Add(_description);
+                Grid.SetRow(_description, 1);
+                _layout.Children.Add(_description);
             }
 
             _description.MarkdownText = Description!;
@@ -109,7 +119,7 @@ namespace Froststrap.UI.Elements.Controls
 
         private void UpdateHelpLink()
         {
-            if (_text is null || _header is null)
+            if (_layout is null || _header is null)
                 return;
 
             if (string.IsNullOrEmpty(HelpLink))
@@ -126,11 +136,11 @@ namespace Froststrap.UI.Elements.Controls
                 icon.Bind(Lucide.StrokeBrushProperty, _helpLink.GetObservable(ForegroundProperty));
                 _helpLink.Content = icon;
 
-                _text.Children.Remove(_header);
-                var headerRow = new WrapPanel { Orientation = Orientation.Horizontal };
+                _layout.Children.Remove(_header);
+                var headerRow = new WrapPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
                 headerRow.Children.Add(_header);
                 headerRow.Children.Add(_helpLink);
-                _text.Children.Insert(0, headerRow);
+                _layout.Children.Insert(0, headerRow);
             }
 
             _helpLink.Url = HelpLink;

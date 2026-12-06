@@ -49,4 +49,8 @@ SPDX-License-Identifier: MPL-2.0
   <ItemGroup>
     <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
   </ItemGroup>
+
+  <ItemGroup Condition="'$(PublishAot)' == 'true'">
+    <IlcArg Include="--substitution:$(MSBuildThisFileDirectory)TrimmedResources.xml" />
+  </ItemGroup>
 </Project>

@@ -25,6 +25,7 @@ Action:
   restore    Run `dotnet restore`
   build      Run `dotnet build`
   publish    Build a shippable executable
+  vpk        Build vpk from backend/velopack into .build/vpk/bin
 
 Options:
   --configuration <debug|release>  Base configuration (default: release)

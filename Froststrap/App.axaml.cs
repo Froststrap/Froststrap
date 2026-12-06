@@ -81,11 +81,49 @@ internal sealed partial class App : Application
 
     public static readonly Dictionary<string, BaseTask> PendingSettingTasks = [];
 
-    // Disambiguate Settings so we use the persistable Settings (Bloxstrap.Models.Persistable.Settings),
+    // Disambiguate Settings so we use the persistable Settings (Froststrap.Models.Persistable.Settings),
     // not the auto-generated Properties.Settings which doesn't contain the clicker fields.
     public static readonly JsonManager<Settings> Settings = new();
 
     public static readonly JsonManager<State> State = new();
+
+    public static event Action? ForceReinstallChanged;
+
+    public static void SetForceReinstall(bool value)
+    {
+        if (State.Prop.ForceReinstall == value)
+            return;
+
+        State.Prop.ForceReinstall = value;
+        State.SaveSetting(nameof(State.Prop.ForceReinstall));
+        Dispatcher.UIThread.Post(() => ForceReinstallChanged?.Invoke());
+    }
+
+    public static void SyncForceReinstallFromDisk()
+    {
+        if (!State.HasFileOnDiskChanged())
+            return;
+
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(State.FileLocation));
+            if (!doc.RootElement.TryGetProperty(nameof(State.Prop.ForceReinstall), out var element)
+                || element.ValueKind is not (System.Text.Json.JsonValueKind.True or System.Text.Json.JsonValueKind.False))
+                return;
+
+            bool onDisk = element.GetBoolean();
+            if (State.Prop.ForceReinstall == onDisk)
+                return;
+
+            Logger.Info($"ForceReinstall was changed by another process ({State.Prop.ForceReinstall} -> {onDisk})");
+            State.Prop.ForceReinstall = onDisk;
+            Dispatcher.UIThread.Post(() => ForceReinstallChanged?.Invoke());
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        {
+            Logger.Warn($"Couldn't read ForceReinstall from disk: {ex.Message}");
+        }
+    }
 
     public static readonly LazyJsonManager<DistributionState> PlayerState = new(nameof(PlayerState));
 
@@ -648,8 +686,40 @@ internal sealed partial class App : Application
         await LaunchHandler.ProcessLaunchArgs();
         await ShowPendingUpdateNotesAsync();
 
+#if DEBUG
+        ThrowTestExceptionIfRequested();
+#endif
+
         base.OnFrameworkInitializationCompleted();
     }
+
+#if DEBUG
+    private static void ThrowTestExceptionIfRequested()
+    {
+        string? text = Environment.GetEnvironmentVariable("FROSTSTRAP_TEST_EXCEPTION");
+        if (string.IsNullOrWhiteSpace(text))
+            return;
+
+        int dash = text.IndexOf('-', StringComparison.Ordinal);
+        string title = (dash < 0 ? text : text[..dash]).Trim();
+        string? description = dash < 0 ? null : text[(dash + 1)..].Trim();
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            try
+            {
+                if (!string.IsNullOrEmpty(description))
+                    throw new InvalidOperationException(description);
+            }
+            catch (InvalidOperationException inner)
+            {
+                throw new InvalidOperationException(title, inner);
+            }
+
+            throw new InvalidOperationException(title);
+        }, DispatcherPriority.Background);
+    }
+#endif
 
     private static async Task WaitForColdStartActivationAsync()
     {

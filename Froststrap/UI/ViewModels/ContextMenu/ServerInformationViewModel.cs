@@ -169,21 +169,10 @@ internal sealed class ServerInformationViewModel : NotifyPropertyChangedViewMode
         {
             ServerLocation = data.Region;
         }
-        else if (data.MachineAddressValid)
-        {
-            string? location = await data.QueryServerLocation();
-            if (!string.IsNullOrEmpty(location))
-            {
-                ServerLocation = location;
-            }
-            else
-            {
-                ServerLocation = Strings.Common_NotAvailable;
-            }
-        }
         else
         {
-            ServerLocation = Strings.Common_NotAvailable;
+            string? location = await data.QueryServerLocation();
+            ServerLocation = string.IsNullOrEmpty(location) ? Strings.Common_NotAvailable : location;
         }
     }
 

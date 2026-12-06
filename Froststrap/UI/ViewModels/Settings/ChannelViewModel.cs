@@ -33,8 +33,12 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
         BrowsePlayerVersionHashCommand = new AsyncRelayCommand<object?>(BrowsePlayerVersionHashAsync);
         BrowseStudioVersionHashCommand = new AsyncRelayCommand<object?>(BrowseStudioVersionHashAsync);
         CheckForUpdatesCommand = new AsyncRelayCommand(CheckForUpdatesAsync);
+        RestartOnboardingCommand = new RelayCommand(RestartOnboarding);
         BrowseStorageDirectoryCommand = new AsyncRelayCommand<object?>(BrowseStorageDirectoryAsync);
         MoveStorageDirectoryCommand = new AsyncRelayCommand(MoveStorageDirectoryAsync, () => !_isMoving);
+
+        App.SyncForceReinstallFromDisk();
+        App.ForceReinstallChanged += OnForceReinstallChanged;
     }
 
     public bool AutomaticUpdatesEnabled
@@ -72,6 +76,21 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
     public IAsyncRelayCommand<object?> BrowseStudioVersionHashCommand { get; }
 
     public IAsyncRelayCommand CheckForUpdatesCommand { get; }
+
+    public IRelayCommand RestartOnboardingCommand { get; }
+
+    private void RestartOnboarding()
+    {
+        try
+        {
+            var onboardingWindow = new Froststrap.UI.Elements.Onboarding.MainWindow();
+            onboardingWindow.Show();
+        }
+        catch (Exception ex)
+        {
+            App.Logger.Error(ex, "Failed to start onboarding");
+        }
+    }
 
     private LocalizedText _updateStatus = LocalizedText.Empty;
     private bool _isCheckingForUpdates;
@@ -550,7 +569,14 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
     public static bool ForceRobloxReinstallation
     {
         get => App.State.Prop.ForceReinstall || IsRobloxInstallationMissing;
-        set => App.State.Prop.ForceReinstall = value;
+        set => App.SetForceReinstall(value);
+    }
+
+    // the bootstrapper turns the flag off once the reinstall has happened
+    private void OnForceReinstallChanged()
+    {
+        OnPropertyChanged(nameof(ForceRobloxReinstallation));
+        OnPropertyChanged(nameof(IsRobloxInstallationMissing));
     }
 
     public bool StudioVersionOverrideEnabled
@@ -917,6 +943,8 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
 
         if (disposing)
         {
+            App.ForceReinstallChanged -= OnForceReinstallChanged;
+
             _playerCts?.Cancel();
             _playerCts?.Dispose();
             _playerCts = null;

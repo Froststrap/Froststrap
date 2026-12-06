@@ -16,7 +16,7 @@ SPDX-License-Identifier: MPL-2.0
             <ControlTemplate>
                 <Border Name="PART_Root"
                         Margin="0,4"
-                        MinHeight="64"
+                        MinHeight="{DynamicResource SettingsRowMinHeight}"
                         Background="{TemplateBinding Background}"
                         BorderBrush="{TemplateBinding BorderBrush}"
                         BorderThickness="{TemplateBinding BorderThickness}"
@@ -27,17 +27,19 @@ SPDX-License-Identifier: MPL-2.0
                             <BrushTransition Property="Background" Duration="0:0:0.083" />
                         </Transitions>
                     </Border.Transitions>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Name="PART_Text" VerticalAlignment="Center" Spacing="3">
-                            <TextBlock Name="PART_Header"
-                                       Text="{TemplateBinding Header}"
-                                       FontSize="14"
-                                       FontWeight="SemiBold"
-                                       VerticalAlignment="Center"
-                                       TextWrapping="Wrap"
-                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                        </StackPanel>
-                        <ContentPresenter Grid.Column="1"
+                    <Grid Name="PART_Layout"
+                          ColumnDefinitions="*,Auto"
+                          RowDefinitions="Auto,Auto"
+                          VerticalAlignment="Center">
+                        <TextBlock Name="PART_Header"
+                                   Text="{TemplateBinding Header}"
+                                   FontSize="14"
+                                   FontWeight="SemiBold"
+                                   VerticalAlignment="Center"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                        <ContentPresenter Name="PART_Content"
+                                          Grid.Column="1"
                                           Content="{TemplateBinding InnerContent}"
                                           VerticalAlignment="Center"
                                           HorizontalAlignment="Right"

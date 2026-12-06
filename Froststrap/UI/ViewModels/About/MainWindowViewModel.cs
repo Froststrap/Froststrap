@@ -2,12 +2,32 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
+using Avalonia;
 using CommunityToolkit.Mvvm.Input;
+using LucideAvalonia.Enum;
 
 namespace Froststrap.UI.ViewModels.About
 {
     internal sealed partial class MainWindowViewModel : NotifyPropertyChangedViewModel
     {
+        public static Thickness TitlebarPadding => Locale.RightToLeft
+            ? new Thickness(GlobalViewModel.TitlebarInset.Right, 0, GlobalViewModel.TitlebarInset.Left, 0)
+            : GlobalViewModel.TitlebarInset;
+
+        private const double TitlebarContentOffset = 30;
+
+        public static Thickness OpenSidebarTitleMargin
+        {
+            get
+            {
+                var baseMargin = Locale.RightToLeft
+                    ? new Thickness(GlobalViewModel.SidebarTitleMargin.Left + GlobalViewModel.TitlebarInset.Left - GlobalViewModel.TitlebarInset.Right, 0, 0, 0)
+                    : GlobalViewModel.SidebarTitleMargin;
+
+                return new Thickness(Math.Max(0, baseMargin.Left - TitlebarContentOffset), 0, baseMargin.Right, baseMargin.Bottom);
+            }
+        }
+
         private object? _currentPage;
         public object? CurrentPage
         {
@@ -19,18 +39,31 @@ namespace Froststrap.UI.ViewModels.About
         public string SelectedPage
         {
             get => _selectedPage;
-            set => SetProperty(ref _selectedPage, value);
+            set
+            {
+                if (SetProperty(ref _selectedPage, value))
+                {
+                    OnPropertyChanged(nameof(CurrentPageTitle));
+                    OnPropertyChanged(nameof(CurrentPageIcon));
+                }
+            }
         }
+
+        public string CurrentPageTitle => SelectedPage == "licenses"
+            ? Strings.About_Licenses_Title
+            : Strings.Menu_About_Title;
+
+        public LucideIconNames CurrentPageIcon => SelectedPage == "licenses"
+            ? LucideIconNames.Copyright
+            : LucideIconNames.CircleAlert;
 
         public IRelayCommand NavigateToAboutCommand { get; }
         public IRelayCommand NavigateToLicensesCommand { get; }
-        public IRelayCommand RestartOnboardingCommand { get; }
 
         public MainWindowViewModel()
         {
             NavigateToAboutCommand = new RelayCommand(NavigateToAbout);
             NavigateToLicensesCommand = new RelayCommand(NavigateToLicenses);
-            RestartOnboardingCommand = new RelayCommand(RestartOnboarding);
 
             NavigateToAbout();
         }
@@ -58,19 +91,6 @@ namespace Froststrap.UI.ViewModels.About
             catch (Exception ex)
             {
                 App.Logger.Error(ex, "Failed to open the Licenses page");
-            }
-        }
-
-        private void RestartOnboarding()
-        {
-            try
-            {
-                var onboardingWindow = new Froststrap.UI.Elements.Onboarding.MainWindow();
-                onboardingWindow.Show();
-            }
-            catch (Exception ex)
-            {
-                App.Logger.Error(ex, "Failed to start onboarding: ");
             }
         }
     }

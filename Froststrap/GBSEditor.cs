@@ -427,8 +427,6 @@ internal sealed class GBSEditor
 
     public bool Save()
     {
-        App.Logger.Info($"Saving to {FileLocation}...");
-
         if (!HasUnsavedChanges)
         {
             App.Logger.Info("No changes, skipping save.");
@@ -446,6 +444,29 @@ internal sealed class GBSEditor
             App.Logger.Error("Save aborted – document is missing its UserGameSettings/Properties block.");
             return false;
         }
+
+        byte[] content;
+        using (var stream = new MemoryStream())
+        {
+            Document.Save(stream);
+            content = stream.ToArray();
+        }
+
+        try
+        {
+            if (File.Exists(FileLocation) && File.ReadAllBytes(FileLocation).AsSpan().SequenceEqual(content))
+            {
+                _savedHash = ComputeHash();
+                App.Logger.Info("File already matches, skipping save.");
+                return false;
+            }
+        }
+        catch (Exception ex)
+        {
+            App.Logger.Warn($"Could not compare with the existing file: {ex.Message}");
+        }
+
+        App.Logger.Info($"Saving to {FileLocation}...");
 
         try
         {
@@ -469,10 +490,8 @@ internal sealed class GBSEditor
         try
         {
             string tempFile = FileLocation + ".tmp";
-            Document.Save(tempFile);
-
-            File.Copy(tempFile, FileLocation, true);
-            File.Delete(tempFile);
+            File.WriteAllBytes(tempFile, content);
+            File.Move(tempFile, FileLocation, true);
 
             _savedHash = ComputeHash();
             App.Logger.Info("Save complete!");

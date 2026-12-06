@@ -34,7 +34,7 @@
 let
   inherit (callPackage ./devshell-tools.nix { }) mkFragment;
   dotnet = dotnix.packages.${stdenv.hostPlatform.system};
-  dotnet-sdk = dotnet."10-0".stable.sdk;
+  dotnet-sdk = dotnet."11-0".stable.sdk;
 in
 mkFragment (finalAttrs: {
   name = "dotnet";

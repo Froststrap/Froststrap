@@ -174,7 +174,7 @@ namespace Froststrap.UI.Elements.Bootstrapper
             if (string.IsNullOrEmpty(value))
                 return null;
 
-            if (value.StartsWith('{') && value.EndsWith('}'))
+            if (value.StartsWith('{', StringComparison.Ordinal) && value.EndsWith('}', StringComparison.Ordinal))
                 return value[1..^1];
 
             try
