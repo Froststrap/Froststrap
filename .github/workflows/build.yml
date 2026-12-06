@@ -12,7 +12,8 @@ on:
 
 env:
   CONFIGURATION: ${{ inputs.configuration || 'debug' }}
-  VPK_VERSION: "1.2.161"
+  # vpk from the Froststrap/velopack fork's GitHub releases. Keep in sync with nix/vpk.nix.
+  VPK_VERSION: "1.3.89"
   PACKAGES_REPO: https://github.com/Froststrap/packages
 
 jobs:
@@ -52,7 +53,10 @@ jobs:
 
       - name: Install vpk
         run: |
-          dotnet tool install vpk --version $VPK_VERSION --tool-path "$RUNNER_TEMP/vpk"
+          mkdir -p "$RUNNER_TEMP/vpk-feed"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/vpk-feed/vpk.$VPK_VERSION.nupkg" \
+            "https://github.com/Froststrap/velopack/releases/download/v$VPK_VERSION/vpk.$VPK_VERSION.nupkg"
+          dotnet tool install vpk --version $VPK_VERSION --add-source "$RUNNER_TEMP/vpk-feed" --tool-path "$RUNNER_TEMP/vpk"
           echo "$RUNNER_TEMP/vpk" >> "$GITHUB_PATH"
 
       - name: Fetch previous release (for deltas)
@@ -125,7 +129,10 @@ jobs:
 
       - name: Install vpk
         run: |
-          dotnet tool install vpk --version $VPK_VERSION --tool-path "$RUNNER_TEMP/vpk"
+          mkdir -p "$RUNNER_TEMP/vpk-feed"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/vpk-feed/vpk.$VPK_VERSION.nupkg" \
+            "https://github.com/Froststrap/velopack/releases/download/v$VPK_VERSION/vpk.$VPK_VERSION.nupkg"
+          dotnet tool install vpk --version $VPK_VERSION --add-source "$RUNNER_TEMP/vpk-feed" --tool-path "$RUNNER_TEMP/vpk"
           echo "$RUNNER_TEMP/vpk" >> "$GITHUB_PATH"
 
       - name: Remove stale signing keychain
@@ -228,7 +235,10 @@ jobs:
 
       - name: Install vpk
         run: |
-          dotnet tool install vpk --version $VPK_VERSION --tool-path "$RUNNER_TEMP/vpk"
+          mkdir -p "$RUNNER_TEMP/vpk-feed"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/vpk-feed/vpk.$VPK_VERSION.nupkg" \
+            "https://github.com/Froststrap/velopack/releases/download/v$VPK_VERSION/vpk.$VPK_VERSION.nupkg"
+          dotnet tool install vpk --version $VPK_VERSION --add-source "$RUNNER_TEMP/vpk-feed" --tool-path "$RUNNER_TEMP/vpk"
           echo "$RUNNER_TEMP/vpk" >> "$GITHUB_PATH"
 
       - name: Cache glibc sysroot

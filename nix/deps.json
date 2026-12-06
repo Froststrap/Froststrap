@@ -215,6 +215,11 @@
     "hash": "sha256-eQeaRJ2PYhBSvK8TA55BHRwbd67EqJzwTZZRjQphlhc="
   },
   {
+    "pname": "Nerdbank.GitVersioning",
+    "version": "3.10.94",
+    "hash": "sha256-pW3ekhn5oHQ7uh9m+MTb825abo27Isvo61yO+7wUS24="
+  },
+  {
     "pname": "NLog",
     "version": "6.2.2",
     "hash": "sha256-vYdy+wLPnBZFHUWphM0ysBYhwCNLAhkZI9+Ag9Y0Mm8="
@@ -268,11 +273,6 @@
     "pname": "Tmds.DBus.Protocol",
     "version": "0.94.1",
     "hash": "sha256-T3HQasQOcl/7zxt5hT3ZMhhpWoTyPTb6/IX0d6TJWA8="
-  },
-  {
-    "pname": "Velopack",
-    "version": "1.2.161",
-    "hash": "sha256-1XJ1aSspl1GhLuPhgoO19/4+VTOflrFiM0XaCV3EhO0="
   },
   {
     "pname": "Xaml.Behaviors.Interactivity",

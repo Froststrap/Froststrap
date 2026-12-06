@@ -169,6 +169,11 @@ impl ProcessBuilder {
         self
     }
 
+    pub fn current_dir(mut self, dir: impl AsRef<std::path::Path>) -> Self {
+        self.cmd.current_dir(dir);
+        self
+    }
+
     pub fn stream(mut self) -> Self {
         self.stream = true;
         self

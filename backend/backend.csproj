@@ -10,6 +10,7 @@ SPDX-License-Identifier: MPL-2.0
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DefaultItemExcludes>$(DefaultItemExcludes);velopack/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>

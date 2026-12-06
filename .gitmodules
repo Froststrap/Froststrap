@@ -8,3 +8,7 @@
 	path = backend/modgenerator
 	url = https://github.com/Froststrap/mod-generator.git
 	branch = rust-impl
+[submodule "velopack"]
+	path = backend/velopack
+	url = https://github.com/Froststrap/velopack
+	branch = develop

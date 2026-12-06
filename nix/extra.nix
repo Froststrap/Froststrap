@@ -19,9 +19,9 @@ in
 mkFragment {
   name = "extra";
   buildInputs = [
-    vpk
     zstd
   ]
+  ++ lib.optional (vpk != null) vpk
   ++ lib.optionals stdenv.hostPlatform.isLinux [
     nfpm
     squashfsTools
