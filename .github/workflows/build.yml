@@ -198,7 +198,6 @@ jobs:
     env:
       # link against an Ubuntu 22.04 (glibc 2.35) sysroot so the build runs on Mint 21+
       SYSROOT: ${{ github.workspace }}/../sysroot-jammy
-      SysRoot: ${{ github.workspace }}/../sysroot-jammy
       CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER: clang
       CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS: -Z threads=8 -C link-arg=--sysroot=${{ github.workspace }}/../sysroot-jammy
       CC_x86_64_unknown_linux_gnu: clang
