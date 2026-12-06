@@ -139,6 +139,41 @@ fn vpk() -> (String, Vec<String>) {
     ("dotnet".into(), vec![build_vpk().display().to_string()])
 }
 
+/// Builds vpk from the submodule and writes `vpk` launchers into `<output>/vpk/bin`, so it can be
+/// put on `PATH` (e.g. in CI, for `vpk download`/`vpk upload`). Returns that directory.
+pub fn install_vpk() -> PathBuf {
+    let dll = build_vpk();
+    let bin = path::output_root().join("vpk/bin");
+    fs::create_dir_all(&bin)
+        .unwrap_or_else(|e| fatal(format!("failed to create {}: {e}", bin.display())));
+
+    let launcher = bin.join("vpk");
+    fs::write(
+        &launcher,
+        format!("#!/bin/sh\nexec dotnet \"{}\" \"$@\"\n", dll.display()),
+    )
+    .unwrap_or_else(|e| fatal(format!("failed to write {}: {e}", launcher.display())));
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&launcher, fs::Permissions::from_mode(0o755)).unwrap_or_else(|e| {
+            fatal(format!(
+                "failed to make {} executable: {e}",
+                launcher.display()
+            ))
+        });
+    }
+    #[cfg(windows)]
+    {
+        let cmd = bin.join("vpk.cmd");
+        fs::write(&cmd, format!("@dotnet \"{}\" %*\r\n", dll.display()))
+            .unwrap_or_else(|e| fatal(format!("failed to write {}: {e}", cmd.display())));
+    }
+
+    log::info!("vpk is ready in {}", bin.display());
+    bin
+}
+
 fn installed_vpk() -> Option<PathBuf> {
     let dotnet_tool = env::home_dir().map(|home| home.join(".dotnet/tools").join(VPK_EXE));
     let on_path = env::var_os("PATH")

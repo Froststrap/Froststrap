@@ -9,6 +9,7 @@
 pub mod clean;
 pub mod restore;
 pub mod publish;
+pub mod vpk;
 
 use std::str::FromStr;
 
@@ -17,6 +18,7 @@ pub enum Action {
     Clean,
     Restore,
     Publish,
+    Vpk,
 }
 
 impl FromStr for Action {
@@ -27,6 +29,7 @@ impl FromStr for Action {
             "clean" => Ok(Self::Clean),
             "restore" => Ok(Self::Restore),
             "publish" => Ok(Self::Publish),
+            "vpk" => Ok(Self::Vpk),
             _ => Err(format!("unknown command `{s}`")),
         }
     }
@@ -38,6 +41,7 @@ impl Action {
             Action::Restore => restore::main(),
             Action::Clean => clean::main(),
             Action::Publish => publish::main(),
+            Action::Vpk => vpk::main(),
         }
     }
 }

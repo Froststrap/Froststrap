@@ -12,8 +12,6 @@ on:
 
 env:
   CONFIGURATION: ${{ inputs.configuration || 'debug' }}
-  # vpk from the Froststrap/velopack fork's GitHub releases. Keep in sync with nix/vpk.nix.
-  VPK_VERSION: "1.3.89"
   PACKAGES_REPO: https://github.com/Froststrap/packages
 
 jobs:
@@ -42,6 +40,7 @@ jobs:
           key: windows-x64
           workspaces: |
             backend -> target
+            backend/velopack -> target
             build -> target
 
       - name: Cache NuGet packages
@@ -51,13 +50,13 @@ jobs:
           key: nuget-windows-x64-${{ hashFiles('**/*.csproj', '**/*.props', '**/*.targets') }}
           restore-keys: nuget-windows-x64-
 
-      - name: Install vpk
+      - name: Clean
+        run: cargo xtask clean
+
+      - name: Build vpk
         run: |
-          mkdir -p "$RUNNER_TEMP/vpk-feed"
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/vpk-feed/vpk.$VPK_VERSION.nupkg" \
-            "https://github.com/Froststrap/velopack/releases/download/v$VPK_VERSION/vpk.$VPK_VERSION.nupkg"
-          dotnet tool install vpk --version $VPK_VERSION --add-source "$RUNNER_TEMP/vpk-feed" --tool-path "$RUNNER_TEMP/vpk"
-          echo "$RUNNER_TEMP/vpk" >> "$GITHUB_PATH"
+          cargo xtask vpk
+          echo "${{ github.workspace }}/.build/vpk/bin" >> "$GITHUB_PATH"
 
       - name: Fetch previous release (for deltas)
         if: startsWith(github.ref, 'refs/tags/v')
@@ -65,9 +64,6 @@ jobs:
         run: |
           PRE=""; [[ "$GITHUB_REF_NAME" == *-* ]] && PRE="--pre"
           vpk download github --repoUrl $PACKAGES_REPO --token ${{ secrets.PACKAGE_TOKEN }} --channel windows-x64 --outputDir .build/velopack $PRE
-
-      - name: Clean
-        run: cargo xtask clean
 
       - name: Publish
         run: cargo xtask --configuration $CONFIGURATION publish
@@ -118,6 +114,7 @@ jobs:
           key: macos-${{ matrix.arch }}
           workspaces: |
             backend -> target
+            backend/velopack -> target
             build -> target
 
       - name: Cache NuGet packages
@@ -126,14 +123,6 @@ jobs:
           path: ~/.nuget/packages
           key: nuget-macos-${{ matrix.arch }}-${{ hashFiles('**/*.csproj', '**/*.props', '**/*.targets') }}
           restore-keys: nuget-macos-${{ matrix.arch }}-
-
-      - name: Install vpk
-        run: |
-          mkdir -p "$RUNNER_TEMP/vpk-feed"
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/vpk-feed/vpk.$VPK_VERSION.nupkg" \
-            "https://github.com/Froststrap/velopack/releases/download/v$VPK_VERSION/vpk.$VPK_VERSION.nupkg"
-          dotnet tool install vpk --version $VPK_VERSION --add-source "$RUNNER_TEMP/vpk-feed" --tool-path "$RUNNER_TEMP/vpk"
-          echo "$RUNNER_TEMP/vpk" >> "$GITHUB_PATH"
 
       - name: Remove stale signing keychain
         if: startsWith(github.ref, 'refs/tags/v')
@@ -168,15 +157,20 @@ jobs:
           xcrun notarytool store-credentials froststrap-notary --key "$RUNNER_TEMP/AuthKey.p8" --key-id "$APPLE_KEY_ID" --issuer "$APPLE_ISSUER_ID" --keychain ~/Library/Keychains/signing_temp.keychain-db
           rm "$RUNNER_TEMP/AuthKey.p8"
 
+      - name: Clean
+        run: cargo xtask clean
+
+      - name: Build vpk
+        run: |
+          cargo xtask --override-arch ${{ matrix.arch }} vpk
+          echo "${{ github.workspace }}/.build/vpk/bin" >> "$GITHUB_PATH"
+
       - name: Fetch previous release (for deltas)
         if: startsWith(github.ref, 'refs/tags/v')
         continue-on-error: true
         run: |
           PRE=""; [[ "$GITHUB_REF_NAME" == *-* ]] && PRE="--pre"
           vpk download github --repoUrl $PACKAGES_REPO --token ${{ secrets.PACKAGE_TOKEN }} --channel macos-${{ matrix.arch }} --outputDir .build/velopack $PRE
-
-      - name: Clean
-        run: cargo xtask clean
 
       - name: Publish
         env:
@@ -204,6 +198,13 @@ jobs:
     env:
       # link against an Ubuntu 22.04 (glibc 2.35) sysroot so the build runs on Mint 21+
       SYSROOT: ${{ github.workspace }}/../sysroot-jammy
+      SysRoot: ${{ github.workspace }}/../sysroot-jammy
+      CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER: clang
+      CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS: -Z threads=8 -C link-arg=--sysroot=${{ github.workspace }}/../sysroot-jammy
+      CC_x86_64_unknown_linux_gnu: clang
+      CFLAGS_x86_64_unknown_linux_gnu: --sysroot=${{ github.workspace }}/../sysroot-jammy
+      PKG_CONFIG_SYSROOT_DIR: ${{ github.workspace }}/../sysroot-jammy
+      PKG_CONFIG_LIBDIR: ${{ github.workspace }}/../sysroot-jammy/usr/lib/x86_64-linux-gnu/pkgconfig:${{ github.workspace }}/../sysroot-jammy/usr/share/pkgconfig
     steps:
       - uses: actions/checkout@v7
         with: { submodules: true }
@@ -224,6 +225,7 @@ jobs:
           key: linux-x64
           workspaces: |
             backend -> target
+            backend/velopack -> target
             build -> target
 
       - name: Cache NuGet packages
@@ -232,14 +234,6 @@ jobs:
           path: ~/.nuget/packages
           key: nuget-linux-x64-${{ hashFiles('**/*.csproj', '**/*.props', '**/*.targets') }}
           restore-keys: nuget-linux-x64-
-
-      - name: Install vpk
-        run: |
-          mkdir -p "$RUNNER_TEMP/vpk-feed"
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/vpk-feed/vpk.$VPK_VERSION.nupkg" \
-            "https://github.com/Froststrap/velopack/releases/download/v$VPK_VERSION/vpk.$VPK_VERSION.nupkg"
-          dotnet tool install vpk --version $VPK_VERSION --add-source "$RUNNER_TEMP/vpk-feed" --tool-path "$RUNNER_TEMP/vpk"
-          echo "$RUNNER_TEMP/vpk" >> "$GITHUB_PATH"
 
       - name: Cache glibc sysroot
         id: sysroot-cache
@@ -267,6 +261,14 @@ jobs:
           for d in *.deb; do dpkg-deb -x "$d" "$SYSROOT"; done
           find "$SYSROOT" -type l -lname '/*' | while read -r l; do ln -sfn "$SYSROOT$(readlink "$l")" "$l"; done
 
+      - name: Clean
+        run: cargo xtask clean
+
+      - name: Build vpk
+        run: |
+          cargo xtask vpk
+          echo "${{ github.workspace }}/.build/vpk/bin" >> "$GITHUB_PATH"
+
       - name: Fetch previous release (for deltas)
         if: startsWith(github.ref, 'refs/tags/v')
         continue-on-error: true
@@ -274,18 +276,7 @@ jobs:
           PRE=""; [[ "$GITHUB_REF_NAME" == *-* ]] && PRE="--pre"
           vpk download github --repoUrl $PACKAGES_REPO --token ${{ secrets.PACKAGE_TOKEN }} --channel linux-x64 --outputDir .build/velopack $PRE
 
-      - name: Clean
-        run: cargo xtask clean
-
       - name: Publish
-        env:
-          SysRoot: ${{ env.SYSROOT }}
-          CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER: clang
-          CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS: -Z threads=8 -C link-arg=--sysroot=${{ env.SYSROOT }}
-          CC_x86_64_unknown_linux_gnu: clang
-          CFLAGS_x86_64_unknown_linux_gnu: --sysroot=${{ env.SYSROOT }}
-          PKG_CONFIG_SYSROOT_DIR: ${{ env.SYSROOT }}
-          PKG_CONFIG_LIBDIR: ${{ env.SYSROOT }}/usr/lib/x86_64-linux-gnu/pkgconfig:${{ env.SYSROOT }}/usr/share/pkgconfig
         run: cargo xtask --configuration $CONFIGURATION publish
 
       - name: Check glibc requirement
