@@ -14,7 +14,11 @@ SPDX-License-Identifier: MPL-2.0
     xmlns:controls="using:Froststrap.UI.Elements.Controls"
     x:DataType="vm:ModsPresetsViewModel">
 
-    <ScrollViewer VerticalScrollBarVisibility="Hidden">
+    <ScrollViewer
+        Grid.Row="1"
+        VerticalScrollBarVisibility="Hidden"
+        IsScrollInertiaEnabled="True"
+    >
         <StackPanel Margin="14,10">
             <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8">
                 <controls:CardAction

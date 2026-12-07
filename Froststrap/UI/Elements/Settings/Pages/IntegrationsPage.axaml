@@ -15,7 +15,11 @@ SPDX-License-Identifier: MPL-2.0
     xmlns:models="using:Froststrap.Models"
     x:DataType="vm:IntegrationsViewModel">
 
-    <ScrollViewer VerticalScrollBarVisibility="Hidden">
+    <ScrollViewer
+        Grid.Row="1"
+        VerticalScrollBarVisibility="Hidden"
+        IsScrollInertiaEnabled="True"
+    >
         <StackPanel Margin="14,10">
             <controls:SectionHeader
                 Title="{l:Tr Menu_Integrations_ActivityTracking}"
