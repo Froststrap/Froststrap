@@ -33,8 +33,7 @@ using System.ComponentModel;
 
 namespace Froststrap.UI.Elements.Settings;
 
-[SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable", Justification = "Deliberate: the page transition source is disposed when it's replaced and in the Closed handler")]
-internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware
+internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, IDisposable
 {
     protected override bool ApplyTopPadding => false;
     public static MainWindow? Instance { get; private set; }
@@ -45,6 +44,7 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware
     private CancellationTokenSource? pageTransitionCts;
     private Control? currentPageView;
     private readonly Dictionary<Control, object> hostedPages = [];
+    private bool disposed;
 
     public static void OnShown(Control page, Action action)
     {
@@ -1001,6 +1001,19 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware
             App.State.SaveSetting("LastPage");
         }
     }
+
+    public void Dispose()
+    {
+        if (this.disposed)
+            return;
+
+        this.disposed = true;
+
+        pageTransitionCts?.Cancel();
+        pageTransitionCts?.Dispose();
+        pageTransitionCts = null;
+    }
+    
     #region Event Handlers
 
     private async void MainWindow_Closing(object? sender, CancelEventArgs e)
@@ -1037,9 +1050,7 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware
 
     private void MainWindow_Closed(object? sender, EventArgs e)
     {
-        pageTransitionCts?.Cancel();
-        pageTransitionCts?.Dispose();
-        pageTransitionCts = null;
+        Dispose();
 
         if (_remoteDataHandler != null)
         {
