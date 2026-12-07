@@ -207,11 +207,14 @@ namespace Froststrap
         }
     }
 
+    /// <summary>
+    /// Renders "Type.Method" from an explicit <see cref="Logging.CallsiteProperty"/> or the caller info that
+    /// <see cref="FroststrapLogger"/> records at compile time, falling back to the logger name. Deliberately
+    /// not <c>IUsesStackTrace</c>: that makes NLog capture a stack trace for every event.
+    /// </summary>
     [LayoutRenderer("froststrap-callsite")]
-    internal sealed class FroststrapCallsiteRenderer : LayoutRenderer, IUsesStackTrace
+    internal sealed class FroststrapCallsiteRenderer : LayoutRenderer
     {
-        public StackTraceUsage StackTraceUsage => StackTraceUsage.WithCallSite | StackTraceUsage.WithCallSiteClassName;
-
         protected override void Append(StringBuilder builder, LogEventInfo logEvent)
         {
             if (logEvent.Properties.TryGetValue(Logging.CallsiteProperty, out var explicitCallsite)
@@ -231,53 +234,7 @@ namespace Froststrap
                 return;
             }
 
-            if (logEvent.StackTrace is { } trace)
-            {
-                foreach (StackFrame frame in trace.GetFrames())
-                {
-                    if (!TryResolve(frame, out string typeName, out string methodName))
-                        continue;
-
-                    if (typeName == "NLog" || typeName.StartsWith("NLog.", StringComparison.Ordinal))
-                        continue;
-
-                    builder.Append(Shorten(typeName));
-                    builder.Append('.');
-                    builder.Append(CleanMethod(methodName, typeName));
-                    return;
-                }
-            }
-
             builder.Append(logEvent.LoggerName);
-        }
-
-        private static bool TryResolve(StackFrame frame, out string typeName, out string methodName)
-        {
-            typeName = string.Empty;
-            methodName = string.Empty;
-
-            DiagnosticMethodInfo? info = DiagnosticMethodInfo.Create(frame);
-            if (info is not null
-                && !string.IsNullOrEmpty(info.DeclaringTypeName)
-                && !string.IsNullOrEmpty(info.Name))
-            {
-                typeName = info.DeclaringTypeName;
-                methodName = info.Name;
-                return true;
-            }
-
-            string text = frame.ToString();
-            int paren = text.IndexOf('(', StringComparison.Ordinal);
-            if (paren >= 0)
-                text = text[..paren];
-
-            int lastDot = text.LastIndexOf('.', StringComparison.Ordinal);
-            if (lastDot <= 0)
-                return false;
-
-            typeName = text[..lastDot];
-            methodName = text[(lastDot + 1)..];
-            return true;
         }
 
         private static string Shorten(string full)

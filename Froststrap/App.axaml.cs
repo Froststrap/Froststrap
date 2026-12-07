@@ -77,7 +77,7 @@ internal sealed partial class App : Application
 
     public static ClientRegistry Clients => _clients ?? throw new InvalidOperationException("Clients are resolved after Paths.Initialize()");
 
-    public static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
+    public static readonly FroststrapLogger Logger = FroststrapLogger.For(typeof(App).FullName!);
 
     public static readonly Dictionary<string, BaseTask> PendingSettingTasks = [];
 

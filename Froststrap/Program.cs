@@ -13,7 +13,7 @@ namespace Froststrap;
 
 sealed class Program
 {
-    private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
+    private static readonly FroststrapLogger Logger = FroststrapLogger.For(typeof(Program).FullName!);
 
     internal static readonly Stopwatch StartupTimer = Stopwatch.StartNew();
 

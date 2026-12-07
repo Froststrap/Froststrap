@@ -14,7 +14,7 @@ namespace Froststrap.Startup;
 internal static class AvaloniaBuilderExtensions
 {
 #if __linux__
-    private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
+    private static readonly FroststrapLogger Logger = FroststrapLogger.For(typeof(AvaloniaBuilderExtensions).FullName!);
 #endif
 
     public static AppBuilder UsePlatform(this AppBuilder builder)
