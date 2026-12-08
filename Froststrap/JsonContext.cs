@@ -102,6 +102,7 @@ namespace Froststrap
     [JsonSerializable(typeof(PrivateServerUpdateRequest))]
     [JsonSerializable(typeof(PrivateServerPermissionsUpdateRequest))]
     [JsonSerializable(typeof(ConversationPayload))]
+    [JsonSerializable(typeof(MessagesContents))]
     [JsonSerializable(typeof(MarkConversationsReadRequest))]
     [JsonSerializable(typeof(ApiArrayResponse<GameVotesResponse>))]
     [JsonSerializable(typeof(ApiArrayResponse<PrivateServerUser>))]
