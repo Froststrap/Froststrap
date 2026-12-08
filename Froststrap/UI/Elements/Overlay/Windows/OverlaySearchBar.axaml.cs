@@ -3,9 +3,11 @@
 // SPDX-License-Identifier: MPL-2.0
 
 using Avalonia;
+using Avalonia.Animation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media.Transformation;
 using Avalonia.Threading;
 
 using Froststrap.Integrations.Overlay;
@@ -24,6 +26,9 @@ namespace Froststrap.UI.Elements.Overlay
         private const double LoadMoreThreshold = 120;
 
         private static readonly PixelPoint Offscreen = new(-32000, -32000);
+
+        private static readonly TransformOperations RestingTransform = TransformOperations.Parse("scale(1)");
+        private static readonly TransformOperations PresentingTransform = TransformOperations.Parse("scale(0.97)");
 
         private readonly OverlaySearchBarViewModel _viewModel;
 
@@ -231,8 +236,6 @@ namespace Froststrap.UI.Elements.Overlay
 
             HideWindow();
 
-            _host?.SetWindowCloaked(this, false);
-
             _preloading = false;
         }
 
@@ -244,7 +247,9 @@ namespace Froststrap.UI.Elements.Overlay
             if (_host?.IsGameForeground() == false)
                 _host.FocusGame();
 
-            _host?.SetWindowCloaked(this, false);
+            _host?.SetWindowCloaked(this, true);
+
+            SetPresentStartState();
 
             if (!WindowVisible)
                 ShowWindow();
@@ -261,6 +266,8 @@ namespace Froststrap.UI.Elements.Overlay
 
             ActivateWindow();
 
+            PlayPresentAnimation();
+
             Dispatcher.UIThread.Post(() =>
             {
                 SearchInput.Focus();
@@ -272,6 +279,34 @@ namespace Froststrap.UI.Elements.Overlay
             Dispatcher.UIThread.Post(() => _presenting = false, DispatcherPriority.ApplicationIdle);
         }
 
+        private void SetPresentStartState()
+        {
+            Transitions? transitions = Scrim.Transitions;
+
+            Scrim.Transitions = null;
+            Scrim.RenderTransform = PresentingTransform;
+            Scrim.Opacity = 0;
+            Scrim.Transitions = transitions;
+        }
+
+        private async void PlayPresentAnimation()
+        {
+            await Rendering.WaitForFrameAsync();
+
+            if (_disposed)
+                return;
+
+            _host?.SetWindowCloaked(this, false);
+
+            await Rendering.WaitForFrameAsync();
+
+            if (_disposed || !WindowVisible)
+                return;
+
+            Scrim.RenderTransform = RestingTransform;
+            Scrim.Opacity = 1;
+        }
+
         public void Dismiss()
         {
             if (!IsPresented)
@@ -280,6 +315,8 @@ namespace Froststrap.UI.Elements.Overlay
             IsPresented = false;
 
             _viewModel.OnHidden();
+
+            _host?.SetWindowCloaked(this, true);
 
             HideWindow();
         }

@@ -76,16 +76,31 @@ SPDX-License-Identifier: MPL-2.0
 
     <Border x:Name="Scrim"
             Background="#59000000"
+            RenderTransformOrigin="50%,50%"
             PointerPressed="ScrimClicked">
+        <Border.Transitions>
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.18" Easing="CubicEaseOut" />
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="CubicEaseOut" />
+            </Transitions>
+        </Border.Transitions>
 
-        <Border Width="720"
+        <Border x:Name="SearchPanel"
+                Width="720"
                 MaxHeight="600"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
+                RenderTransformOrigin="50%,50%"
                 CornerRadius="12"
                 Background="{DynamicResource SolidBackgroundFillColorSecondaryBrush}"
                 BorderBrush="{DynamicResource SurfaceStrokeColorDefaultBrush}"
                 BorderThickness="1">
+            <Border.Transitions>
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.18" Easing="CubicEaseOut" />
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="CubicEaseOut" />
+                </Transitions>
+            </Border.Transitions>
 
             <Grid RowDefinitions="Auto,*,Auto">
 
