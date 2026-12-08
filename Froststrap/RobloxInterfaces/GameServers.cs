@@ -550,6 +550,32 @@ namespace Froststrap.RobloxInterfaces
         {
             App.Logger.Info($"Launching {deeplink}");
 
+            try
+            {
+                if (App.Clients.Player.Processes.IsRunning())
+                {
+                    string executablePath = App.Clients.PlayerDeployment.ExecutablePath;
+
+                    if (!String.IsNullOrEmpty(executablePath) && File.Exists(executablePath))
+                    {
+                        App.Logger.Info($"Roblox is running, handing the deeplink to {executablePath}");
+
+                        using var process = Process.Start(new ProcessStartInfo
+                        {
+                            FileName = executablePath,
+                            Arguments = deeplink,
+                            UseShellExecute = true
+                        });
+
+                        return;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                App.Logger.Error($"Failed to launch the deeplink through the running client: {ex.Message}");
+            }
+
             Threading.ShellExecute(deeplink);
         }
 
