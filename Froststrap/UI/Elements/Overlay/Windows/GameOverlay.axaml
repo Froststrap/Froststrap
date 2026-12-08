@@ -67,7 +67,14 @@ SPDX-License-Identifier: MPL-2.0
     <Border x:Name="Scrim"
             Background="#59000000"
             CornerRadius="{Binding ScrimCornerRadius}"
-            PointerPressed="ScrimClicked">
+            PointerPressed="ScrimClicked"
+            RenderTransformOrigin="50%,50%">
+        <Border.Transitions>
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.18" Easing="CubicEaseOut" />
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="CubicEaseOut" />
+            </Transitions>
+        </Border.Transitions>
         <Grid>
             <Canvas x:Name="PanelSurface"
                     Margin="16,16,16,112"

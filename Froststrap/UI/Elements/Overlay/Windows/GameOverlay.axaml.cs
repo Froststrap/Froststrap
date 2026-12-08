@@ -7,6 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Media.Transformation;
 using Avalonia.Threading;
 
 using Froststrap.Enums.Overlay;
@@ -53,6 +54,11 @@ namespace Froststrap.UI.Elements.Overlay
 
         private bool _pinnedMode;
         private IBrush? _scrimBrush;
+
+        private DispatcherTimer? _hideTimer;
+
+        private static readonly TransformOperations RestingTransform = TransformOperations.Parse("scale(1)");
+        private static readonly TransformOperations PresentingTransform = TransformOperations.Parse("scale(0.97)");
 
         private readonly record struct PinnedPanelLayout(
             double Left,
@@ -424,8 +430,62 @@ namespace Froststrap.UI.Elements.Overlay
                 return;
             }
 
-            HideWindow();
+            HideWithAnimation();
         }
+
+        private void PlayPresentAnimation()
+        {
+            CancelHideAnimation();
+
+            Scrim.RenderTransform = PresentingTransform;
+            Scrim.Opacity = 0;
+
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (_disposed)
+                    return;
+
+                Scrim.RenderTransform = RestingTransform;
+                Scrim.Opacity = 1;
+            }, DispatcherPriority.Render);
+        }
+
+        private void HideWithAnimation()
+        {
+            if (_disposed)
+            {
+                HideWindow();
+                return;
+            }
+
+            Scrim.RenderTransform = PresentingTransform;
+            Scrim.Opacity = 0;
+
+            _hideTimer ??= new DispatcherTimer
+            {
+                Interval = TimeSpan.FromMilliseconds(180)
+            };
+
+            _hideTimer.Tick -= OnHideTimerTick;
+            _hideTimer.Tick += OnHideTimerTick;
+            _hideTimer.Stop();
+            _hideTimer.Start();
+        }
+
+        private void OnHideTimerTick(object? sender, EventArgs e)
+        {
+            _hideTimer?.Stop();
+
+            if (_disposed)
+                return;
+
+            HideWindow();
+
+            Scrim.RenderTransform = RestingTransform;
+            Scrim.Opacity = 1;
+        }
+
+        private void CancelHideAnimation() => _hideTimer?.Stop();
 
         private void ScrimClicked(object? sender, PointerPressedEventArgs e)
         {
@@ -503,6 +563,8 @@ namespace Froststrap.UI.Elements.Overlay
 
             if (!WindowVisible)
                 ShowWindow();
+
+            PlayPresentAnimation();
 
             if (WindowState == WindowState.Minimized)
                 WindowState = WindowState.Normal;
@@ -1367,6 +1429,9 @@ namespace Froststrap.UI.Elements.Overlay
             UnwirePanelEvents();
 
             StopRegionTimer();
+
+            _hideTimer?.Stop();
+            _hideTimer = null;
 
             _overlay?.BoundsChanged -= OnOverlayBoundsChanged;
 
