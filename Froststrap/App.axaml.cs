@@ -636,6 +636,9 @@ internal sealed partial class App : Application
             }
         });
 
+        if (UpdaterManager.TestUpdateFailureRequested && UpdaterManager.LastFailure is null)
+            new UpdaterManager().TripTestUpdateFailure();
+
         _ = Task.Run(async () =>
         {
             if (
@@ -643,6 +646,12 @@ internal sealed partial class App : Application
                 || UpdaterManager.IsCiBuild
                 || LaunchSettings.BypassUpdateCheck
             ) return;
+
+            if (UpdaterManager.LastFailure is not null)
+            {
+                Logger.Info("Skipping the automatic update check, the last update failed to apply");
+                return;
+            }
 
             try
             {
@@ -685,6 +694,7 @@ internal sealed partial class App : Application
 
         await LaunchHandler.ProcessLaunchArgs();
         await ShowPendingUpdateNotesAsync();
+        await UpdaterManager.ShowLastFailureAsync();
 
 #if DEBUG
         ThrowTestExceptionIfRequested();
