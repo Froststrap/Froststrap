@@ -26,6 +26,8 @@ namespace Froststrap.UI.Elements.Overlay.Controls
         private bool _disposed;
         private bool _loadingHistory;
 
+        private ScrollViewer? _friendsScroller;
+
         public event EventHandler<int>? UnreadChanged;
 
         public int UnreadCount => _viewModel?.UnreadCount ?? 0;
@@ -41,7 +43,42 @@ namespace Froststrap.UI.Elements.Overlay.Controls
             TabScroller.AddHandler(PointerReleasedEvent, TabPointerReleased, RoutingStrategies.Tunnel);
 
             MessageScroller.ScrollChanged += MessageScroller_ScrollChanged;
+
+            FriendsList.Loaded += OnFriendsListLoaded;
         }
+
+        private void OnFriendsListLoaded(object? sender, RoutedEventArgs e)
+        {
+            if (_friendsScroller is not null)
+                return;
+
+            _friendsScroller = FriendsList.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
+
+            if (_friendsScroller is not null)
+                _friendsScroller.ScrollChanged += FriendsScroller_ScrollChanged;
+        }
+
+        private void FriendsScroller_ScrollChanged(object? sender, ScrollChangedEventArgs e)
+        {
+            if (_friendsScroller is null || _viewModel is null)
+                return;
+
+            double remaining = _friendsScroller.Extent.Height
+                - _friendsScroller.Viewport.Height
+                - _friendsScroller.Offset.Y;
+
+            if (remaining > 240)
+                return;
+
+            _viewModel.LoadMoreFriends();
+        }
+
+        private void ScrollFriendsToTop() =>
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (_friendsScroller is not null)
+                    _friendsScroller.Offset = new Vector(0, 0);
+            }, DispatcherPriority.Loaded);
 
         public void Attach(IOverlayHost? overlay)
         {
@@ -86,6 +123,9 @@ namespace Froststrap.UI.Elements.Overlay.Controls
         {
             if (e.PropertyName == nameof(FriendActivityViewModel.UnreadCount))
                 UnreadChanged?.Invoke(this, UnreadCount);
+
+            if (e.PropertyName is nameof(FriendActivityViewModel.SortMode) or nameof(FriendActivityViewModel.SearchText))
+                ScrollFriendsToTop();
 
             if (e.PropertyName != nameof(FriendActivityViewModel.SelectedTab))
                 return;

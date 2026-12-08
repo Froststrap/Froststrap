@@ -122,6 +122,11 @@ namespace Froststrap.UI.ViewModels.Overlay.Controls
             }
         }
 
+        private const int FriendPageSize = 50;
+
+        private int _visibleLimit = FriendPageSize;
+        private bool _hasMoreFriends;
+
         private FriendSortMode _sortMode = FriendSortMode.Presence;
         public FriendSortMode SortMode
         {
@@ -139,6 +144,7 @@ namespace Froststrap.UI.ViewModels.Overlay.Controls
                 OnPropertyChanged(nameof(SortMode));
                 OnPropertyChanged(nameof(SortLabel));
 
+                ResetPagination();
                 Rebuild();
             }
         }
@@ -179,6 +185,7 @@ namespace Froststrap.UI.ViewModels.Overlay.Controls
 
                 OnPropertyChanged(nameof(SearchText));
 
+                ResetPagination();
                 Rebuild();
             }
         }
@@ -845,6 +852,9 @@ namespace Froststrap.UI.ViewModels.Overlay.Controls
 
                 rows = [];
 
+                int budget = Math.Max(0, _visibleLimit);
+                bool hasMore = false;
+
                 foreach ((FriendSection section, List<ChatFriend> people) in sections)
                 {
                     if (people.Count == 0)
@@ -855,9 +865,22 @@ namespace Froststrap.UI.ViewModels.Overlay.Controls
 
                     rows.Add(header);
 
-                    if (header.IsExpanded)
-                        rows.AddRange(people.OrderBy(x => x.DisplayName, StringComparer.CurrentCultureIgnoreCase));
+                    if (!header.IsExpanded)
+                        continue;
+
+                    List<ChatFriend> ordered = [.. people.OrderBy(x => x.DisplayName, StringComparer.CurrentCultureIgnoreCase)];
+
+                    if (ordered.Count > budget)
+                    {
+                        hasMore = true;
+                        ordered = ordered.GetRange(0, budget);
+                    }
+
+                    rows.AddRange(ordered);
+                    budget -= ordered.Count;
                 }
+
+                _hasMoreFriends = hasMore;
             }
             else
             {
@@ -875,7 +898,11 @@ namespace Froststrap.UI.ViewModels.Overlay.Controls
                         visible.Add(group);
                 }
 
-                rows = [.. Order(visible).Cast<object>()];
+                List<ChatFriend> ordered = [.. Order(visible)];
+
+                _hasMoreFriends = ordered.Count > _visibleLimit;
+
+                rows = [.. ordered.Take(_visibleLimit).Cast<object>()];
             }
 
             if (!rows.SequenceEqual(Rows))
@@ -891,6 +918,17 @@ namespace Froststrap.UI.ViewModels.Overlay.Controls
             else
                 SetListStatus(Strings.Menu_Overlay_Messages_Empty);
         }
+
+        public void LoadMoreFriends()
+        {
+            if (!_hasMoreFriends)
+                return;
+
+            _visibleLimit += FriendPageSize;
+            Rebuild();
+        }
+
+        private void ResetPagination() => _visibleLimit = FriendPageSize;
 
         private void ToggleSection(FriendListHeader? header)
         {

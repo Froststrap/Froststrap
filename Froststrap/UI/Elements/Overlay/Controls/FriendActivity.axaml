@@ -540,6 +540,7 @@
 
 			<Grid Grid.Row="2">
 				<ItemsControl
+                    x:Name="FriendsList"
                     Margin="6,0"
                     Focusable="False"
                     ItemsSource="{Binding Rows}">
