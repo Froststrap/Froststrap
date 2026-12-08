@@ -23,7 +23,11 @@ SPDX-License-Identifier: MPL-2.0
         </Style>
     </UserControl.Styles>
 
-    <ScrollViewer VerticalScrollBarVisibility="Hidden">
+    <ScrollViewer
+        Grid.Row="1"
+        VerticalScrollBarVisibility="Hidden"
+        IsScrollInertiaEnabled="True"
+    >
         <StackPanel Margin="14">
             <Grid IsVisible="{Binding !IsLoading}" RowDefinitions="Auto, Auto, *">
 

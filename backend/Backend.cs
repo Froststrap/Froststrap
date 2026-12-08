@@ -12,7 +12,7 @@ namespace Froststrap.Backend;
 
 internal static class NativeLibraryFailure
 {
-    private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
+    private static readonly Logger Logger = LogManager.GetLogger(typeof(NativeLibraryFailure).FullName!);
     private static readonly Lock Sync = new();
     private static readonly HashSet<string> Reported = new(StringComparer.OrdinalIgnoreCase);
 

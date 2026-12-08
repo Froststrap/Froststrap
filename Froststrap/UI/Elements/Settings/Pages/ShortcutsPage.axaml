@@ -17,7 +17,11 @@ SPDX-License-Identifier: MPL-2.0
     xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
     x:DataType="vm:ShortcutsViewModel">
 
-    <ScrollViewer VerticalScrollBarVisibility="Hidden">
+    <ScrollViewer
+        Grid.Row="1"
+        VerticalScrollBarVisibility="Hidden"
+        IsScrollInertiaEnabled="True"
+    >
         <StackPanel Margin="14,10">
             <controls:SectionHeader
                 Title="{l:Tr Menu_Shortcuts_General_Title}"

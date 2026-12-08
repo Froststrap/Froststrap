@@ -41,14 +41,16 @@ namespace Froststrap.UI.Elements.About
         {
             if (_viewModel == null) return;
 
-            if (e.PropertyName == nameof(MainWindowViewModel.CurrentPage))
+            switch (e.PropertyName)
             {
+            case nameof(MainWindowViewModel.CurrentPage):
                 UpdatePageView(_viewModel.CurrentPage);
-            }
-
-            if (e.PropertyName == nameof(MainWindowViewModel.SelectedPage))
-            {
+                break;
+            case nameof(MainWindowViewModel.SelectedPage):
                 UpdateSelectedNavigationViewItem(_viewModel.SelectedPage);
+                break;
+            default:
+                break;
             }
         }
 
@@ -84,15 +86,12 @@ namespace Froststrap.UI.Elements.About
             var navView = this.FindControl<FANavigationView>("NavView");
             if (navView == null) return;
 
-            foreach (var item in navView.MenuItems)
+            foreach (var item in navView.MenuItems) if (item is FANavigationViewItem navItem && navItem.Tag is string tag)
             {
-                if (item is FANavigationViewItem navItem && navItem.Tag is string tag)
+                if (tag == selectedTag)
                 {
-                    if (tag == selectedTag)
-                    {
-                        navView.SelectedItem = navItem;
-                        return;
-                    }
+                    navView.SelectedItem = navItem;
+                    return;
                 }
             }
         }
@@ -107,18 +106,18 @@ namespace Froststrap.UI.Elements.About
 
         private void NavView_ItemInvoked(object? sender, FANavigationViewItemInvokedEventArgs e)
         {
-            if (e.InvokedItemContainer is FANavigationViewItem navItem && navItem.Tag is string tag)
-            {
-                switch (tag)
-                {
-                    case "about":
-                        _viewModel?.NavigateToAboutCommand.Execute(null);
-                        break;
+            if (!(e.InvokedItemContainer is FANavigationViewItem navItem && navItem.Tag is string tag))
+                return;
 
-                    case "licenses":
-                        _viewModel?.NavigateToLicensesCommand.Execute(null);
-                        break;
-                }
+            switch (tag)
+            {
+                case "about":
+                    _viewModel?.NavigateToAboutCommand.Execute(null);
+                    break;
+
+                case "licenses":
+                    _viewModel?.NavigateToLicensesCommand.Execute(null);
+                    break;
             }
         }
     }

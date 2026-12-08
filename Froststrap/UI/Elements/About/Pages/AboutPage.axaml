@@ -14,7 +14,11 @@ SPDX-License-Identifier: MPL-2.0
              xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
              x:DataType="dmodels:AboutViewModel"
              x:Class="Froststrap.UI.Elements.About.Pages.AboutPage">
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <ScrollViewer
+        Grid.Row="1"
+        VerticalScrollBarVisibility="Hidden"
+        IsScrollInertiaEnabled="True"
+    >
         <StackPanel Margin="14">
             <Grid Margin="0,24" HorizontalAlignment="Center" ColumnDefinitions="Auto,*">
                 <Image Grid.Column="0" x:Name="Image" Width="76" Height="76" VerticalAlignment="Center"

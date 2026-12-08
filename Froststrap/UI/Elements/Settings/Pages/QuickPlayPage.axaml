@@ -308,7 +308,11 @@ SPDX-License-Identifier: MPL-2.0
     </UserControl.Styles>
 
     <Grid>
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Hidden">
+        <ScrollViewer
+            Grid.Row="1"
+            VerticalScrollBarVisibility="Hidden"
+            IsScrollInertiaEnabled="True"
+        >
             <StackPanel Margin="14,10">
                 <Border
                     Margin="0,0,0,16"
@@ -323,7 +327,6 @@ SPDX-License-Identifier: MPL-2.0
                             x:Name="GameSearchAutoCompleteBox"
                             Grid.Column="0"
                             Text="{Binding SearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                            SelectedItem="{Binding SelectedSearchResult, Mode=TwoWay}"
                             ItemsSource="{Binding SearchResults}"
                             IsDropDownOpen="{Binding IsSearchFlyoutOpen, Mode=TwoWay}"
                             PlaceholderText="{l:Tr Menu_RegionSelector_FindGame}"

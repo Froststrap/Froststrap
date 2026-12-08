@@ -13,7 +13,11 @@ SPDX-License-Identifier: MPL-2.0
     xmlns:vm="using:Froststrap.UI.ViewModels.Settings"
     xmlns:gv="using:Froststrap.UI.ViewModels"
     x:DataType="vm:LinuxSettingsViewModel">
-    <ScrollViewer VerticalScrollBarVisibility="Hidden">
+    <ScrollViewer
+        Grid.Row="1"
+        VerticalScrollBarVisibility="Hidden"
+        IsScrollInertiaEnabled="True"
+    >
         <StackPanel Margin="14,10">
             <controls:SectionHeader
                 Title="{l:Tr Common_Sober}"
