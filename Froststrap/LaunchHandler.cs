@@ -16,6 +16,8 @@ namespace Froststrap;
 
 internal static class LaunchHandler
 {
+    private static int _launchStarted;
+
     public static void ProcessNextAction(NextAction action)
     {
         switch (action)
@@ -27,15 +29,23 @@ internal static class LaunchHandler
 
             case NextAction.LaunchRoblox:
                 App.Logger.Info("Opening Roblox");
+                Interlocked.Exchange(ref _launchStarted, 1);
                 _ = LaunchRoblox(LaunchMode.Player);
                 break;
 
             case NextAction.LaunchRobloxStudio:
                 App.Logger.Info("Opening Roblox Studio");
+                Interlocked.Exchange(ref _launchStarted, 1);
                 _ = LaunchRoblox(LaunchMode.Studio);
                 break;
 
             default:
+                if (Volatile.Read(ref _launchStarted) == 1)
+                {
+                    App.Logger.Info("A launch is already in progress, keeping this process alive");
+                    break;
+                }
+
                 App.Logger.Info("Closing");
                 App.Terminate(ErrorCode.ERROR_SUCCESS);
                 break;
