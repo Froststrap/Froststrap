@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Froststrap
+﻿// SPDX-FileCopyrightText: 2026 Froststrap
 //
 // SPDX-License-Identifier: MPL-2.0
 
@@ -502,6 +502,7 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
     {
         SearchQuery = string.Empty;
         SwapSearchResults([]);
+        ClearSelectedGame();
         SelectedSearchResult = null;
         IsSearchFlyoutOpen = false;
     }
@@ -542,8 +543,7 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
         {
             IsSearchFlyoutOpen = false;
             SwapSearchResults([]);
-            ClearSelectedGame();
-            SelectedSearchResult = null;
+            CancelSearchDebounce();
             return;
         }
 
@@ -563,12 +563,11 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
             return;
         }
 
-        SelectedSearchResult = null;
-
         if (TryParsePlaceId(value, out var placeId))
+        {
+            SelectedSearchResult = null;
             _ = LoadSelectedGameInfoAsync(placeId);
-        else
-            ClearSelectedGame();
+        }
 
         CancelSearchDebounce();
         _searchDebounceCts = new CancellationTokenSource();
