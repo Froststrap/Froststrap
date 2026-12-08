@@ -395,6 +395,13 @@ internal static class LaunchHandler
             App.Bootstrapper.Dispose();
             App.Bootstrapper = null;
 
+            _ = Task.Run(() =>
+            {
+                GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+                GC.WaitForPendingFinalizers();
+                GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+            }, CancellationToken.None);
+
             // the watcher owns this process from here on, so only bail out of it if it refused to start
             bool handedOff = await Dispatcher.UIThread.InvokeAsync(() => LaunchWatcher(watcherData));
 

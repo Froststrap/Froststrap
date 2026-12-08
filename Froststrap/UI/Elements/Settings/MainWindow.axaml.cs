@@ -835,6 +835,13 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow
         Instance = null;
         App.SettingsOpen = false;
 
+        _ = Task.Run(() =>
+        {
+            GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+            GC.WaitForPendingFinalizers();
+            GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+        }, CancellationToken.None);
+
         App.Logger.Info("Settings window closed");
     }
 

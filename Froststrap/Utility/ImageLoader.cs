@@ -5,6 +5,7 @@
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Http;
 
@@ -14,7 +15,12 @@ namespace Froststrap.Utility
     {
         private static readonly ConcurrentDictionary<string, Bitmap?> Memory = new();
         private static readonly ConcurrentDictionary<string, Task<Bitmap?>> InFlight = new();
+        private static readonly ConcurrentQueue<string> MemoryOrder = new();
+        private static readonly Lock MemoryLock = new();
+        private static long _cachedBytes;
 
+        private const int MaxCachedImages = 192;
+        private const long MaxCachedBytes = 24L * 1024 * 1024;
         private const int MaxRetries = 3;
         private const int MaxConcurrentDownloads = 8;
         private static readonly TimeSpan BaseRetryDelay = TimeSpan.FromSeconds(1);
@@ -83,7 +89,7 @@ namespace Froststrap.Utility
                 {
                     Bitmap? bitmap = await Task.Run(() => Decode(bytes, decodeWidth));
 
-                    Memory[url] = bitmap;
+                    Remember(url, bitmap);
 
                     return bitmap;
                 }
@@ -207,6 +213,30 @@ namespace Froststrap.Utility
                 _ => false
             };
         }
+
+        [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "Evicted bitmaps stay owned by the views that display them; only the cache reference is dropped")]
+        private static void Remember(string url, Bitmap? bitmap)
+        {
+            lock (MemoryLock)
+            {
+                if (Memory.TryRemove(url, out Bitmap? previous))
+                    _cachedBytes -= EstimateBytes(previous);
+
+                Memory[url] = bitmap;
+                MemoryOrder.Enqueue(url);
+                _cachedBytes += EstimateBytes(bitmap);
+
+                while ((Memory.Count > MaxCachedImages || _cachedBytes > MaxCachedBytes)
+                    && MemoryOrder.TryDequeue(out string? oldest))
+                {
+                    if (Memory.TryRemove(oldest, out Bitmap? dropped))
+                        _cachedBytes -= EstimateBytes(dropped);
+                }
+            }
+        }
+
+        private static long EstimateBytes(Bitmap? bitmap) =>
+            bitmap is null ? 0 : (long)bitmap.PixelSize.Width * bitmap.PixelSize.Height * 4;
 
         private static Bitmap Decode(byte[] bytes, int decodeWidth)
         {

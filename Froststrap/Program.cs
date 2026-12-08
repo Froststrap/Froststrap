@@ -144,6 +144,10 @@ sealed partial class Program
     {
         var builder = AppBuilder.Configure<App>()
             .UsePlatformDetect()
+            .With(new SkiaOptions
+            {
+                MaxGpuResourceSizeBytes = 16 * 1024 * 1024
+            })
             .ConfigureFonts(fontManager => fontManager.AddFontCollection(
                 new EmbeddedFontCollection(
                     new Uri("fonts:Froststrap", UriKind.Absolute),
