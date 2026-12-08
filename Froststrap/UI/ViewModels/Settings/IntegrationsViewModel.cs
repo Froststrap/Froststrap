@@ -164,6 +164,21 @@ internal sealed class IntegrationsViewModel : NotifyPropertyChangedViewModel
         }
     }
 
+    public IEnumerable<OverlayDockPosition> OverlayDockPositions { get; } = Enum.GetValues<OverlayDockPosition>();
+
+    public OverlayDockPosition OverlayDockPosition
+    {
+        get => App.Settings.Prop.OverlayDockPosition;
+        set
+        {
+            if (App.Settings.Prop.OverlayDockPosition == value)
+                return;
+
+            App.Settings.Prop.OverlayDockPosition = value;
+            OnPropertyChanged(nameof(OverlayDockPosition));
+        }
+    }
+
     public KeyModifiers OverlayHotkeyModifiers
     {
         get => App.Settings.Prop.OverlayHotkeyModifiers;

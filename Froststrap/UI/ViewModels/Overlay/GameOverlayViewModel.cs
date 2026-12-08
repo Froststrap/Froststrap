@@ -129,6 +129,7 @@ namespace Froststrap.UI.ViewModels.Overlay
                     return;
 
                 OnPropertyChanged(nameof(HasProfileName));
+                OnPropertyChanged(nameof(AccountTooltip));
             }
         }
 
@@ -148,8 +149,13 @@ namespace Froststrap.UI.ViewModels.Overlay
                     return;
 
                 OnPropertyChanged(nameof(HasProfileName));
+                OnPropertyChanged(nameof(AccountTooltip));
             }
         }
+
+        public string AccountTooltip => String.IsNullOrEmpty(_username)
+            ? _displayName
+            : $"{_displayName} (@{_username})";
 
         public bool HasProfileName => !String.IsNullOrEmpty(_displayName) || !String.IsNullOrEmpty(_username);
 
@@ -185,14 +191,26 @@ namespace Froststrap.UI.ViewModels.Overlay
         public string Game
         {
             get => _game;
-            set => SetProperty(ref _game, value?.Trim() ?? String.Empty);
+            set
+            {
+                if (!SetProperty(ref _game, value?.Trim() ?? String.Empty))
+                    return;
+
+                OnPropertyChanged(nameof(GameTooltip));
+            }
         }
 
         private string _timePlayed = String.Empty;
         public string TimePlayed
         {
             get => _timePlayed;
-            set => SetProperty(ref _timePlayed, value);
+            set
+            {
+                if (!SetProperty(ref _timePlayed, value))
+                    return;
+
+                OnPropertyChanged(nameof(GameTooltip));
+            }
         }
 
         private string _currentRegion = String.Empty;
@@ -206,6 +224,7 @@ namespace Froststrap.UI.ViewModels.Overlay
 
                 OnPropertyChanged(nameof(HasCurrentRegion));
                 OnPropertyChanged(nameof(CurrentRegionFlagUrl));
+                OnPropertyChanged(nameof(GameTooltip));
 
                 string? flagUrl = CurrentRegionFlagUrl;
 
@@ -255,7 +274,32 @@ namespace Froststrap.UI.ViewModels.Overlay
         public bool IsInGame
         {
             get => _isInGame;
-            set => SetProperty(ref _isInGame, value);
+            set
+            {
+                if (!SetProperty(ref _isInGame, value))
+                    return;
+
+                OnPropertyChanged(nameof(GameTooltip));
+            }
+        }
+
+        public string GameTooltip
+        {
+            get
+            {
+                if (!_isInGame || String.IsNullOrEmpty(_game))
+                    return _game;
+
+                var parts = new List<string>(3) { _game };
+
+                if (!String.IsNullOrEmpty(_timePlayed))
+                    parts.Add(_timePlayed);
+
+                if (!String.IsNullOrEmpty(_currentRegion))
+                    parts.Add(_currentRegion);
+
+                return String.Join(" · ", parts);
+            }
         }
 
         private int _unreadConversations;

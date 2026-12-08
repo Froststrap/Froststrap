@@ -84,13 +84,15 @@ SPDX-License-Identifier: MPL-2.0
 	<UserControl.Styles>
 		<Style Selector="Button.accountButton">
 			<Setter Property="Cursor" Value="Hand" />
+			<Setter Property="Padding" Value="4,4,12,4" />
+			<Setter Property="control:DockHintLayer.Text" Value="{Binding AccountTooltip}" />
 			<Setter Property="IsHitTestVisible" Value="{Binding !OnlineStatus.IsOpen}" />
 			<Setter Property="Template">
 				<ControlTemplate>
 					<Border Name="PART_Bd"
                             Background="Transparent"
                             CornerRadius="24"
-                            Padding="4,4,12,4">
+                            Padding="{TemplateBinding Padding}">
 						<ContentPresenter Content="{TemplateBinding Content}" />
 					</Border>
 				</ControlTemplate>
@@ -102,13 +104,15 @@ SPDX-License-Identifier: MPL-2.0
 
 		<Style Selector="Button.gameButton">
 			<Setter Property="Cursor" Value="Hand" />
+			<Setter Property="Padding" Value="4,4,12,4" />
+			<Setter Property="control:DockHintLayer.Text" Value="{Binding GameTooltip}" />
 			<Setter Property="IsHitTestVisible" Value="{Binding !GameStatus.IsOpen}" />
 			<Setter Property="Template">
 				<ControlTemplate>
 					<Border Name="PART_Bd"
                             Background="Transparent"
                             CornerRadius="10"
-                            Padding="4,4,12,4">
+                            Padding="{TemplateBinding Padding}">
 						<ContentPresenter Content="{TemplateBinding Content}" />
 					</Border>
 				</ControlTemplate>
@@ -147,13 +151,12 @@ SPDX-License-Identifier: MPL-2.0
 		</Style>
 	</UserControl.Styles>
 
-	<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+	<StackPanel x:Name="CardRoot" Orientation="Horizontal" VerticalAlignment="Center">
 
 		<Button Name="AccountButton"
                 Classes="accountButton"
-                Command="{Binding OnlineStatus.OpenCommand}"
-                control:DockHintLayer.Text="{x:Static resources:Strings.Menu_Overlay_Privacy_Tooltip}">
-			<StackPanel Orientation="Horizontal">
+                Command="{Binding OnlineStatus.OpenCommand}">
+			<StackPanel x:Name="AccountContent" Orientation="Horizontal">
 				<Border Width="40" Height="40"
                         CornerRadius="20"
                         Background="{DynamicResource ControlFillColorDefaultBrush}"
@@ -164,7 +167,7 @@ SPDX-License-Identifier: MPL-2.0
                            RenderOptions.BitmapInterpolationMode="LowQuality" />
 				</Border>
 
-				<StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+				<StackPanel x:Name="AccountLabels" Margin="12,0,0,0" VerticalAlignment="Center">
 					<TextBlock Text="{Binding DisplayName}"
                                FontSize="14"
                                FontWeight="SemiBold"
@@ -177,7 +180,8 @@ SPDX-License-Identifier: MPL-2.0
                                TextTrimming="CharacterEllipsis" />
 				</StackPanel>
 
-				<ic:Lucide Icon="ChevronUp"
+				<ic:Lucide x:Name="AccountChevron"
+                           Icon="ChevronUp"
                            Width="12" Height="12"
                            Margin="10,0,0,0"
                            VerticalAlignment="Center"
@@ -196,31 +200,47 @@ SPDX-License-Identifier: MPL-2.0
                             ContentTemplate="{StaticResource VisibilityMenu}" />
 		</Popup>
 
-		<StackPanel Orientation="Horizontal"
+		<StackPanel x:Name="GameGroup"
+                    Orientation="Horizontal"
                     VerticalAlignment="Center"
                     IsVisible="{Binding IsInGame}">
 
-			<Rectangle Width="1"
+			<Rectangle x:Name="GameDivider"
+                       Width="1"
                        Height="28"
                        Margin="20,0,16,0"
                        Fill="{DynamicResource DividerStrokeColorDefaultBrush}" />
 
 			<Button Name="GameButton"
-                    Classes="gameButton"
-                    Command="{Binding GameStatus.OpenCommand}"
-                    control:DockHintLayer.Text="{x:Static resources:Strings.Menu_Overlay_GamePrivacy_Tooltip}">
-				<StackPanel Orientation="Horizontal">
-					<Border Width="36" Height="36"
-                            CornerRadius="6"
-                            Background="{DynamicResource ControlFillColorDefaultBrush}"
-                            ClipToBounds="True">
-						<Image Source="{Binding GameBitmap}"
-                               Stretch="UniformToFill"
-                               Width="36" Height="36"
-                               RenderOptions.BitmapInterpolationMode="LowQuality" />
-					</Border>
+	                    Classes="gameButton"
+	                    Command="{Binding GameStatus.OpenCommand}">
+				<StackPanel x:Name="GameContent" Orientation="Horizontal">
+					<StackPanel x:Name="GameThumb" VerticalAlignment="Center">
+						<Border Width="36" Height="36"
+                                CornerRadius="6"
+                                Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                ClipToBounds="True">
+							<Image Source="{Binding GameBitmap}"
+                                   Stretch="UniformToFill"
+                                   Width="36" Height="36"
+                                   RenderOptions.BitmapInterpolationMode="LowQuality" />
+						</Border>
 
-					<StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+						<Border x:Name="GameFlagBelow"
+                                Width="15"
+                                Height="0"
+                                Opacity="0"
+                                HorizontalAlignment="Center"
+                                ClipToBounds="True"
+                                CornerRadius="2">
+							<Image Source="{Binding RegionFlagBitmap}"
+                                   Stretch="UniformToFill"
+                                   RenderOptions.BitmapInterpolationMode="HighQuality"
+                                   IsVisible="{Binding HasRegionFlag}" />
+						</Border>
+					</StackPanel>
+
+					<StackPanel x:Name="GameLabels" Margin="12,0,0,0" VerticalAlignment="Center">
 						<TextBlock x:Name="GameNameText"
                                    Text="{Binding Game}"
                                    FontSize="14"
@@ -280,7 +300,8 @@ SPDX-License-Identifier: MPL-2.0
 						</Grid>
 					</StackPanel>
 
-					<ic:Lucide Icon="ChevronUp"
+					<ic:Lucide x:Name="GameChevron"
+                               Icon="ChevronUp"
                                Width="10" Height="10"
                                Margin="10,0,0,0"
                                VerticalAlignment="Center"

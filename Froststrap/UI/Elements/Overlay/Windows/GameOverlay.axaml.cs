@@ -3,9 +3,12 @@
 // SPDX-License-Identifier: MPL-2.0
 
 using Avalonia;
+using Avalonia.Animation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Transformation;
 using Avalonia.Threading;
@@ -16,6 +19,8 @@ using Froststrap.Models.Overlay;
 using Froststrap.UI.Elements.Overlay.Controls;
 using Froststrap.UI.Utility;
 using Froststrap.UI.ViewModels.Overlay;
+
+using LucideAvalonia.Enum;
 
 using WindowState = Avalonia.Controls.WindowState;
 
@@ -57,8 +62,16 @@ namespace Froststrap.UI.Elements.Overlay
 
         private DispatcherTimer? _hideTimer;
 
+        private bool _dockDragging;
+        private bool _dockDragMoved;
+        private bool _dockMoving;
+        private Point _dockDragOrigin;
+        private OverlayDockPosition? _dockDropTarget;
+        private bool? _dockVertical;
+
         private static readonly TransformOperations RestingTransform = TransformOperations.Parse("scale(1)");
         private static readonly TransformOperations PresentingTransform = TransformOperations.Parse("scale(0.97)");
+        private static readonly TransformOperations DockMovingTransform = TransformOperations.Parse("scale(0.94)");
 
         private readonly record struct PinnedPanelLayout(
             double Left,
@@ -433,21 +446,27 @@ namespace Froststrap.UI.Elements.Overlay
             HideWithAnimation();
         }
 
-        private void PlayPresentAnimation()
+        private void SetPresentStartState()
+        {
+            Transitions? transitions = Scrim.Transitions;
+
+            Scrim.Transitions = null;
+            Scrim.RenderTransform = PresentingTransform;
+            Scrim.Opacity = 0;
+            Scrim.Transitions = transitions;
+        }
+
+        private async void PlayPresentAnimation()
         {
             CancelHideAnimation();
 
-            Scrim.RenderTransform = PresentingTransform;
-            Scrim.Opacity = 0;
+            await Rendering.WaitForFrameAsync();
 
-            Dispatcher.UIThread.Post(() =>
-            {
-                if (_disposed)
-                    return;
+            if (_disposed || !WindowVisible)
+                return;
 
-                Scrim.RenderTransform = RestingTransform;
-                Scrim.Opacity = 1;
-            }, DispatcherPriority.Render);
+            Scrim.RenderTransform = RestingTransform;
+            Scrim.Opacity = 1;
         }
 
         private void HideWithAnimation()
@@ -556,6 +575,8 @@ namespace Froststrap.UI.Elements.Overlay
             if (_overlay?.CanDetectFocus != false && _overlay?.IsGameForeground() == false)
                 _overlay.FocusGame();
 
+            SetPresentStartState();
+
             _overlay?.SetWindowCloaked(this, false);
 
             if (_overlay != null && _overlay.CanDetectFocus)
@@ -647,28 +668,316 @@ namespace Froststrap.UI.Elements.Overlay
             if (!IsLoaded || ChromeDockContent is null || ChromeDockScroller is null || ChromeDock is null)
                 return;
 
+            const double dockThickness = 68;
+            const double windowMargin = 28;
+            const double dockPadding = 20;
+            const double scrollbarThickness = 14;
+            const double surfaceGap = 16;
+
+            OverlayDockPosition position = App.Settings.Prop.OverlayDockPosition;
+
+            bool vertical = position is OverlayDockPosition.Left or OverlayDockPosition.Right;
+            Orientation orientation = vertical ? Orientation.Vertical : Orientation.Horizontal;
+
+            if (ChromeDockContent.Orientation != orientation)
+            {
+                ChromeDockContent.Orientation = orientation;
+
+                Dispatcher.UIThread.Post(UpdateChromeDockLayout, DispatcherPriority.Render);
+                return;
+            }
+
+            if (_dockVertical != vertical)
+            {
+                _dockVertical = vertical;
+                DockUserCard.DockVertical = vertical;
+
+                Dispatcher.UIThread.Post(UpdateChromeDockLayout, DispatcherPriority.Render);
+                return;
+            }
+
             double contentWidth = ChromeDockContent.DesiredSize.Width;
-            if (contentWidth <= 0)
+            double contentHeight = ChromeDockContent.DesiredSize.Height;
+
+            if (vertical)
+            {
+                double maxDockHeight = Math.Max(1, Bounds.Height - (windowMargin * 2));
+                double naturalDockHeight = contentHeight + dockPadding + 2;
+                bool needsScroll = naturalDockHeight > maxDockHeight + 0.5;
+
+                ChromeDock.Width = needsScroll ? dockThickness + scrollbarThickness : dockThickness;
+                ChromeDock.Height = Math.Min(naturalDockHeight, maxDockHeight);
+                ChromeDock.Padding = new Thickness(0, 10, 0, 10);
+                ChromeDock.CornerRadius = new CornerRadius(20);
+                ChromeDock.Margin = position == OverlayDockPosition.Left
+                    ? new Thickness(windowMargin, 0, 0, 0)
+                    : new Thickness(0, 0, windowMargin, 0);
+
+                ChromeDockScroller.HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled;
+                ChromeDockScroller.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
+
+                ChromeDockContent.HorizontalAlignment = HorizontalAlignment.Center;
+                ChromeDockContent.VerticalAlignment = VerticalAlignment.Center;
+                ChromeDockContent.Margin = new Thickness(0);
+
+                ChromeDock.HorizontalAlignment = position == OverlayDockPosition.Left
+                    ? HorizontalAlignment.Left
+                    : HorizontalAlignment.Right;
+                ChromeDock.VerticalAlignment = VerticalAlignment.Center;
+
+                DockGrip.Width = 40;
+                DockGrip.Height = 22;
+                DockGripIcon.Icon = LucideIconNames.GripHorizontal;
+
+                ApplySeparatorLayout(vertical: true);
+            }
+            else
+            {
+                double maxDockWidth = Math.Max(1, Bounds.Width - (windowMargin * 2));
+                double naturalDockWidth = contentWidth + dockPadding + 2;
+                bool needsScroll = naturalDockWidth > maxDockWidth + 0.5;
+
+                ChromeDock.Width = Math.Min(naturalDockWidth, maxDockWidth);
+                ChromeDock.Height = needsScroll ? dockThickness + scrollbarThickness : dockThickness;
+                ChromeDock.Padding = new Thickness(10, 0, 10, 0);
+                ChromeDock.CornerRadius = new CornerRadius(34);
+                ChromeDock.Margin = position == OverlayDockPosition.Top
+                    ? new Thickness(0, windowMargin, 0, 0)
+                    : new Thickness(0, 0, 0, windowMargin);
+
+                ChromeDockScroller.HorizontalScrollBarVisibility = ScrollBarVisibility.Auto;
+                ChromeDockScroller.VerticalScrollBarVisibility = ScrollBarVisibility.Disabled;
+
+                ChromeDockContent.HorizontalAlignment = HorizontalAlignment.Left;
+                ChromeDockContent.VerticalAlignment = VerticalAlignment.Center;
+                ChromeDockContent.Margin = new Thickness(0);
+
+                ChromeDock.HorizontalAlignment = HorizontalAlignment.Center;
+                ChromeDock.VerticalAlignment = position == OverlayDockPosition.Top
+                    ? VerticalAlignment.Top
+                    : VerticalAlignment.Bottom;
+
+                DockGrip.Width = 22;
+                DockGrip.Height = 40;
+                DockGripIcon.Icon = LucideIconNames.GripVertical;
+
+                ApplySeparatorLayout(vertical: false);
+            }
+
+            ApplyDockItemLayout(vertical);
+
+            DockUserCard.DockRight = position == OverlayDockPosition.Right;
+
+            PanelSurface.Margin = position switch
+            {
+                OverlayDockPosition.Top => new Thickness(dockThickness + windowMargin + surfaceGap, surfaceGap, surfaceGap, surfaceGap),
+                OverlayDockPosition.Left => new Thickness(dockThickness + windowMargin + surfaceGap, surfaceGap, surfaceGap, surfaceGap),
+                OverlayDockPosition.Right => new Thickness(surfaceGap, surfaceGap, dockThickness + windowMargin + surfaceGap, surfaceGap),
+                _ => new Thickness(surfaceGap, surfaceGap, surfaceGap, dockThickness + windowMargin + surfaceGap)
+            };
+        }
+
+        private void DockGrip_PointerPressed(object? sender, PointerPressedEventArgs e)
+        {
+            if (!e.GetCurrentPoint(DockGrip).Properties.IsLeftButtonPressed)
                 return;
 
-            const double horizontalWindowMargin = 16;
-            const double dockHorizontalPadding = 20;
-            const double scrollbarHeight = 14;
-            const double bottomGapWhenScrollable = 8;
+            _dockDragging = true;
+            _dockDragMoved = false;
+            _dockDragOrigin = e.GetPosition(Scrim);
+            _dockDropTarget = null;
 
-            double maxDockWidth = Math.Max(1, Bounds.Width - horizontalWindowMargin);
-            double naturalDockWidth = contentWidth + dockHorizontalPadding;
-            bool needsHorizontalScroll = naturalDockWidth > maxDockWidth + 0.5;
+            e.Pointer.Capture(DockGrip);
+            e.Handled = true;
+        }
 
-            double dockWidth = Math.Min(naturalDockWidth, maxDockWidth);
-            double dockHeight = needsHorizontalScroll ? 68 + scrollbarHeight : 68;
+        private void DockGrip_PointerMoved(object? sender, PointerEventArgs e)
+        {
+            if (!_dockDragging)
+                return;
 
-            ChromeDock.Width = dockWidth;
-            ChromeDock.Height = dockHeight;
-            ChromeDock.Margin = new Thickness(0, 0, 0, needsHorizontalScroll ? bottomGapWhenScrollable + 28 : 28);
-            ChromeDockScroller.Width = Math.Max(1, dockWidth - dockHorizontalPadding);
-            ChromeDockScroller.Height = dockHeight - 2;
-            ChromeDockContent.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left;
+            Point point = e.GetPosition(Scrim);
+
+            if (!_dockDragMoved)
+            {
+                double dx = point.X - _dockDragOrigin.X;
+                double dy = point.Y - _dockDragOrigin.Y;
+
+                if ((dx * dx) + (dy * dy) < 64)
+                    return;
+
+                _dockDragMoved = true;
+            }
+
+            OverlayDockPosition target = NearestDockEdge(point);
+
+            if (target == _dockDropTarget)
+                return;
+
+            _dockDropTarget = target;
+            ShowDockDropPreview(target);
+        }
+
+        private void DockGrip_PointerReleased(object? sender, PointerReleasedEventArgs e)
+        {
+            if (!_dockDragging)
+                return;
+
+            _dockDragging = false;
+            e.Pointer.Capture(null);
+
+            HideDockDropPreview();
+
+            OverlayDockPosition? target = _dockDragMoved ? _dockDropTarget : null;
+
+            _dockDropTarget = null;
+            _dockDragMoved = false;
+
+            if (target is OverlayDockPosition position)
+                MoveDockTo(position);
+        }
+
+        private void DockGrip_PointerCaptureLost(object? sender, PointerCaptureLostEventArgs e)
+        {
+            if (!_dockDragging)
+                return;
+
+            _dockDragging = false;
+            _dockDragMoved = false;
+            _dockDropTarget = null;
+
+            HideDockDropPreview();
+        }
+
+        private OverlayDockPosition NearestDockEdge(Point point)
+        {
+            double width = Math.Max(1, Bounds.Width);
+            double height = Math.Max(1, Bounds.Height);
+
+            double left = point.X / width;
+            double right = (width - point.X) / width;
+            double top = point.Y / height;
+            double bottom = (height - point.Y) / height;
+
+            if (left <= right && left <= top && left <= bottom)
+                return OverlayDockPosition.Left;
+
+            if (right <= top && right <= bottom)
+                return OverlayDockPosition.Right;
+
+            return top <= bottom ? OverlayDockPosition.Top : OverlayDockPosition.Bottom;
+        }
+
+        private void ShowDockDropPreview(OverlayDockPosition position)
+        {
+            const double edge = 12;
+            const double thickness = 84;
+
+            bool horizontal = position is OverlayDockPosition.Top or OverlayDockPosition.Bottom;
+
+            DockDropPreview.Margin = position switch
+            {
+                OverlayDockPosition.Top => new Thickness(edge, edge, edge, 0),
+                OverlayDockPosition.Bottom => new Thickness(edge, 0, edge, edge),
+                OverlayDockPosition.Left => new Thickness(edge, edge, 0, edge),
+                _ => new Thickness(0, edge, edge, edge)
+            };
+
+            DockDropPreview.HorizontalAlignment = position switch
+            {
+                OverlayDockPosition.Left => HorizontalAlignment.Left,
+                OverlayDockPosition.Right => HorizontalAlignment.Right,
+                _ => HorizontalAlignment.Stretch
+            };
+
+            DockDropPreview.VerticalAlignment = position switch
+            {
+                OverlayDockPosition.Top => VerticalAlignment.Top,
+                OverlayDockPosition.Bottom => VerticalAlignment.Bottom,
+                _ => VerticalAlignment.Stretch
+            };
+
+            DockDropPreview.Width = horizontal ? Double.NaN : thickness;
+            DockDropPreview.Height = horizontal ? thickness : Double.NaN;
+            DockDropPreview.IsVisible = true;
+        }
+
+        private void HideDockDropPreview() => DockDropPreview.IsVisible = false;
+
+        private async void MoveDockTo(OverlayDockPosition position)
+        {
+            if (_dockMoving || position == App.Settings.Prop.OverlayDockPosition)
+                return;
+
+            _dockMoving = true;
+
+            ChromeDock.Opacity = 0;
+            ChromeDock.RenderTransform = DockMovingTransform;
+
+            await Task.Delay(130);
+
+            if (_disposed)
+                return;
+
+            App.Settings.Prop.OverlayDockPosition = position;
+            App.Settings.Save();
+
+            UpdateChromeDockLayout();
+
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Render);
+
+            if (_disposed)
+                return;
+
+            ChromeDock.Opacity = 1;
+            ChromeDock.RenderTransform = RestingTransform;
+            _dockMoving = false;
+        }
+
+        private void ApplyDockItemLayout(bool vertical)
+        {
+            DockUserCard.Margin = vertical ? new Thickness(0, 8, 0, 0) : new Thickness(8, 0, 0, 0);
+
+            DockGrip.Margin = vertical ? new Thickness(0, 12, 0, 0) : new Thickness(2, 0, 0, 0);
+
+            foreach (Control child in ChromeDockContent.Children.OfType<Control>())
+            {
+                switch (child)
+                {
+                    case ToggleButton toggle:
+                        toggle.Margin = vertical ? new Thickness(0, 2) : new Thickness(2, 0);
+                        toggle.Padding = vertical ? new Thickness(0, 12) : new Thickness(12, 0);
+                        toggle.HorizontalAlignment = vertical ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
+                        break;
+
+                    case Froststrap.UI.Elements.Controls.IconButton icon:
+                        icon.Margin = vertical ? new Thickness(0, 4, 0, 0) : new Thickness(0, 0, 4, 0);
+                        icon.HorizontalAlignment = vertical ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
+                        break;
+
+                    case JoinByLink join:
+                        join.Margin = vertical ? new Thickness(0, 2, 0, 0) : new Thickness(0);
+                        join.HorizontalAlignment = vertical ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
+                        break;
+                }
+            }
+        }
+
+        private void ApplySeparatorLayout(bool vertical)
+        {
+            if (DockSeparatorLeft is not null)
+            {
+                DockSeparatorLeft.Width = vertical ? 32 : 1;
+                DockSeparatorLeft.Height = vertical ? 1 : 32;
+                DockSeparatorLeft.Margin = vertical ? new Thickness(0, 16) : new Thickness(16, 0);
+            }
+
+            if (DockSeparatorRight is not null)
+            {
+                DockSeparatorRight.Width = vertical ? 32 : 1;
+                DockSeparatorRight.Height = vertical ? 1 : 32;
+                DockSeparatorRight.Margin = vertical ? new Thickness(0, 16) : new Thickness(16, 0);
+            }
         }
 
         private void Window_Loaded(object? sender, RoutedEventArgs e) => _ = PrepareForRenderingAsync();

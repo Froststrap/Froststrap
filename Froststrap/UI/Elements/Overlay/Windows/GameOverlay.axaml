@@ -145,9 +145,16 @@ SPDX-License-Identifier: MPL-2.0
                     Margin="0,0,0,28"
                     HorizontalAlignment="Center"
                     VerticalAlignment="Bottom"
+                    RenderTransformOrigin="50%,50%"
                     Background="{DynamicResource SolidBackgroundFillColorSecondaryBrush}"
                     BorderBrush="{DynamicResource SurfaceStrokeColorDefaultBrush}"
                     BorderThickness="1">
+                <Border.Transitions>
+                    <Transitions>
+                        <DoubleTransition Property="Opacity" Duration="0:0:0.14" Easing="CubicEaseOut" />
+                        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.14" Easing="CubicEaseOut" />
+                    </Transitions>
+                </Border.Transitions>
                 <ScrollViewer x:Name="ChromeDockScroller"
                               HorizontalAlignment="Stretch"
                               VerticalAlignment="Stretch"
@@ -155,9 +162,9 @@ SPDX-License-Identifier: MPL-2.0
                               VerticalScrollBarVisibility="Disabled"
                               HorizontalContentAlignment="Center">
                 <StackPanel x:Name="ChromeDockContent" Orientation="Horizontal" VerticalAlignment="Center" SizeChanged="ChromeDockContent_SizeChanged">
-                    <control:UserCard Margin="8,0,0,0" VerticalAlignment="Center" />
+                    <control:UserCard x:Name="DockUserCard" Margin="8,0,0,0" VerticalAlignment="Center" />
 
-                    <Rectangle Width="1" Height="32" Margin="16,0"
+                    <Rectangle x:Name="DockSeparatorLeft" Width="1" Height="32" Margin="16,0"
                                Fill="{DynamicResource DividerStrokeColorDefaultBrush}" />
 
                     <ToggleButton Classes="panelToggle"
@@ -232,7 +239,7 @@ SPDX-License-Identifier: MPL-2.0
                                    StrokeBrush="{DynamicResource TextFillColorSecondaryBrush}" />
                     </ToggleButton>
 
-                    <Rectangle Width="1" Height="32" Margin="16,0"
+                    <Rectangle x:Name="DockSeparatorRight" Width="1" Height="32" Margin="16,0"
                                Fill="{DynamicResource DividerStrokeColorDefaultBrush}" />
 
                     <controls:IconButton Width="40" Height="40"
@@ -255,9 +262,36 @@ SPDX-License-Identifier: MPL-2.0
                                          Icon="X"
                                          Command="{Binding CloseCommand}"
                                          control:DockHintLayer.Text="{x:Static resources:Strings.Common_Close}" />
+
+                    <Border x:Name="DockGrip"
+                            Width="22" Height="40"
+                            Margin="2,0,0,0"
+                            Background="Transparent"
+                            Cursor="SizeAll"
+                            PointerPressed="DockGrip_PointerPressed"
+                            PointerMoved="DockGrip_PointerMoved"
+                            PointerReleased="DockGrip_PointerReleased"
+                            PointerCaptureLost="DockGrip_PointerCaptureLost">
+                        <ic:Lucide x:Name="DockGripIcon"
+                                   Icon="GripVertical"
+                                   Width="14" Height="14"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"
+                                   StrokeBrush="{DynamicResource TextFillColorTertiaryBrush}" />
+                    </Border>
                     </StackPanel>
                 </ScrollViewer>
             </Border>
+
+            <Border x:Name="DockDropPreview"
+                    ZIndex="9"
+                    IsVisible="False"
+                    IsHitTestVisible="False"
+                    Opacity="0.35"
+                    CornerRadius="20"
+                    BorderThickness="2"
+                    Background="{DynamicResource AccentFillColorDefaultBrush}"
+                    BorderBrush="{DynamicResource AccentFillColorDefaultBrush}" />
 
             <control:DockHintLayer Panel.ZIndex="11" />
         </Grid>

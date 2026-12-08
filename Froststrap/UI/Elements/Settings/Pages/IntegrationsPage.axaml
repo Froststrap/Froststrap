@@ -163,6 +163,23 @@
                         </Grid>
                     </controls:OptionControl>
 
+                    <controls:OptionControl
+                        Header="{x:Static resources:Strings.Menu_Integrations_OverlayDock_Title}"
+                        Description="{x:Static resources:Strings.Menu_Integrations_OverlayDock_Description}">
+                        <ComboBox
+                            Width="200"
+                            Margin="5,0,0,0"
+                            Padding="10,5,10,5"
+                            ItemsSource="{Binding OverlayDockPositions, Mode=OneTime}"
+                            SelectedItem="{Binding OverlayDockPosition, Mode=TwoWay}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Converter={StaticResource EnumNameConverter}}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </controls:OptionControl>
+
                     <controls:CardExpander
                         Classes="NoUserExpansion"
                         Description="{x:Static resources:Strings.Menu_Integrations_SearchBar_Description}"

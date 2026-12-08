@@ -219,7 +219,7 @@ namespace Froststrap.UI.Elements.Overlay.Controls
 
             Size size = _bubble.DesiredSize;
 
-            Point? centre = _target.TranslatePoint(new Point(_target.Bounds.Width / 2, 0), this);
+            Point? centre = _target.TranslatePoint(new Point(_target.Bounds.Width / 2, _target.Bounds.Height / 2), this);
             if (centre is null)
                 return;
 
@@ -228,13 +228,33 @@ namespace Froststrap.UI.Elements.Overlay.Controls
             if (barTopLeft is null)
                 return;
 
-            double left = Math.Clamp(
+            Rect barRect = new(barTopLeft.Value, bar.Bounds.Size);
+
+            if (barRect.Height > barRect.Width)
+            {
+                bool dockOnLeft = barRect.Center.X <= Bounds.Width / 2;
+
+                double top = Math.Clamp(
+                    centre.Value.Y - size.Height / 2,
+                    Edge,
+                    Math.Max(Edge, Bounds.Height - size.Height - Edge));
+
+                double left = dockOnLeft
+                    ? barRect.Right + Gap
+                    : barRect.Left - size.Width - Gap;
+
+                SetLeft(_bubble, Math.Round(left));
+                SetTop(_bubble, Math.Round(top));
+                return;
+            }
+
+            double barLeft = Math.Clamp(
                 centre.Value.X - size.Width / 2,
                 Edge,
                 Math.Max(Edge, Bounds.Width - size.Width - Edge));
 
-            SetLeft(_bubble, Math.Round(left));
-            SetTop(_bubble, Math.Round(barTopLeft.Value.Y - size.Height - Gap));
+            SetLeft(_bubble, Math.Round(barLeft));
+            SetTop(_bubble, Math.Round(barRect.Top - size.Height - Gap));
         }
 
         private Visual BarOf(Visual target)

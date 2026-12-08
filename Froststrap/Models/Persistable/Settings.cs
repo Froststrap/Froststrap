@@ -14,6 +14,7 @@ namespace Froststrap.Models.Persistable
         // Integration Page
         public bool EnableActivityTracking { get; set; } = true;
         public bool EnableOverlay { get; set; }
+        public OverlayDockPosition OverlayDockPosition { get; set; } = OverlayDockPosition.Bottom;
         public KeyModifiers OverlayHotkeyModifiers { get; set; } = OverlayHotkey.DefaultModifiers;
         public Key OverlayHotkeyKey { get; set; } = OverlayHotkey.DefaultKey;
         public bool SearchBarEnabled { get; set; } = true;
