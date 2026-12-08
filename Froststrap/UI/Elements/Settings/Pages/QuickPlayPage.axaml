@@ -327,7 +327,6 @@ SPDX-License-Identifier: MPL-2.0
                             x:Name="GameSearchAutoCompleteBox"
                             Grid.Column="0"
                             Text="{Binding SearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                            SelectedItem="{Binding SelectedSearchResult, Mode=TwoWay}"
                             ItemsSource="{Binding SearchResults}"
                             IsDropDownOpen="{Binding IsSearchFlyoutOpen, Mode=TwoWay}"
                             PlaceholderText="{l:Tr Menu_RegionSelector_FindGame}"
