@@ -43,8 +43,8 @@
 }:
 let
   dotnet = dotnix.packages.${stdenv.hostPlatform.system};
-  dotnet-sdk = dotnet.combine [ dotnet."10-0".stable.sdk ];
-  dotnet-runtime = dotnet.combine [ dotnet."10-0".stable.runtime ];
+  dotnet-sdk = dotnet.combine [ dotnet."11-0".stable.sdk ];
+  dotnet-runtime = dotnet.combine [ dotnet."11-0".stable.runtime ];
   toolchain = with fenix.packages.${stdenv.system}; combine [ minimal.toolchain ];
   src = ../.;
   fenixRustPlatform = makeRustPlatform {
@@ -119,7 +119,7 @@ buildDotnetModule {
 
   cargoDeps = rustPlatform.fetchCargoVendor {
     src = "${src}/backend";
-    hash = "sha256-yxqFZa90FPc6CB13AkY6gjY86wVcMeHMQwB07R5eE98=";
+    hash = "sha256-R5kJdgDvHOzoaBOuADDOFWeeaexYZq5KaeIWoaaEKtE=";
   };
 
   nativeBuildInputs = [
