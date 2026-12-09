@@ -14,7 +14,9 @@ SPDX-License-Identifier: MPL-2.0
     xmlns:vm="clr-namespace:Froststrap.UI.ViewModels.Settings"
     x:DataType="vm:MusicPlaylistViewModel">
 
-    <Panel>
+    <!-- the view model goes on this panel, not the control itself, so bindings
+         set on the control by its parent page keep the page's DataContext -->
+    <Panel x:Name="Root">
         <TextBlock
             Text="{l:Tr Menu_Appearance_BackgroundMusic_NoTracks}"
             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
@@ -117,31 +119,38 @@ SPDX-License-Identifier: MPL-2.0
                     </Panel>
                 </Border>
 
-                <StackPanel
+                <!-- only built when a song is selected, so nothing binds to a null song -->
+                <ContentControl
                     Grid.Column="1"
-                    Spacing="2"
-                    VerticalAlignment="Center">
-                    <TextBlock
-                        Text="{Binding Selected.Title, FallbackValue=''}"
-                        FontWeight="SemiBold"
-                        TextWrapping="Wrap" />
-                    <TextBlock
-                        Text="{Binding Selected.Artist, FallbackValue=''}"
-                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                        TextWrapping="Wrap"
-                        IsVisible="{Binding Selected.HasArtist, FallbackValue=False}" />
-                    <TextBlock
-                        Text="{Binding Selected.Album, FallbackValue=''}"
-                        FontSize="12"
-                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                        TextWrapping="Wrap"
-                        IsVisible="{Binding Selected.HasAlbum, FallbackValue=False}" />
-                    <TextBlock
-                        Text="{Binding Selected.Duration, FallbackValue=''}"
-                        FontSize="12"
-                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                        IsVisible="{Binding Selected.HasDuration, FallbackValue=False}" />
-                </StackPanel>
+                    VerticalAlignment="Center"
+                    Content="{Binding Selected}">
+                    <ContentControl.ContentTemplate>
+                        <DataTemplate DataType="vm:MusicPlaylistItem">
+                            <StackPanel Spacing="2">
+                                <TextBlock
+                                    Text="{Binding Title}"
+                                    FontWeight="SemiBold"
+                                    TextWrapping="Wrap" />
+                                <TextBlock
+                                    Text="{Binding Artist}"
+                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                    TextWrapping="Wrap"
+                                    IsVisible="{Binding HasArtist}" />
+                                <TextBlock
+                                    Text="{Binding Album}"
+                                    FontSize="12"
+                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                    TextWrapping="Wrap"
+                                    IsVisible="{Binding HasAlbum}" />
+                                <TextBlock
+                                    Text="{Binding Duration}"
+                                    FontSize="12"
+                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                    IsVisible="{Binding HasDuration}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ContentControl.ContentTemplate>
+                </ContentControl>
 
                 <controls:IconButton
                     Grid.Row="1"

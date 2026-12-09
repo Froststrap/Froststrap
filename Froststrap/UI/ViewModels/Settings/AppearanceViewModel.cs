@@ -320,7 +320,7 @@ namespace Froststrap.UI.ViewModels.Settings
             PopulateCustomThemes();
             InitializeGradientStops();
 
-            if (BackgroundMusicEnabled)
+            if (BackgroundMusic.IsSupported && BackgroundMusicEnabled)
                 _ = LoadOutputDevicesAsync();
         }
 

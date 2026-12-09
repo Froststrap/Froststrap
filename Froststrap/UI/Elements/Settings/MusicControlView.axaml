@@ -85,7 +85,7 @@ SPDX-License-Identifier: MPL-2.0
 
                     <StackPanel
                         Margin="12"
-                        Spacing="16">
+                        Spacing="8">
                         <!-- like Spotify: shuffle, previous, play, next, repeat -->
                         <StackPanel
                             Orientation="Horizontal"

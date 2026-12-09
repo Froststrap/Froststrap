@@ -1,4 +1,4 @@
-<!--
+﻿<!--
 SPDX-FileCopyrightText: 2026 Froststrap
 
 SPDX-License-Identifier: MPL-2.0
@@ -14,6 +14,7 @@ SPDX-License-Identifier: MPL-2.0
     xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
     xmlns:vm="using:Froststrap.UI.ViewModels.Settings"
     xmlns:settings="using:Froststrap.UI.Elements.Settings"
+    xmlns:utility="using:Froststrap.Utility"
     x:DataType="vm:AppearanceViewModel"
     HorizontalAlignment="Stretch"
     VerticalAlignment="Stretch">
@@ -183,6 +184,7 @@ SPDX-License-Identifier: MPL-2.0
 
             <controls:CardExpander
                 Header="{l:Tr Menu_Appearance_BackgroundMusic_Title}"
+                IsVisible="{x:Static utility:BackgroundMusic.IsSupported}"
                 Description="{l:Tr Menu_Appearance_BackgroundMusic_Description}"
                 IsExpanded="{Binding BackgroundMusicEnabled, Mode=OneWay}"
                 Classes="NoUserExpansion">
@@ -190,8 +192,9 @@ SPDX-License-Identifier: MPL-2.0
                     <ToggleSwitch IsChecked="{Binding BackgroundMusicEnabled, Mode=TwoWay}" />
                 </controls:CardExpander.HeaderContent>
 
-                <StackPanel Spacing="16">
+                <StackPanel>
                     <Grid
+                        Margin="0,4"
                         ColumnDefinitions="*,Auto,Auto"
                         ColumnSpacing="8">
                         <TextBox
@@ -210,13 +213,12 @@ SPDX-License-Identifier: MPL-2.0
                             Command="{Binding ClearMusicCommand}" />
                     </Grid>
 
-                    <settings:MusicPlaylistView IsVisible="{Binding BackgroundMusicFolder, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <settings:MusicPlaylistView Margin="0,4" IsVisible="{Binding BackgroundMusicFolder, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
-                    <controls:OptionControl
+                    <controls:ToggleOption
                         Header="{l:Tr Menu_Appearance_BackgroundMusic_Resume}"
-                        Description="{l:Tr Menu_Appearance_BackgroundMusic_Resume_Description}">
-                        <ToggleSwitch IsChecked="{Binding BackgroundMusicResume, Mode=TwoWay}" />
-                    </controls:OptionControl>
+                        Description="{l:Tr Menu_Appearance_BackgroundMusic_Resume_Description}"
+                        IsChecked="{Binding BackgroundMusicResume, Mode=TwoWay}" />
 
                     <controls:OptionControl
                         Header="{l:Tr Menu_Appearance_BackgroundMusic_Device}"
@@ -241,7 +243,7 @@ SPDX-License-Identifier: MPL-2.0
             </controls:CardExpander>
 
             <controls:CardExpander
-                                Header="{l:Tr Menu_Appearance_AccentColor_Title}"
+                Header="{l:Tr Menu_Appearance_AccentColor_Title}"
                 Description="{l:Tr Menu_Appearance_AccentColor_Description}"
                 IsExpanded="{Binding AccentColorExpanded, Mode=OneWay}"
                 Classes="NoUserExpansion">
