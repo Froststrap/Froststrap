@@ -135,7 +135,7 @@ namespace Froststrap.UI.Elements.Controls
 
             e.Handled = true;
 
-            Key key = e.Key;
+            Key key = ResolveKey(e);
 
             if (key == Key.Escape)
             {
@@ -172,7 +172,7 @@ namespace Froststrap.UI.Elements.Controls
 
             e.Handled = true;
 
-            KeyModifiers released = OverlayHotkey.ModifierOf(e.Key);
+            KeyModifiers released = OverlayHotkey.ModifierOf(ResolveKey(e));
 
             if (released == KeyModifiers.None)
                 return;
@@ -185,6 +185,18 @@ namespace Froststrap.UI.Elements.Controls
                 SetText(Strings.Menu_Integrations_OverlayHotkey_Recording);
             else
                 SetText($"{OverlayHotkey.Describe(modifiers, Key.None)} + …");
+        }
+
+        private static Key ResolveKey(KeyEventArgs e)
+        {
+            if (e.PhysicalKey != PhysicalKey.None)
+            {
+                Key qwerty = e.PhysicalKey.ToQwertyKey();
+                if (qwerty != Key.None)
+                    return qwerty;
+            }
+
+            return e.Key;
         }
 
         private void RecorderLostFocus(object? sender, RoutedEventArgs e) => StopRecording();
