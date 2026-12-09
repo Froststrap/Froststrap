@@ -32,7 +32,13 @@ namespace Froststrap.Utility
                 return null;
 
             if (Memory.TryGetValue(url, out Bitmap? cached))
-                return cached;
+            {
+                if (IsUsable(cached))
+                    return cached;
+
+                // A bitmap that was disposed by a caller must not be handed out again.
+                Memory.TryRemove(url, out Bitmap? _);
+            }
 
             return await InFlight.GetOrAdd(url, _ => LoadCoreAsync(url, decodeWidth, cachePath, highPriority));
         }
@@ -235,8 +241,37 @@ namespace Froststrap.Utility
             }
         }
 
-        private static long EstimateBytes(Bitmap? bitmap) =>
-            bitmap is null ? 0 : (long)bitmap.PixelSize.Width * bitmap.PixelSize.Height * 4;
+        private static bool IsUsable(Bitmap? bitmap)
+        {
+            if (bitmap is null)
+                return true;
+
+            try
+            {
+                _ = bitmap.PixelSize;
+                return true;
+            }
+            catch (ObjectDisposedException)
+            {
+                return false;
+            }
+        }
+
+        private static long EstimateBytes(Bitmap? bitmap)
+        {
+            if (bitmap is null)
+                return 0;
+
+            try
+            {
+                var size = bitmap.PixelSize;
+                return (long)size.Width * size.Height * 4;
+            }
+            catch (ObjectDisposedException)
+            {
+                return 0;
+            }
+        }
 
         private static Bitmap Decode(byte[] bytes, int decodeWidth)
         {

@@ -1658,16 +1658,11 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
 
     private void SwapSearchResults(ObservableCollection<OmniSearchContent> next)
     {
-        var old = _searchResults;
+        // Thumbnails are owned by ImageLoader's bounded cache (and may be shared between
+        // items/views), so they must not be disposed here: disposing a bitmap that is still
+        // bound to an Image crashes the layout pass, and a disposed entry would be served
+        // from the cache on the next lookup.
         SearchResults = next;
-        if (!ReferenceEquals(old, next))
-            DisposeSearchThumbnails(old);
-    }
-
-    private static void DisposeSearchThumbnails(IEnumerable<OmniSearchContent> items)
-    {
-        foreach (var item in items)
-            item.ThumbnailBitmap?.Dispose();
     }
 
     public void Dispose()
@@ -1693,8 +1688,6 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
 
             _subplacesCts?.Dispose();
             _subplacesCts = null;
-
-            DisposeSearchThumbnails(_searchResults);
 
             AccountManager.Shared.ActiveAccountChanged -= _onAccountChangedUiRefresh;
             AccountManager.Shared.ActiveAccountChanged -= OnActiveAccountChanged;
