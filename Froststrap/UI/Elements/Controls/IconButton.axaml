@@ -7,8 +7,6 @@ SPDX-License-Identifier: MPL-2.0
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
-        xmlns:ui="using:FluentAvalonia.UI.Controls"
-        xmlns:converters="using:Froststrap.UI.Converters"
         xmlns:controls="using:Froststrap.UI.Elements.Controls">
 
     <Style Selector="controls|IconButton">
@@ -37,22 +35,6 @@ SPDX-License-Identifier: MPL-2.0
                             <BrushTransition Property="Background" Duration="0:0:0.1" />
                         </Transitions>
                     </Border.Transitions>
-
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                        <ic:Lucide Icon="{TemplateBinding Icon}"
-                                   StrokeBrush="{TemplateBinding Foreground}"
-                                   IsFilled="{TemplateBinding IsFilled}"
-                                   Height="{TemplateBinding IconSize}"
-                                   Width="{TemplateBinding IconSize}"
-                                   VerticalAlignment="Center"
-                                   IsVisible="{TemplateBinding Icon, Converter={x:Static ObjectConverters.IsNotNull}}"/>
-
-                        <ContentPresenter Content="{TemplateBinding Content}"
-                                          VerticalAlignment="Center"
-                                          HorizontalAlignment="Center"
-                                          Margin="8,0,0,0"
-                                          IsVisible="{TemplateBinding Content, Converter={x:Static ObjectConverters.IsNotNull}}"/>
-                    </StackPanel>
                 </Border>
             </ControlTemplate>
         </Setter>

@@ -5,6 +5,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Froststrap.Integrations;
+using Froststrap.Integrations.ActivityWatcher;
 using Froststrap.UI.ViewModels.Overlay.Controls;
 
 namespace Froststrap.UI.Elements.Overlay.Controls
@@ -20,7 +21,7 @@ namespace Froststrap.UI.Elements.Overlay.Controls
             PropertyChanged += OnSelfPropertyChanged;
         }
 
-        public void Attach(ActivityWatcher? activityWatcher)
+        public void Attach(Watcher? activityWatcher)
         {
             _viewModel?.SetVisible(false);
 

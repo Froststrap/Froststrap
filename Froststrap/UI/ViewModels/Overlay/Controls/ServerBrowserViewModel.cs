@@ -9,6 +9,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
 using Froststrap.Enums.Overlay;
 using Froststrap.Integrations;
+using Froststrap.Integrations.ActivityWatcher;
 using Froststrap.RobloxInterfaces;
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
@@ -30,7 +31,7 @@ namespace Froststrap.UI.ViewModels.Overlay.Controls
             nameof(CanJoinClosest)
         ];
 
-        private readonly ActivityWatcher? _activityWatcher;
+        private readonly Watcher? _activityWatcher;
         private readonly long? _placeIdOverride;
         private readonly bool _showCurrentServer;
         private readonly FlashMessage _flash;
@@ -285,7 +286,7 @@ namespace Froststrap.UI.ViewModels.Overlay.Controls
             }
         }
 
-        public ServerBrowserViewModel(ActivityWatcher? activityWatcher, long? placeIdOverride = null, bool showCurrentServer = true)
+        public ServerBrowserViewModel(Watcher? activityWatcher, long? placeIdOverride = null, bool showCurrentServer = true)
         {
             _activityWatcher = activityWatcher;
             _placeIdOverride = placeIdOverride;
@@ -309,8 +310,8 @@ namespace Froststrap.UI.ViewModels.Overlay.Controls
             _currentServerTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
             _currentServerTimer.Tick += OnCurrentServerTick;
 
-            _activityWatcher.OnGameJoin += OnActivityGameJoin;
-            _activityWatcher.OnGameLeave += OnActivityGameLeave;
+            Events.OnGameJoin += OnActivityGameJoin;
+            Events.OnGameLeave += OnActivityGameLeave;
         }
 
         private void RequestReload()
@@ -589,8 +590,8 @@ namespace Froststrap.UI.ViewModels.Overlay.Controls
 
             if (_activityWatcher is not null)
             {
-                _activityWatcher.OnGameJoin -= OnActivityGameJoin;
-                _activityWatcher.OnGameLeave -= OnActivityGameLeave;
+                Events.OnGameJoin -= OnActivityGameJoin;
+                Events.OnGameLeave -= OnActivityGameLeave;
             }
 
             GC.SuppressFinalize(this);

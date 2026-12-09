@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
+using Froststrap.Integrations.ActivityWatcher;
 using System.Diagnostics.CodeAnalysis;
 
 using Froststrap.Enums;
@@ -11,7 +12,7 @@ using Froststrap.RobloxInterfaces;
 
 namespace Froststrap.Integrations.OverlayModules
 {
-    internal sealed class FriendPresence(ActivityWatcher? activityWatcher, RealtimeMessaging? messaging = null) : IDisposable
+    internal sealed class FriendPresence(Watcher? activityWatcher, RealtimeMessaging? messaging = null) : IDisposable
     {
         private static readonly TimeSpan ResyncInterval = TimeSpan.FromMinutes(30);
         private static readonly TimeSpan OfflineInterval = TimeSpan.FromSeconds(45);
@@ -26,7 +27,7 @@ namespace Froststrap.Integrations.OverlayModules
         public event EventHandler<IReadOnlyCollection<long>>? Updated;
 
         [SuppressMessage("Microsoft.Usage", "CA2213:DisposableFieldsShouldBeDisposed", Justification = "Owned by the caller, not by this type.")]
-        private readonly ActivityWatcher? _activityWatcher = activityWatcher;
+        private readonly Watcher? _activityWatcher = activityWatcher;
 
         [SuppressMessage("Microsoft.Usage", "CA2213:DisposableFieldsShouldBeDisposed", Justification = "Owned by the caller, not by this type.")]
         private readonly RealtimeMessaging? _messaging = messaging;

@@ -5,11 +5,8 @@ SPDX-License-Identifier: MPL-2.0
 -->
 
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:ui="using:FluentAvalonia.UI.Controls"
         xmlns:controls="using:Froststrap.UI.Elements.Controls"
-        xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
-        xmlns:converters="using:Froststrap.UI.Converters">
+        xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia">
 
     <Style Selector="controls|CardAction">
         <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
@@ -20,38 +17,44 @@ SPDX-License-Identifier: MPL-2.0
         <Setter Property="IconSize" Value="24" />
         <Setter Property="Template">
             <ControlTemplate>
-                <controls:Card Name="PART_RootCard"
-                               Padding="{TemplateBinding Padding}"
-                               Background="{TemplateBinding Background}"
-                               BorderBrush="{TemplateBinding BorderBrush}"
-                               BorderThickness="{TemplateBinding BorderThickness}"
-                               Margin="0,4"
-                               CornerRadius="{TemplateBinding CornerRadius}">
-                    <Grid ColumnDefinitions="Auto,*">
-                        <ic:Lucide StrokeBrush="{DynamicResource TextFillColorPrimaryBrush}"
+                <Border Name="PART_Root"
+                        Margin="0,4"
+                        MinHeight="{DynamicResource SettingsRowMinHeight}"
+                        Padding="{TemplateBinding Padding}"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="{TemplateBinding CornerRadius}">
+                    <Border.Transitions>
+                        <Transitions>
+                            <BrushTransition Property="Background" Duration="0:0:0.083" />
+                        </Transitions>
+                    </Border.Transitions>
+                    <Grid Name="PART_Layout"
+                          ColumnDefinitions="Auto,*"
+                          RowDefinitions="Auto,Auto"
+                          VerticalAlignment="Center">
+                        <ic:Lucide Name="PART_Icon"
+                                   StrokeBrush="{DynamicResource TextFillColorPrimaryBrush}"
                                    Icon="{TemplateBinding Icon}"
-                                   Grid.Column="0"
                                    Width="{TemplateBinding IconSize}"
                                    Height="{TemplateBinding IconSize}"
                                    HorizontalAlignment="Center"
                                    VerticalAlignment="Center" />
-                        <StackPanel Grid.Column="1"
-                                    VerticalAlignment="Center"
-                                    Margin="16,0,0,0"
-                                    Spacing="2">
-                            <TextBlock Text="{TemplateBinding Header}"
-                                       FontSize="14"
-                                       FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                            <controls:MarkdownTextBlock MarkdownText="{TemplateBinding Description}"
-                                                        FontSize="12"
-                                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                        TextWrapping="Wrap"
-                                                        IsVisible="{TemplateBinding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                        </StackPanel>
+                        <TextBlock Grid.Column="1"
+                                   Margin="16,0,0,0"
+                                   VerticalAlignment="Center"
+                                   Text="{TemplateBinding Header}"
+                                   FontSize="14"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                     </Grid>
-                </controls:Card>
+                </Border>
             </ControlTemplate>
         </Setter>
+    </Style>
+
+    <Style Selector="controls|CardAction:pointerover /template/ Border#PART_Root">
+        <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
     </Style>
 </Styles>

@@ -7,6 +7,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Froststrap.Integrations;
+using Froststrap.Integrations.ActivityWatcher;
 using Froststrap.UI.ViewModels.Overlay.Controls;
 
 namespace Froststrap.UI.Elements.Overlay.Controls
@@ -39,7 +40,7 @@ namespace Froststrap.UI.Elements.Overlay.Controls
                 _viewModel.LoadMoreCommand.Execute(null);
         }
 
-        public void Attach(ActivityWatcher? activityWatcher, long? placeIdOverride = null)
+        public void Attach(Watcher? activityWatcher, long? placeIdOverride = null)
         {
             _viewModel?.SetVisible(false);
 

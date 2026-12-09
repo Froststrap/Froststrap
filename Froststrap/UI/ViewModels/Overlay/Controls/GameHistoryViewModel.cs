@@ -5,6 +5,7 @@
 using Avalonia.Threading;
 using Froststrap.Enums;
 using Froststrap.Integrations;
+using Froststrap.Integrations.ActivityWatcher;
 using Froststrap.Utility;
 
 namespace Froststrap.UI.ViewModels.Overlay.Controls
@@ -13,7 +14,7 @@ namespace Froststrap.UI.ViewModels.Overlay.Controls
     {
         private const int ThumbnailDecodeWidth = 112;
 
-        private readonly ActivityWatcher? _activityWatcher;
+        private readonly Watcher? _activityWatcher;
 
         private bool _loaded;
 
@@ -33,7 +34,7 @@ namespace Froststrap.UI.ViewModels.Overlay.Controls
             private set => SetProperty(ref _error, value);
         }
 
-        public GameHistoryViewModel(ActivityWatcher? activityWatcher)
+        public GameHistoryViewModel(Watcher? activityWatcher)
         {
             _activityWatcher = activityWatcher;
 
@@ -43,8 +44,8 @@ namespace Froststrap.UI.ViewModels.Overlay.Controls
                 return;
             }
 
-            _activityWatcher.OnGameLeave += (_, _) => _ = LoadAsync();
-            _activityWatcher.OnHistoryUpdated += (_, _) => _ = LoadAsync();
+            Events.OnGameLeave += (_, _) => _ = LoadAsync();
+            Events.OnHistoryUpdated += (_, _) => _ = LoadAsync();
         }
 
         public void SetVisible(bool visible)
@@ -91,7 +92,7 @@ namespace Froststrap.UI.ViewModels.Overlay.Controls
             }
             catch (Exception ex)
             {
-                App.Logger.Error("Failed to load game history", ex);
+                App.Logger.Error(ex, "Failed to load game history");
 
                 await Dispatcher.UIThread.InvokeAsync(() =>
                 {

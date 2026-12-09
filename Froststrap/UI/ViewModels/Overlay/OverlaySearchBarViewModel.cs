@@ -5,6 +5,7 @@
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
 using Froststrap.Integrations;
+using Froststrap.Integrations.ActivityWatcher;
 using Froststrap.Integrations.Overlay;
 using Froststrap.Models.Overlay;
 using Froststrap.RobloxInterfaces;
@@ -34,7 +35,7 @@ namespace Froststrap.UI.ViewModels.Overlay
         private bool _showingContinue;
         private bool _disposed;
         private bool _continueStale = true;
-        private ActivityWatcher? _activityWatcher;
+        private Watcher? _activityWatcher;
 
         public BulkObservableCollection<GameTile> Results { get; } = [];
 
@@ -248,12 +249,12 @@ namespace Froststrap.UI.ViewModels.Overlay
         public void Attach(IOverlayHost? host)
         {
             if (_activityWatcher is not null)
-                _activityWatcher.OnGameLeave -= OnGameLeave;
+                Events.OnGameLeave -= OnGameLeave;
 
             _activityWatcher = host?.ActivityWatcher;
 
             if (_activityWatcher is not null)
-                _activityWatcher.OnGameLeave += OnGameLeave;
+                Events.OnGameLeave += OnGameLeave;
         }
 
         private void OnGameLeave(object? sender, EventArgs e)
@@ -665,7 +666,7 @@ namespace Froststrap.UI.ViewModels.Overlay
             _debounce.Stop();
 
             if (_activityWatcher is not null)
-                _activityWatcher.OnGameLeave -= OnGameLeave;
+                Events.OnGameLeave -= OnGameLeave;
 
             People.Dispose();
 

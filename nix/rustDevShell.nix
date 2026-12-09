@@ -20,6 +20,7 @@ let
       latest.rustc
       latest.clippy
       latest.rustfmt
+      latest.rust-src
     ];
 in
 mkFragment {

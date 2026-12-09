@@ -30,7 +30,7 @@ public static unsafe class NativeLog
             loggerName,
             Marshal.PtrToStringUTF8((IntPtr)message) ?? string.Empty
         );
-        logEvent.Properties["RustCallsite"] = loggerName;
+        logEvent.Properties["Callsite"] = loggerName;
 
         logger.Log(logEvent);
     }
@@ -43,6 +43,7 @@ public static unsafe class NativeLog
             (IntPtr)(delegate* unmanaged[Cdecl]<int, byte*, byte*, void>)&OnLog;
 
         SetLogger("notify", InternalNativeNotify.SetLogger, callback);
+        SetLogger("modgenerator", InternalModGenerator.SetLogger, callback);
 
         if (OperatingSystem.IsLinux())
             SetLogger("overlay_layer", InternalOverlay.SetLogger, callback);

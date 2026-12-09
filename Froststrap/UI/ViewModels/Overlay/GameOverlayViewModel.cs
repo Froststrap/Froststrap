@@ -9,6 +9,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
 using Froststrap.Enums.Overlay;
 using Froststrap.Integrations;
+using Froststrap.Integrations.ActivityWatcher;
 using Froststrap.Integrations.Overlay;
 using Froststrap.UI.Elements.Overlay;
 using Froststrap.Utility;
@@ -23,7 +24,7 @@ namespace Froststrap.UI.ViewModels.Overlay
     {
         private readonly GameOverlay _window;
         private readonly IOverlayHost? _overlay;
-        private readonly ActivityWatcher? _activityWatcher;
+        private readonly Watcher? _activityWatcher;
 
         private readonly DispatcherTimer _sessionTimer;
 
@@ -461,8 +462,8 @@ namespace Froststrap.UI.ViewModels.Overlay
 
             if (_activityWatcher is not null)
             {
-                _activityWatcher.OnGameJoin += OnActivityGameJoin;
-                _activityWatcher.OnGameLeave += OnActivityGameLeave;
+                Events.OnGameJoin += OnActivityGameJoin;
+                Events.OnGameLeave += OnActivityGameLeave;
             }
         }
 
@@ -705,8 +706,8 @@ namespace Froststrap.UI.ViewModels.Overlay
 
             if (_activityWatcher is not null)
             {
-                _activityWatcher.OnGameJoin -= OnActivityGameJoin;
-                _activityWatcher.OnGameLeave -= OnActivityGameLeave;
+                Events.OnGameJoin -= OnActivityGameJoin;
+                Events.OnGameLeave -= OnActivityGameLeave;
             }
 
             JoinByLink.Dispose();

@@ -7,16 +7,15 @@ using DiscordRPC;
 using DiscordRPC.IO;
 using DiscordRPC.Logging;
 using RichPresence = DiscordRPC.RichPresence;
-using DiscordRPC.Message;
 using Froststrap.Integrations.Discord;
 using System.Net.Sockets;
+using Froststrap.Integrations.ActivityWatcher;
 
 namespace Froststrap.Integrations.Discord
 {
     internal sealed class StudioDiscordRichPresence : IDisposable
     {
         private readonly DiscordRpcClient? _rpcClient;
-        private readonly ActivityWatcher _activityWatcher;
         private readonly Queue<StudioMessage> _messageQueue = [];
 
         private RichPresence? _currentPresence;
@@ -26,7 +25,7 @@ namespace Froststrap.Integrations.Discord
         private bool _rpcEnabled = true;
         private bool _disposed;
 
-        public StudioDiscordRichPresence(ActivityWatcher activityWatcher)
+        public StudioDiscordRichPresence(ActivityWatcher.Watcher activityWatcher)
         {
             INamedPipeClient? pipeClient = DiscordIpcPipeClient.Create();
             try
@@ -39,11 +38,9 @@ namespace Froststrap.Integrations.Discord
                 pipeClient?.Dispose();
             }
 
-            _activityWatcher = activityWatcher;
-
-            _activityWatcher.OnStudioRPCMessage += (_, message) => ProcessRPCMessage(message);
-            _activityWatcher.OnStudioPlaceOpened += (_, _) => HandleStudioPlaceOpened();
-            _activityWatcher.OnStudioPlaceClosed += (_, _) => HandleStudioPlaceClosed();
+            ActivityWatcher.Events.OnStudioRPCMessage += OnStudioRPCMessage;
+            ActivityWatcher.Events.OnStudioPlaceOpened += OnStudioPlaceOpened;
+            ActivityWatcher.Events.OnStudioPlaceClosed += OnStudioPlaceClosed;
 
             _rpcClient.OnReady += (_, e) =>
             {
@@ -259,10 +256,18 @@ namespace Froststrap.Integrations.Discord
             }
         }
 
+        private void OnStudioRPCMessage(object? sender, StudioMessage message) => ProcessRPCMessage(message);
+        private void OnStudioPlaceOpened(object? sender, EventArgs e) => HandleStudioPlaceOpened();
+        private void OnStudioPlaceClosed(object? sender, EventArgs e) => HandleStudioPlaceClosed();
+
         public void Dispose()
         {
             if (_disposed) return;
             _disposed = true;
+
+            ActivityWatcher.Events.OnStudioRPCMessage -= OnStudioRPCMessage;
+            ActivityWatcher.Events.OnStudioPlaceOpened -= OnStudioPlaceOpened;
+            ActivityWatcher.Events.OnStudioPlaceClosed -= OnStudioPlaceClosed;
 
             App.Logger.Info("Cleaning up Discord RPC");
 

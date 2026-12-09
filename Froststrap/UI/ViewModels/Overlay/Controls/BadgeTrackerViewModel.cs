@@ -13,6 +13,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
 
 using Froststrap.Integrations;
+using Froststrap.Integrations.ActivityWatcher;
 
 using BadgesApi = Froststrap.RobloxInterfaces.Badges;
 
@@ -22,7 +23,7 @@ namespace Froststrap.UI.ViewModels.Overlay.Controls
     {
         private static readonly TimeSpan AwardCheckInterval = TimeSpan.FromSeconds(60);
 
-        private readonly ActivityWatcher? _activityWatcher;
+        private readonly Watcher? _activityWatcher;
         private readonly DispatcherTimer _awardTimer = new() { Interval = AwardCheckInterval };
         private readonly FlashMessage _flash;
         private readonly Dictionary<long, DateTime> _removedAt = new();
@@ -115,7 +116,7 @@ namespace Froststrap.UI.ViewModels.Overlay.Controls
 
         public ICommand CancelRemoveCommand { get; }
 
-        public BadgeTrackerViewModel(ActivityWatcher? activityWatcher)
+        public BadgeTrackerViewModel(Watcher? activityWatcher)
         {
             _activityWatcher = activityWatcher;
 
@@ -144,12 +145,12 @@ namespace Froststrap.UI.ViewModels.Overlay.Controls
 
             _awardTimer.Tick += async (_, _) => await CheckForAwardsAsync();
 
-            _activityWatcher.OnGameJoin += async (_, _) =>
+            Events.OnGameJoin += async (_, _) =>
             {
                 await Dispatcher.UIThread.InvokeAsync(async () => await LoadAsync());
             };
 
-            _activityWatcher.OnGameLeave += (_, _) =>
+            Events.OnGameLeave += (_, _) =>
             {
                 Dispatcher.UIThread.Post(Clear);
             };

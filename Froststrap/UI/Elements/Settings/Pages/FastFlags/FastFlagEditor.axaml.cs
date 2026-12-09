@@ -18,7 +18,7 @@ using System.Runtime.CompilerServices;
 
 namespace Froststrap.UI.Elements.Settings.Pages.FastFlags
 {
-    internal sealed partial class FastFlagEditor : UserControl, INotifyPropertyChanged, IDisposable
+    internal sealed partial class FastFlagEditor : UserControl, INotifyPropertyChanged, IDisposable, ILanguageAware
     {
         private readonly ResettableObservableCollection<FastFlag> _fastFlagList = [];
         private bool _showPresets = true;
@@ -51,11 +51,12 @@ namespace Froststrap.UI.Elements.Settings.Pages.FastFlags
         public FastFlagEditor()
         {
             InitializeComponent();
+            LanguageObservers.Track(this);
 
             DataGrid.Columns[1].SortKey = o => ((FastFlag)o!).Name;
             DataGrid.Columns[2].SortKey = o => ((FastFlag)o!).Value;
 
-            App.FrostRPC?.SetPage("FastFlag Editor");
+            MainWindow.OnShown(this, () => App.FrostRPC?.SetPage("FastFlag Editor"));
         }
 
         protected override void OnLoaded(RoutedEventArgs e)
@@ -117,6 +118,8 @@ namespace Froststrap.UI.Elements.Settings.Pages.FastFlags
                 }
             }
         }
+
+        public void OnLanguageChanged() => UpdateTotalFlagsCount();
 
         public void UpdateTotalFlagsCount()
         {
@@ -199,11 +202,9 @@ namespace Froststrap.UI.Elements.Settings.Pages.FastFlags
                 entry = _fastFlagList.FirstOrDefault(x => x.Name == name);
             }
 
-            var remoteManager = new RemoteDataManager();
-            await remoteManager.LoadData();
-            var base64Flags = DecodeBase64Flags(remoteManager.Prop.AllowedFastFlags);
+            var allowedFlags = await LoadAllowedFlagsAsync();
 
-            if (!base64Flags.Contains(name))
+            if (allowedFlags is not null && !allowedFlags.Contains(name))
             {
                 var result = await Frontend.ShowMessageBox(
                     string.Format(CultureInfo.InvariantCulture, Strings.Menu_FastFlagEditor_NotInWhiteList, name),
@@ -241,10 +242,10 @@ namespace Froststrap.UI.Elements.Settings.Pages.FastFlags
             Dictionary<string, object>? list = null;
             json = json.Trim();
 
-            if (!json.StartsWith('{')) json = '{' + json;
-            if (!json.EndsWith('}'))
+            if (!json.StartsWith('{', StringComparison.Ordinal)) json = '{' + json;
+            if (!json.EndsWith('}', StringComparison.Ordinal))
             {
-                int lastIndex = json.LastIndexOf('}');
+                int lastIndex = json.LastIndexOf('}', StringComparison.Ordinal);
                 json = lastIndex == -1 ? json + '}' : json[..(lastIndex + 1)];
             }
 
@@ -297,11 +298,9 @@ namespace Froststrap.UI.Elements.Settings.Pages.FastFlags
 
             App.FastFlags.suspendUndoSnapshot = false;
 
-            var remoteManager = new RemoteDataManager();
-            await remoteManager.LoadData();
-            var base64Flags = DecodeBase64Flags(remoteManager.Prop.AllowedFastFlags);
+            var allowedFlags = await LoadAllowedFlagsAsync();
 
-            var invalidFlags = list.Keys.Where(flag => !base64Flags.Contains(flag)).ToList();
+            var invalidFlags = allowedFlags is null ? [] : list.Keys.Where(flag => !allowedFlags.Contains(flag)).ToList();
             if (invalidFlags.Count > 0)
             {
                 var result = await Frontend.ShowMessageBox(
@@ -509,31 +508,36 @@ namespace Froststrap.UI.Elements.Settings.Pages.FastFlags
 
             try
             {
-                var remoteManager = new RemoteDataManager();
-                await remoteManager.LoadData();
-
-                var base64Flags = DecodeBase64Flags(remoteManager.Prop.AllowedFastFlags);
-                App.Logger.Info($"Loaded {base64Flags.Count} allowed flags.");
-
-                var allFlags = App.FastFlags.GetAllFlags();
-                var invalidRemoved = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
-
-                foreach (var flag in allFlags)
+                var allowedFlags = await LoadAllowedFlagsAsync();
+                if (allowedFlags is null)
                 {
-                    var name = flag.Name.Trim();
-                    if (!base64Flags.Contains(name))
-                    {
-                        invalidRemoved[name] = flag.Value;
-                        App.FastFlags.SetValue(name, null);
-                    }
+                    await Frontend.ShowMessageBox(Strings.Menu_FastFlagEditor_AllowlistUnavailable, MessageBoxImage.Warning);
+                    return;
                 }
 
-                int totalChanges = invalidRemoved.Count;
+                var invalidFlags = App.FastFlags.GetAllFlags()
+                    .Select(flag => flag.Name.Trim())
+                    .Where(name => !allowedFlags.Contains(name))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+
+                int totalChanges = invalidFlags.Count;
                 if (totalChanges == 0)
                 {
                     await Frontend.ShowMessageBox(Strings.Menu_FastFlagEditor_NoInvalid, MessageBoxImage.Information);
                     return;
                 }
+
+                var confirm = await Frontend.ShowMessageBox(
+                    string.Format(CultureInfo.InvariantCulture, Strings.Menu_FastFlagEditor_ConfirmClean, totalChanges),
+                    MessageBoxImage.Warning,
+                    MessageBoxButton.YesNo);
+
+                if (confirm != MessageBoxResult.Yes)
+                    return;
+
+                foreach (var name in invalidFlags)
+                    App.FastFlags.SetValue(name, null);
 
                 await Frontend.ShowMessageBox(
                     string.Format(CultureInfo.InvariantCulture, Strings.Menu_FastFlagEditor_HaveBeenRemoved, totalChanges),
@@ -550,6 +554,22 @@ namespace Froststrap.UI.Elements.Settings.Pages.FastFlags
                 App.FastFlags.suspendUndoSnapshot = false;
                 App.FrostRPC?.ClearDialog();
             }
+        }
+
+        private static async Task<HashSet<string>?> LoadAllowedFlagsAsync()
+        {
+            var remoteManager = new RemoteDataManager();
+            await remoteManager.LoadData();
+
+            var allowedFlags = DecodeBase64Flags(remoteManager.Prop.AllowedFastFlags);
+            if (allowedFlags.Count == 0)
+            {
+                App.Logger.Warn("FastFlag allowlist is unavailable");
+                return null;
+            }
+
+            App.Logger.Info($"Loaded {allowedFlags.Count} allowed flags.");
+            return allowedFlags;
         }
 
         private static HashSet<string> DecodeBase64Flags(string? base64)
@@ -593,61 +613,24 @@ namespace Froststrap.UI.Elements.Settings.Pages.FastFlags
             ReloadList();
         }
 
-        private void Cell_DoubleTapped(object? sender, TappedEventArgs e)
+        private void Name_Committed(object? sender, EditCommittedEventArgs e)
         {
-            if (sender is not Panel panel)
+            if (sender is not EditableText { DataContext: FastFlag entry })
                 return;
 
-            if (panel.Children.OfType<TextBox>().FirstOrDefault() is not TextBox textBox)
-                return;
-
-            textBox.IsHitTestVisible = true;
-            textBox.Focusable = true;
-            textBox.Focus();
-            textBox.SelectAll();
-            e.Handled = true;
-        }
-
-        private void NameTextBox_LostFocus(object? sender, RoutedEventArgs e)
-        {
-            if (sender is TextBox textBox)
-            {
-                CommitName(textBox);
-                textBox.Focusable = false;
-                textBox.IsHitTestVisible = false;
-            }
-        }
-
-        private void NameTextBox_KeyDown(object? sender, KeyEventArgs e)
-        {
-            if (e.Key != Key.Enter || sender is not TextBox textBox)
-                return;
-
-            CommitName(textBox);
-            textBox.Focusable = false;
-            textBox.IsHitTestVisible = false;
-            Focus();
-            e.Handled = true;
-        }
-
-        private void CommitName(TextBox textBox)
-        {
-            if (textBox.DataContext is not FastFlag entry)
-                return;
-
-            string newText = textBox.Text?.Trim() ?? string.Empty;
+            string newText = e.NewText?.Trim() ?? string.Empty;
             string oldName = entry.Name;
 
             if (newText == oldName || string.IsNullOrEmpty(newText))
             {
-                textBox.Text = oldName;
+                e.Reject = true;
                 return;
             }
 
             if (App.FastFlags.GetValue(newText) is not null)
             {
                 _ = Frontend.ShowMessageBox(Strings.Menu_FastFlagEditor_AlreadyExists, MessageBoxImage.Information);
-                textBox.Text = oldName;
+                e.Reject = true;
                 return;
             }
 
@@ -670,34 +653,12 @@ namespace Froststrap.UI.Elements.Settings.Pages.FastFlags
                 ReloadList();
         }
 
-        private void ValueTextBox_LostFocus(object? sender, RoutedEventArgs e)
+        private void Value_Committed(object? sender, EditCommittedEventArgs e)
         {
-            if (sender is TextBox textBox)
-            {
-                CommitValue(textBox);
-                textBox.Focusable = false;
-                textBox.IsHitTestVisible = false;
-            }
-        }
-
-        private void ValueTextBox_KeyDown(object? sender, KeyEventArgs e)
-        {
-            if (e.Key != Key.Enter || sender is not TextBox textBox)
+            if (sender is not EditableText { DataContext: FastFlag entry })
                 return;
 
-            CommitValue(textBox);
-            textBox.Focusable = false;
-            textBox.IsHitTestVisible = false;
-            Focus();
-            e.Handled = true;
-        }
-
-        private static void CommitValue(TextBox textBox)
-        {
-            if (textBox.DataContext is not FastFlag entry)
-                return;
-
-            string newValue = textBox.Text?.Trim() ?? string.Empty;
+            string newValue = e.NewText?.Trim() ?? string.Empty;
             if (newValue == entry.Value)
                 return;
 

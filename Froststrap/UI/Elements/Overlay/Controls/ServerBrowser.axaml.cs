@@ -7,6 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Froststrap.Integrations;
+using Froststrap.Integrations.ActivityWatcher;
 using Froststrap.UI.ViewModels.Overlay.Controls;
 
 namespace Froststrap.UI.Elements.Overlay.Controls
@@ -41,7 +42,7 @@ namespace Froststrap.UI.Elements.Overlay.Controls
                 _viewModel.LoadMoreCommand.Execute(null);
         }
 
-        public void Attach(ActivityWatcher? activityWatcher, long? placeIdOverride = null, bool showCurrentServer = true)
+        public void Attach(Watcher? activityWatcher, long? placeIdOverride = null, bool showCurrentServer = true)
         {
             if (_viewModel is not null)
             {

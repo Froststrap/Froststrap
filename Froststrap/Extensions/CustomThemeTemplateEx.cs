@@ -6,7 +6,7 @@ namespace Froststrap.Extensions
 {
     static class CustomThemeTemplateEx
     {
-        const string EXAMPLES_URL = "https://github.com/Bloxstraplabs/custom-bootstrapper-examples";
+        const string EXAMPLES_URL = "https://github.com/selvoxel/custom-bootstrapper-examples";
 
         public static string GetFileName(this CustomThemeTemplate template)
         {

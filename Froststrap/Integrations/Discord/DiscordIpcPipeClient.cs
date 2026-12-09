@@ -403,7 +403,7 @@ namespace Froststrap.Integrations.Discord
         private static int ParsePipeIndex(string path)
         {
             string name = Path.GetFileName(path) ?? string.Empty;
-            int dash = name.LastIndexOf('-');
+            int dash = name.LastIndexOf('-', StringComparison.Ordinal);
 
             return dash >= 0 && int.TryParse(name.AsSpan(dash + 1), out int index) ? index : 0;
         }

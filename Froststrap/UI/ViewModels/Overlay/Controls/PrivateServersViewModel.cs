@@ -14,13 +14,14 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
 
 using Froststrap.Integrations;
+using Froststrap.Integrations.ActivityWatcher;
 using Froststrap.RobloxInterfaces;
 
 namespace Froststrap.UI.ViewModels.Overlay.Controls
 {
     internal sealed class PrivateServersViewModel : NotifyPropertyChangedViewModel
     {
-        private readonly ActivityWatcher? _activityWatcher;
+        private readonly Watcher? _activityWatcher;
         private readonly long? _placeIdOverride;
         private readonly Action? _onBack;
         private readonly Dictionary<long, PrivateServerDetails> _ownDetails = new();
@@ -292,7 +293,7 @@ namespace Froststrap.UI.ViewModels.Overlay.Controls
         private static bool SignedIn => App.Cookies.Loaded;
 
         public PrivateServersViewModel(
-            ActivityWatcher? activityWatcher,
+            Watcher? activityWatcher,
             long? placeIdOverride = null,
             Action? onBack = null)
         {
@@ -354,8 +355,8 @@ namespace Froststrap.UI.ViewModels.Overlay.Controls
             if (_activityWatcher is null || _placeIdOverride is not null)
                 return;
 
-            _activityWatcher.OnGameJoin += (_, _) => Dispatcher.UIThread.Post(OnGameJoin);
-            _activityWatcher.OnGameLeave += (_, _) => Dispatcher.UIThread.Post(OnGameLeave);
+            Events.OnGameJoin += (_, _) => Dispatcher.UIThread.Post(OnGameJoin);
+            Events.OnGameLeave += (_, _) => Dispatcher.UIThread.Post(OnGameLeave);
         }
 
         public void SetVisible(bool visible)

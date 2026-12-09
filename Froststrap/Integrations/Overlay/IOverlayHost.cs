@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
+using Froststrap.Integrations.ActivityWatcher;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -20,7 +21,7 @@ namespace Froststrap.Integrations.Overlay
         event EventHandler<int>? HotkeyPressed;
 
         RealtimeMessaging Messaging { get; }
-        ActivityWatcher? ActivityWatcher { get; }
+        Watcher? ActivityWatcher { get; }
         FriendPresence Friends { get; }
         int ProcessId { get; }
 

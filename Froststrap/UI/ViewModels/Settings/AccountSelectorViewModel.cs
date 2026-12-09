@@ -96,11 +96,15 @@ namespace Froststrap.UI.ViewModels.Settings
             set => SetProperty(ref _accounts, value);
         }
 
-        private string _selectedAddMethod = Strings.Menu_AccountSelector_Login_LocalCookie;
-        public string SelectedAddMethod
+        private int _selectedAddMethod;
+        public int SelectedAddMethod
         {
             get => _selectedAddMethod;
-            set => SetProperty(ref _selectedAddMethod, value);
+            set
+            {
+                if (value >= 0)
+                    SetProperty(ref _selectedAddMethod, value);
+            }
         }
 
         private bool _isDropdownOpen;
@@ -178,7 +182,9 @@ namespace Froststrap.UI.ViewModels.Settings
             }
         }
 
-        public List<string> AddMethods { get; } = [Strings.Menu_AccountSelector_Login_LocalCookie, Strings.Menu_Dialog_QuickSignIn_Title, Strings.Common_Manual, Strings.Common_Browser];
+        protected override string[] LocalizedProperties => [nameof(AddMethods), nameof(SelectedAddMethod), nameof(PresenceTooltip), nameof(CurrentAccountDisplayName)];
+
+        public static IReadOnlyList<string> AddMethods => [Strings.Menu_AccountSelector_Login_LocalCookie, Strings.Menu_Dialog_QuickSignIn_Title, Strings.Common_Manual, Strings.Common_Browser];
 
         public string CurrentAccountDisplayName => CurrentAccount == null ? Strings.Menu_AccountSelector_NotLoggedIn : $"@{CurrentAccount.Username}";
 
@@ -431,7 +437,7 @@ namespace Froststrap.UI.ViewModels.Settings
             {
                 AccountManagerAccount? newAccount = null;
 
-                if (SelectedAddMethod == Strings.Menu_Dialog_QuickSignIn_Title)
+                if (SelectedAddMethod == 1)
                 {
                     var dialog = new QuickSignCodeDialog();
                     var cts = new CancellationTokenSource();
@@ -456,16 +462,16 @@ namespace Froststrap.UI.ViewModels.Settings
                         cts.Dispose();
                     }
                 }
-                else if (SelectedAddMethod == Strings.Common_Browser)
+                else if (SelectedAddMethod == 3)
                 {
                     newAccount = await AccountManager.AddAccountByBrowserAsync();
                 }
-                else if (SelectedAddMethod == Strings.Common_Manual)
+                else if (SelectedAddMethod == 2)
                 {
                     OnManualAddRequested?.Invoke();
                     return;
                 }
-                else if (SelectedAddMethod == Strings.Menu_AccountSelector_Login_LocalCookie)
+                else if (SelectedAddMethod == 0)
                 {
                     newAccount = await ImportFromCookieManager();
                 }

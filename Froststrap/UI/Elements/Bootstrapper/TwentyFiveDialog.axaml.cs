@@ -11,6 +11,8 @@ namespace Froststrap.UI.Elements.Bootstrapper
 {
     internal sealed partial class TwentyFiveDialog : AvaloniaDialogBase
     {
+        protected override bool UseSystemRoundedCorners => false;
+
         private readonly TwentyFiveDialogViewModel _viewModel;
 
         public TwentyFiveDialog()

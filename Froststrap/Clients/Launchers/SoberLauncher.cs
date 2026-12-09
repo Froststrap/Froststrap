@@ -15,7 +15,12 @@ internal sealed class SoberLauncher(IClientLayout layout, FlatpakProcessService 
 
     private static readonly TimeSpan ReadyTimeout = TimeSpan.FromSeconds(30);
 
-    public Task<LaunchResult> LaunchAsync(
+    private static readonly TimeSpan ServiceStartTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan ServiceProcessTimeout = ReadyTimeout;
+
+    private static readonly string[] DisplayVariables = ["DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY"];
+
+    public async Task<LaunchResult> LaunchAsync(
         ClientInstall install,
         LaunchRequest request,
         CancellationToken cancellationToken = default)
@@ -33,6 +38,24 @@ internal sealed class SoberLauncher(IClientLayout layout, FlatpakProcessService 
         }
         App.Logger.Debug($"Launching Sober via flatpak with args: {commandLine}");
 
+        var launchTime = DateTime.UtcNow;
+
+        int pid = await TryLaunchAsServiceAsync(commandLine, launchTime, cancellationToken) ?? LaunchDirectly(commandLine);
+
+        App.Logger.Info($"Sober launched with PID {pid}");
+
+        string latestLog = Path.Combine(install.LogsRoot!, LatestLogName);
+
+        return new LaunchResult
+        {
+            Started = true,
+            Pid = pid,
+            WaitUntilReadyAsync = token => WaitForReadySignalAsync(latestLog, launchTime, token)
+        };
+    }
+
+    private int LaunchDirectly(string commandLine)
+    {
         var startInfo = new ProcessStartInfo
         {
             FileName = "flatpak",
@@ -40,21 +63,121 @@ internal sealed class SoberLauncher(IClientLayout layout, FlatpakProcessService 
             UseShellExecute = false,
         };
 
-        var launchTime = DateTime.UtcNow;
-
         using var process = Process.Start(startInfo)!;
-
-        App.Logger.Info($"Sober launched with PID {process.Id}");
-
-        string latestLog = Path.Combine(install.LogsRoot!, LatestLogName);
-
-        return Task.FromResult(new LaunchResult
-        {
-            Started = true,
-            Pid = process.Id,
-            WaitUntilReadyAsync = token => WaitForReadySignalAsync(latestLog, launchTime, token)
-        });
+        return process.Id;
     }
+
+    private async Task<int?> TryLaunchAsServiceAsync(string commandLine, DateTime launchTime, CancellationToken cancellationToken)
+    {
+        if (!OperatingSystem.IsLinux()
+            || ResolveOnPath("systemd-run") is not { } systemdRun
+            || ResolveOnPath("flatpak") is not { } flatpak)
+            return null;
+
+        string passthrough = string.Concat(DisplayVariables
+            .Where(name => !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(name)))
+            .Select(name => $" --setenv={name}"));
+
+        string unit = $"froststrap-sober-{DateTime.UtcNow:yyyyMMddHHmmssfff}";
+
+        var startInfo = new ProcessStartInfo
+        {
+            FileName = systemdRun,
+            Arguments = $"--user --collect --quiet --expand-environment=no --unit={unit} "
+                + $"\"--description=Roblox (Sober), launched by Froststrap\"{passthrough} "
+                + $"\"{flatpak}\" run {processes.FlatpakId} {commandLine}",
+            UseShellExecute = false,
+            RedirectStandardError = true,
+        };
+
+        try
+        {
+            using var runner = Process.Start(startInfo);
+            if (runner is null)
+                return null;
+
+            Task<string> stderr = runner.StandardError.ReadToEndAsync(cancellationToken);
+
+            using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
+            {
+                timeout.CancelAfter(ServiceStartTimeout);
+
+                try
+                {
+                    await runner.WaitForExitAsync(timeout.Token);
+                }
+                catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+                {
+                    runner.Kill();
+                    App.Logger.Warn($"systemd-run didn't start Sober within {ServiceStartTimeout.TotalSeconds:F0}s, launching it directly");
+                    return null;
+                }
+            }
+
+            if (runner.ExitCode != 0)
+            {
+                App.Logger.Warn($"systemd-run couldn't start Sober (exit {runner.ExitCode}): {(await stderr).Trim()}. Launching it directly");
+                return null;
+            }
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            App.Logger.Warn($"systemd-run couldn't be started ({ex.Message}), launching Sober directly");
+            return null;
+        }
+
+        App.Logger.Info($"Started Sober as systemd user service {unit}.service");
+
+        var deadline = DateTime.UtcNow + ServiceProcessTimeout;
+        while (DateTime.UtcNow < deadline)
+        {
+            if (FindSoberProcess(launchTime) is { } pid)
+                return pid;
+
+            await Task.Delay(ReadyPollIntervalMs, cancellationToken);
+        }
+
+        App.Logger.Warn($"Sober's service started but its process didn't appear within {ServiceProcessTimeout.TotalSeconds:F0}s, so it won't be tracked");
+        return 0;
+    }
+
+    private int? FindSoberProcess(DateTime launchTime)
+    {
+        var running = processes.FindAllPlayer();
+        try
+        {
+            return running
+                .Select(process => (process.Id, Started: TryGetStartTime(process)))
+                .Where(p => p.Started is null || p.Started >= launchTime.AddSeconds(-2))
+                .OrderBy(p => p.Started ?? DateTime.MaxValue)
+                .Select(p => (int?)p.Id)
+                .FirstOrDefault();
+        }
+        finally
+        {
+            foreach (var process in running)
+                process.Dispose();
+        }
+    }
+
+    private static DateTime? TryGetStartTime(Process process)
+    {
+        try
+        {
+            return process.StartTime.ToUniversalTime();
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException)
+        {
+            return null;
+        }
+    }
+
+    private static string? ResolveOnPath(string executable)
+        => (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
+            .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(Path.IsPathFullyQualified)
+            .Select(directory => Path.Combine(directory, executable))
+            .FirstOrDefault(File.Exists);
 
     /// Rebuilds parsed launch data into a <c>roblox://experiences/start</c> deeplink,
     /// the only launch format Sober understands. Returns null when there is nothing
@@ -76,16 +199,16 @@ internal sealed class SoberLauncher(IClientLayout layout, FlatpakProcessService 
 
     private void ApplyLaunchSettings()
     {
-        if (App.Settings.Prop.ShowServerDetails)
+        if (App.Settings.Prop.EnableActivityTracking && App.Settings.Prop.ShowServerDetails)
             settings.SetPreset("ServerLocationIndicatorEnabled", "false");
 
-        if (App.Settings.Prop.UseDiscordRichPresence)
+        if (App.Settings.Prop.EnableActivityTracking && App.Settings.Prop.UseDiscordRichPresence)
         {
             settings.SetPreset("DiscordRpcEnabled", "false");
             settings.SetPreset("DiscordRpcShowJoinButton", "false");
         }
 
-        if (App.Settings.Prop.UseDisableAppPatch)
+        if (App.Settings.Prop.EnableActivityTracking && App.Settings.Prop.UseDisableAppPatch)
             settings.SetPreset("CloseOnLeave", "false");
 
         settings.Save();

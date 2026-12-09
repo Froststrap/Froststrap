@@ -39,59 +39,69 @@ internal sealed class FluentEntranceTransition : IPageTransition
             return;
         }
 
-        if (from != null)
+        var fadeOut = new Animation
         {
-            var fadeOut = new Animation
+            Duration = TimeSpan.FromMilliseconds(100),
+            Easing = new CubicEaseOut(),
+            FillMode = FillMode.Forward,
+            Children =
             {
-                Duration = TimeSpan.FromMilliseconds(100),
-                Easing = new CubicEaseOut(),
-                FillMode = FillMode.Forward,
-                Children =
+                new KeyFrame
                 {
-                    new KeyFrame
-                    {
-                        Setters = { new Setter(Visual.OpacityProperty, 0.0) },
-                        Cue = new Cue(1d)
-                    }
+                    Setters = { new Setter(Visual.OpacityProperty, 0.0) },
+                    Cue = new Cue(1d)
                 }
-            };
+            }
+        };
 
-            await fadeOut.RunAsync(from, cancellationToken);
-            from.IsVisible = false;
+        var slideIn = new Animation
+        {
+            Duration = Duration,
+            Easing = new SplineEasing(0.1, 0.9, 0.2, 1.0),
+            FillMode = FillMode.Forward,
+            Children =
+            {
+                new KeyFrame
+                {
+                    Setters =
+                    {
+                        new Setter(Visual.OpacityProperty, 0.0),
+                        new Setter(TranslateTransform.YProperty, VerticalOffset)
+                    },
+                    Cue = new Cue(0d)
+                },
+                new KeyFrame
+                {
+                    Setters =
+                    {
+                        new Setter(Visual.OpacityProperty, 1.0),
+                        new Setter(TranslateTransform.YProperty, 0.0)
+                    },
+                    Cue = new Cue(1d)
+                }
+            }
+        };
+
+        if (to == null)
+        {
+            if (from != null)
+                from.IsVisible = false;
+
+            return;
         }
 
-        if (to != null)
+        to.IsVisible = true;
+
+        if (from != null)
         {
-            to.IsVisible = true;
+            var fadeTask = fadeOut.RunAsync(from, cancellationToken);
+            var slideTask = slideIn.RunAsync(to, cancellationToken);
 
-            var slideIn = new Animation
-            {
-                Duration = Duration,
-                Easing = new SplineEasing(0.1, 0.9, 0.2, 1.0),
-                FillMode = FillMode.Forward,
-                Children =
-                {
-                    new KeyFrame
-                    {
-                        Setters =
-                        {
-                            new Setter(Visual.OpacityProperty, 0.0),
-                            new Setter(TranslateTransform.YProperty, VerticalOffset)
-                        },
-                        Cue = new Cue(0d)
-                    },
-                    new KeyFrame
-                    {
-                        Setters =
-                        {
-                            new Setter(Visual.OpacityProperty, 1.0),
-                            new Setter(TranslateTransform.YProperty, 0.0)
-                        },
-                        Cue = new Cue(1d)
-                    }
-                }
-            };
-
+            await Task.WhenAll(fadeTask, slideTask);
+            from.IsVisible = false;
+        }
+        else
+        {
             await slideIn.RunAsync(to, cancellationToken);
         }
     }
@@ -136,59 +146,69 @@ internal sealed class FluentSlideTransition : IPageTransition
         double offsetSign = Direction == SlideDirection.Right ? 1 : -1;
         double startOffset = offsetSign * HorizontalOffset;
 
-        if (from != null)
+        var fadeOut = new Animation
         {
-            var fadeOut = new Animation
+            Duration = TimeSpan.FromMilliseconds(100),
+            Easing = new CubicEaseOut(),
+            FillMode = FillMode.Forward,
+            Children =
             {
-                Duration = TimeSpan.FromMilliseconds(100),
-                Easing = new CubicEaseOut(),
-                FillMode = FillMode.Forward,
-                Children =
+                new KeyFrame
                 {
-                    new KeyFrame
-                    {
-                        Setters = { new Setter(Visual.OpacityProperty, 0.0) },
-                        Cue = new Cue(1d)
-                    }
+                    Setters = { new Setter(Visual.OpacityProperty, 0.0) },
+                    Cue = new Cue(1d)
                 }
-            };
+            }
+        };
 
-            await fadeOut.RunAsync(from, cancellationToken);
-            from.IsVisible = false;
+        var slideIn = new Animation
+        {
+            Duration = Duration,
+            Easing = new SplineEasing(0.1, 0.9, 0.2, 1.0),
+            FillMode = FillMode.Forward,
+            Children =
+            {
+                new KeyFrame
+                {
+                    Setters =
+                    {
+                        new Setter(Visual.OpacityProperty, 0.0),
+                        new Setter(TranslateTransform.XProperty, startOffset)
+                    },
+                    Cue = new Cue(0d)
+                },
+                new KeyFrame
+                {
+                    Setters =
+                    {
+                        new Setter(Visual.OpacityProperty, 1.0),
+                        new Setter(TranslateTransform.XProperty, 0.0)
+                    },
+                    Cue = new Cue(1d)
+                }
+            }
+        };
+
+        if (to == null)
+        {
+            if (from != null)
+                from.IsVisible = false;
+
+            return;
         }
 
-        if (to != null)
+        to.IsVisible = true;
+
+        if (from != null)
         {
-            to.IsVisible = true;
+            var fadeTask = fadeOut.RunAsync(from, cancellationToken);
+            var slideTask = slideIn.RunAsync(to, cancellationToken);
 
-            var slideIn = new Animation
-            {
-                Duration = Duration,
-                Easing = new SplineEasing(0.1, 0.9, 0.2, 1.0),
-                FillMode = FillMode.Forward,
-                Children =
-                {
-                    new KeyFrame
-                    {
-                        Setters =
-                        {
-                            new Setter(Visual.OpacityProperty, 0.0),
-                            new Setter(TranslateTransform.XProperty, startOffset)
-                        },
-                        Cue = new Cue(0d)
-                    },
-                    new KeyFrame
-                    {
-                        Setters =
-                        {
-                            new Setter(Visual.OpacityProperty, 1.0),
-                            new Setter(TranslateTransform.XProperty, 0.0)
-                        },
-                        Cue = new Cue(1d)
-                    }
-                }
-            };
-
+            await Task.WhenAll(fadeTask, slideTask);
+            from.IsVisible = false;
+        }
+        else
+        {
             await slideIn.RunAsync(to, cancellationToken);
         }
     }

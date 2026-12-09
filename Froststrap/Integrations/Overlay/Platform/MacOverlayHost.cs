@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
+using Froststrap.Integrations.ActivityWatcher;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Threading;
@@ -25,7 +26,7 @@ namespace Froststrap.Integrations.Overlay.Platform
         public event EventHandler<int>? HotkeyPressed;
 
         public RealtimeMessaging Messaging { get; } = new();
-        public ActivityWatcher? ActivityWatcher { get; }
+        public Watcher? ActivityWatcher { get; }
         public FriendPresence Friends { get; }
         public int ProcessId { get; }
 
@@ -38,7 +39,7 @@ namespace Froststrap.Integrations.Overlay.Platform
         private volatile bool _gameForeground;
         private double _lastCornerRadius;
 
-        public MacOverlayHost(int robloxProcessId, ActivityWatcher? activityWatcher)
+        public MacOverlayHost(int robloxProcessId, Watcher? activityWatcher)
         {
             ProcessId = robloxProcessId;
             ActivityWatcher = activityWatcher;

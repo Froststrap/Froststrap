@@ -26,14 +26,8 @@ namespace Froststrap.UI.Elements.Settings.Pages
         {
             InitializeComponent();
 
-            App.FrostRPC?.SetPage("Global Settings");
-        }
-
-        protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
-        {
-            base.OnAttachedToVisualTree(e);
-
-            InitializeFreshViewModel();
+            MainWindow.OnShown(this, () => App.FrostRPC?.SetPage("Global Settings"));
+            MainWindow.OnShown(this, InitializeFreshViewModel);
         }
 
         private void InitializeFreshViewModel()

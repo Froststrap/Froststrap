@@ -10,6 +10,7 @@ using LucideAvalonia.Enum;
 using System;
 using System.Windows.Input;
 using WindowState = Avalonia.Controls.WindowState;
+using Froststrap.UI.ViewModels;
 
 namespace Froststrap.UI.Elements.Controls
 {
@@ -87,7 +88,7 @@ namespace Froststrap.UI.Elements.Controls
             foreach (var it in new[] { "PART_LeftPanel", "PART_RightPanel" })
             {
                 var ctrl = e.NameScope.Find<StackPanel>(it);
-                ctrl?.IsVisible = AlwaysShowControls || !OperatingSystem.IsMacOS();
+                ctrl?.IsVisible = AlwaysShowControls || !GlobalViewModel.IsMacOS;
             }
 
             _window?.PropertyChanged += OnWindowPropertyChanged;

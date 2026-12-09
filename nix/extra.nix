@@ -14,16 +14,14 @@
 }@inputs:
 let
   inherit (callPackage ./devshell-tools.nix { }) mkFragment;
-  avdt = (callPackage ./avdt.nix { }) inputs;
   vpk = (callPackage ./vpk.nix { }) inputs;
 in
 mkFragment {
   name = "extra";
   buildInputs = [
-    vpk
-    avdt
     zstd
   ]
+  ++ lib.optional (vpk != null) vpk
   ++ lib.optionals stdenv.hostPlatform.isLinux [
     nfpm
     squashfsTools

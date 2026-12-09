@@ -9,7 +9,20 @@ namespace Froststrap.UI.ViewModels.Onboarding
 {
     internal sealed class MainWindowViewModel : NotifyPropertyChangedViewModel
     {
-        public string NextButtonText { get; private set; } = Strings.Common_Next;
+        protected override string[] LocalizedProperties => [nameof(NextButtonText), nameof(ButtonWidth)];
+
+        private bool _isLastPage;
+        public bool IsLastPage
+        {
+            get => _isLastPage;
+            set
+            {
+                if (SetProperty(ref _isLastPage, value))
+                    OnPropertyChanged(nameof(NextButtonText));
+            }
+        }
+
+        public string NextButtonText => IsLastPage ? Strings.Common_Finish : Strings.Common_Next;
         private bool _backButtonEnabled;
         public bool BackButtonEnabled
         {
@@ -20,19 +33,13 @@ namespace Froststrap.UI.ViewModels.Onboarding
                 OnPropertyChanged(nameof(BackButtonEnabled));
             }
         }
-        public int ButtonWidth { get; } = Locale.CurrentCulture.Name.StartsWith("bg", StringComparison.Ordinal) ? 112 : 96;
+        public static int ButtonWidth => Locale.CurrentCulture.Name.StartsWith("bg", StringComparison.Ordinal) ? 112 : 96;
 
         public ICommand BackPageCommand => new RelayCommand(BackPage);
 
         public ICommand NextPageCommand => new RelayCommand(NextPage);
 
         public event EventHandler<string>? PageRequest;
-
-        public void SetNextButtonText(string text)
-        {
-            NextButtonText = text;
-            OnPropertyChanged(nameof(NextButtonText));
-        }
 
         private void BackPage() => PageRequest?.Invoke(this, "back");
 

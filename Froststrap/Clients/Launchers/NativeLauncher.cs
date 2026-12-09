@@ -69,9 +69,11 @@ internal sealed class NativeLauncher(IClientLayout layout) : IClientLauncher
         {
             throw new OperationCanceledException(ex.Message, ex);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
             // attempt a reinstall on next launch
+            App.Logger.Warn($"Failed to start the client ({ex.Message}); removing {executablePath} so it is reinstalled on next launch");
+
             try
             {
                 if (install.IsBundle)
@@ -104,7 +106,7 @@ internal sealed class NativeLauncher(IClientLayout layout) : IClientLauncher
         if (launch.Length == 0)
             return $"-n \"{bundlePath}\"";
 
-        if (launch.StartsWith('-'))
+        if (launch.StartsWith('-', StringComparison.Ordinal))
             return $"-n \"{bundlePath}\" --args {launch}";
 
         App.Logger.Info("Delivering the launch url to Roblox through Launch Services");

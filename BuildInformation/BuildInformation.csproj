@@ -1,0 +1,46 @@
+<!--
+SPDX-FileCopyrightText: 2026 Froststrap
+
+SPDX-License-Identifier: MPL-2.0
+-->
+
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <Nullable>enable</Nullable>
+    <RootNamespace>BuildInformation</RootNamespace>
+    <AssemblyName>BuildInformation</AssemblyName>
+    <IsAotCompatible>true</IsAotCompatible>
+    <NoWarn>$(NoWarn)</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <!-- Use the explicit RID if one was passed; otherwise fall back to the SDK's host RID -->
+    <EffectiveRid Condition="'$(RuntimeIdentifier)' != ''">$(RuntimeIdentifier)</EffectiveRid>
+    <EffectiveRid Condition="'$(EffectiveRid)' == ''">$(NETCoreSdkRuntimeIdentifier)</EffectiveRid>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(EffectiveRid)' == 'osx-arm64'">
+    <DefineConstants>$(DefineConstants);__APPLE__;ARCH_ARM64</DefineConstants>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(EffectiveRid)' == 'osx-x64'">
+    <DefineConstants>$(DefineConstants);__APPLE__;ARCH_X64</DefineConstants>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(EffectiveRid)' == 'linux-arm64'">
+    <DefineConstants>$(DefineConstants);__linux__;ARCH_ARM64</DefineConstants>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(EffectiveRid)' == 'linux-x64'">
+    <DefineConstants>$(DefineConstants);__linux__;ARCH_X64</DefineConstants>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(EffectiveRid)' == 'win-arm64'">
+    <DefineConstants>$(DefineConstants);_WIN32;ARCH_ARM64</DefineConstants>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(EffectiveRid)' == 'win-x64'">
+    <DefineConstants>$(DefineConstants);_WIN32;ARCH_X64</DefineConstants>
+  </PropertyGroup>
+</Project>

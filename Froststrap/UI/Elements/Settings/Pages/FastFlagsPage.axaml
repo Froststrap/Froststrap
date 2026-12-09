@@ -9,73 +9,58 @@ SPDX-License-Identifier: MPL-2.0
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Froststrap.UI.Elements.Controls"
-    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:resources="using:Froststrap.Localisation"
+    xmlns:l="using:Froststrap.UI.Localisation"
     xmlns:vm="using:Froststrap.UI.ViewModels.Settings"
-    xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
-    d:DesignHeight="2500"
-    d:DesignWidth="1200"
-    x:DataType="vm:FastFlagsViewModel"
-    mc:Ignorable="d">
+    x:DataType="vm:FastFlagsViewModel">
 
-    <ScrollViewer VerticalScrollBarVisibility="Hidden">
+    <ScrollViewer
+        Grid.Row="1"
+        VerticalScrollBarVisibility="Hidden"
+        IsScrollInertiaEnabled="True"
+    >
         <StackPanel Margin="14,10">
             <controls:CardAction
                 Icon="FilePenLine"
-                Header="{x:Static resources:Strings.Menu_FastFlagEditor_Title}"
-                Description="{x:Static resources:Strings.Menu_FastFlags_Editor_Description}"
+                Header="{l:Tr Menu_FastFlagEditor_Title}"
+                Description="{l:Tr Menu_FastFlags_Editor_Description}"
                 Command="{Binding OpenFastFlagEditorCommand}" />
 
-            <controls:OptionControl
+            <controls:ToggleOption
                 x:Name="ManagerEnabled"
-                Header="{x:Static resources:Strings.Menu_FastFlags_ManagerEnabled_Title}"
-                Description="{x:Static resources:Strings.Menu_FastFlags_ManagerEnabled_Description}">
-                <ToggleSwitch IsChecked="{Binding UseFastFlagManager, Mode=TwoWay}" />
-            </controls:OptionControl>
+                Header="{l:Tr Menu_FastFlags_ManagerEnabled_Title}"
+                Description="{l:Tr Menu_FastFlags_ManagerEnabled_Description}"
+                IsChecked="{Binding UseFastFlagManager}" />
+
+            <controls:ToggleOption x:Name="Reset" Header="{l:Tr Menu_FastFlags_Reset_Title}" IsChecked="{Binding ResetConfiguration}" />
 
             <controls:OptionControl
-                x:Name="Reset"
-                Header="{x:Static resources:Strings.Menu_FastFlags_Reset_Title}">
-                <ToggleSwitch IsChecked="{Binding ResetConfiguration, Mode=TwoWay}" />
-            </controls:OptionControl>
-
-            <controls:OptionControl
-                Header="{x:Static resources:Strings.Menu_FastFlags_Presets_MSAA_Title}"
-                Description="{x:Static resources:Strings.Menu_FastFlags_Presets_MSAA_Description}">
+                Header="{l:Tr Menu_FastFlags_Presets_MSAA_Title}"
+                Description="{l:Tr Menu_FastFlags_Presets_MSAA_Description}">
                 <ComboBox
                     MinWidth="200"
                     ItemsSource="{Binding MSAALevels.Keys, Mode=OneTime}"
-                    SelectedItem="{Binding SelectedMSAALevel, Mode=TwoWay}">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{Binding Path=., Converter={StaticResource EnumNameConverter}}" />
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
+                    SelectedItem="{Binding SelectedMSAALevel, Mode=TwoWay}"
+                    Classes="enum" />
             </controls:OptionControl>
 
-            <controls:OptionControl
-                Header="{x:Static resources:Strings.Menu_FastFlags_Presets_PauseVoxelizer_Title}"
-                Description="{x:Static resources:Strings.Menu_FastFlags_Presets_PauseVoxelizer_Description}">
-                <ToggleSwitch IsChecked="{Binding PauseVoxelizer, Mode=TwoWay}" />
-            </controls:OptionControl>
+            <controls:ToggleOption
+                Header="{l:Tr Menu_FastFlags_Presets_PauseVoxelizer_Title}"
+                Description="{l:Tr Menu_FastFlags_Presets_PauseVoxelizer_Description}"
+                IsChecked="{Binding PauseVoxelizer}" />
 
-            <controls:OptionControl
-                Header="{x:Static resources:Strings.Menu_FastFlags_Presets_GraySky_Title}"
-                Description="{x:Static resources:Strings.Menu_FastFlags_Presets_GraySky_Description}">
-                <ToggleSwitch IsChecked="{Binding GraySky, Mode=TwoWay}" />
-            </controls:OptionControl>
+            <controls:ToggleOption
+                Header="{l:Tr Menu_FastFlags_Presets_GraySky_Title}"
+                Description="{l:Tr Menu_FastFlags_Presets_GraySky_Description}"
+                IsChecked="{Binding GraySky}" />
 
-            <controls:OptionControl
-                Header="{x:Static resources:Strings.Menu_FastFlags_Presets_RemoveGrass_Title}"
-                Description="{x:Static resources:Strings.Menu_FastFlags_Presets_RemoveGrass_Description}">
-                <ToggleSwitch IsChecked="{Binding RemoveGrass, Mode=TwoWay}" />
-            </controls:OptionControl>
+            <controls:ToggleOption
+                Header="{l:Tr Menu_FastFlags_Presets_RemoveGrass_Title}"
+                Description="{l:Tr Menu_FastFlags_Presets_RemoveGrass_Description}"
+                IsChecked="{Binding RemoveGrass}" />
 
             <controls:CardExpander
-                Header="{x:Static resources:Strings.Menu_FastFlags_Presets_LowPolyMeshes_Title}"
-                Description="{x:Static resources:Strings.Menu_FastFlags_Presets_LowPolyMeshes_Description}"
+                Header="{l:Tr Menu_FastFlags_Presets_LowPolyMeshes_Title}"
+                Description="{l:Tr Menu_FastFlags_Presets_LowPolyMeshes_Description}"
                 IsExpanded="{Binding Path=LowPolyMeshesEnabled, Mode=OneWay}"
                 Classes="NoUserExpansion">
                 <controls:CardExpander.HeaderContent>
@@ -83,7 +68,7 @@ SPDX-License-Identifier: MPL-2.0
                 </controls:CardExpander.HeaderContent>
                 <StackPanel Spacing="8">
                     <TextBlock
-                        Text="{x:Static resources:Strings.Menu_FastFlags_Presets_LowPolyMeshes_Information}"
+                        Text="{l:Tr Menu_FastFlags_Presets_LowPolyMeshes_Information}"
                         FontSize="12"
                         Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                         TextAlignment="Center"
@@ -91,7 +76,7 @@ SPDX-License-Identifier: MPL-2.0
                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
                         <TextBlock
                             Grid.Column="0"
-                            Text="{x:Static resources:Strings.Common_Performance}"
+                            Text="{l:Tr Common_Performance}"
                             VerticalAlignment="Center" />
                         <Slider
                             Grid.Column="1"
@@ -102,26 +87,25 @@ SPDX-License-Identifier: MPL-2.0
                             Value="{Binding LowPolyMeshesLevel, Mode=TwoWay}" />
                         <TextBlock
                             Grid.Column="2"
-                            Text="{x:Static resources:Strings.Common_Quality}"
+                            Text="{l:Tr Common_Quality}"
                             VerticalAlignment="Center" />
                     </Grid>
                 </StackPanel>
             </controls:CardExpander>
 
-            <controls:OptionControl
-                Header="{x:Static resources:Strings.Menu_FastFlags_Presets_FixDisplayScaling_Title}"
-                Description="{x:Static resources:Strings.Menu_FastFlags_Presets_FixDisplayScaling_Description}"
-                HelpLink="https://bloxstraplabs.com/wiki/features/engine-settings/#preserving-rendering-quality">
-                <ToggleSwitch IsChecked="{Binding FixDisplayScaling, Mode=TwoWay}" />
-            </controls:OptionControl>
+            <controls:ToggleOption
+                Header="{l:Tr Menu_FastFlags_Presets_FixDisplayScaling_Title}"
+                Description="{l:Tr Menu_FastFlags_Presets_FixDisplayScaling_Description}"
+                HelpLink="https://corestrap.app/wiki/features/engine-settings/#preserving-rendering-quality"
+                IsChecked="{Binding FixDisplayScaling}" />
 
             <controls:OptionControl
-                Header="{x:Static resources:Strings.Menu_FastFlags_Presets_RenderingMode_Title}"
-                Description="{x:Static resources:Strings.Menu_FastFlags_Presets_RenderingMode_Description}"
+                Header="{l:Tr Menu_FastFlags_Presets_RenderingMode_Title}"
+                Description="{l:Tr Menu_FastFlags_Presets_RenderingMode_Description}"
                 HelpLink="https://github.com/Meddsam/Froststrap/wiki/A-guide-to-FastFlags#rendering-mode">
                 <ComboBox
                     MinWidth="200"
-                    ItemsSource="{Binding RenderingModeOptions, Mode=OneTime}"
+                    ItemsSource="{Binding RenderingModeOptions}"
                     SelectedItem="{Binding SelectedRenderingModeItem, Mode=TwoWay}">
                     <ComboBox.ItemTemplate>
                         <DataTemplate>
@@ -132,34 +116,24 @@ SPDX-License-Identifier: MPL-2.0
             </controls:OptionControl>
 
             <controls:OptionControl
-                Header="{x:Static resources:Strings.Menu_FastFlags_Presets_OverrideGraphicQuality_Title}"
-                Description="{x:Static resources:Strings.Menu_FastFlags_Presets_OverrideGraphicQuality_Description}"
+                Header="{l:Tr Menu_FastFlags_Presets_OverrideGraphicQuality_Title}"
+                Description="{l:Tr Menu_FastFlags_Presets_OverrideGraphicQuality_Description}"
                 HelpLink="https://github.com/Meddsam/Froststrap/wiki/A-guide-to-FastFlags#override-graphic-level">
                 <ComboBox
                     MinWidth="200"
                     ItemsSource="{Binding QualityLevels.Keys, Mode=OneTime}"
-                    SelectedItem="{Binding SelectedQualityLevel, Mode=TwoWay}">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{Binding ., Converter={StaticResource EnumNameConverter}}" />
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
+                    SelectedItem="{Binding SelectedQualityLevel, Mode=TwoWay}"
+                    Classes="enum" />
             </controls:OptionControl>
 
             <controls:OptionControl
-                Header="{x:Static resources:Strings.Menu_FastFlags_Presets_TextureQuality_Title}"
-                Description="{x:Static resources:Strings.Menu_FastFlags_Presets_TextureQuality_Description}">
+                Header="{l:Tr Menu_FastFlags_Presets_TextureQuality_Title}"
+                Description="{l:Tr Menu_FastFlags_Presets_TextureQuality_Description}">
                 <ComboBox
                     Width="200"
                     ItemsSource="{Binding TextureQualities.Keys, Mode=OneTime}"
-                    SelectedItem="{Binding SelectedTextureQuality, Mode=TwoWay}">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{Binding ., Converter={StaticResource EnumNameConverter}}" />
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
+                    SelectedItem="{Binding SelectedTextureQuality, Mode=TwoWay}"
+                    Classes="enum" />
             </controls:OptionControl>
         </StackPanel>
     </ScrollViewer>

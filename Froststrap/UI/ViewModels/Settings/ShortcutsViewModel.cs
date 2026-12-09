@@ -22,16 +22,18 @@ internal sealed class ShortcutsViewModel : NotifyPropertyChangedViewModel, IDisp
     public ShortcutTask SettingsIconTask { get; } = new("Settings", Paths.Desktop, $"{Strings.Menu_Title}.lnk", "--settings");
     public ExtractIconsTask ExtractIconsTask { get; } = new();
 
+    protected override string[] LocalizedProperties => [nameof(PreviewName), nameof(PreviewId), nameof(ShortcutStatus), nameof(LinkPreviewName), nameof(LinkPreviewId), nameof(LinkShortcutStatus)];
+
     #region Fields
     private string _searchQuery = "";
     private bool _isGameSearchLoading;
     private string _placeId = "";
     private string _jobId = "";
     private string _accessCode = "";
-    private string _previewName = "";
-    private string _previewId = "";
+    private LocalizedText _previewName = LocalizedText.Empty;
+    private LocalizedText _previewId = LocalizedText.Empty;
     private Bitmap? _previewIcon;
-    private string _shortcutStatus = "";
+    private LocalizedText _shortcutStatus = LocalizedText.Empty;
     private bool _isSearchFlyoutOpen;
     private OmniSearchContent? _selectedSearchResult;
     private CancellationTokenSource? _searchDebounceCts;
@@ -47,10 +49,10 @@ internal sealed class ShortcutsViewModel : NotifyPropertyChangedViewModel, IDisp
     private string _linkPlaceId = "";
     private string _linkJobId = "";
     private string _linkAccessCode = "";
-    private string _linkPreviewName = "";
-    private string _linkPreviewId = "";
+    private LocalizedText _linkPreviewName = LocalizedText.Empty;
+    private LocalizedText _linkPreviewId = LocalizedText.Empty;
     private Bitmap? _linkPreviewIcon;
-    private string _linkShortcutStatus = "";
+    private LocalizedText _linkShortcutStatus = LocalizedText.Empty;
     private CancellationTokenSource? _gameLinkDebounceCts;
     private int _gameLinkResolveSeq;
     private bool _linkAccessCodeIsLinkCode;
@@ -104,14 +106,14 @@ internal sealed class ShortcutsViewModel : NotifyPropertyChangedViewModel, IDisp
 
     public string LinkPreviewName
     {
-        get => _linkPreviewName;
-        set => SetProperty(ref _linkPreviewName, value);
+        get => _linkPreviewName.ToString();
+        set => SetText(ref _linkPreviewName, new(() => value));
     }
 
     public string LinkPreviewId
     {
-        get => _linkPreviewId;
-        set => SetProperty(ref _linkPreviewId, value);
+        get => _linkPreviewId.ToString();
+        set => SetText(ref _linkPreviewId, new(() => value));
     }
 
     public Bitmap? LinkPreviewIcon
@@ -122,20 +124,20 @@ internal sealed class ShortcutsViewModel : NotifyPropertyChangedViewModel, IDisp
 
     public string LinkShortcutStatus
     {
-        get => _linkShortcutStatus;
-        set => SetProperty(ref _linkShortcutStatus, value);
+        get => _linkShortcutStatus.ToString();
+        set => SetText(ref _linkShortcutStatus, new(() => value));
     }
 
     public string PreviewName
     {
-        get => _previewName;
-        set => SetProperty(ref _previewName, value);
+        get => _previewName.ToString();
+        set => SetText(ref _previewName, new(() => value));
     }
 
     public string PreviewId
     {
-        get => _previewId;
-        set => SetProperty(ref _previewId, value);
+        get => _previewId.ToString();
+        set => SetText(ref _previewId, new(() => value));
     }
 
     public Bitmap? PreviewIcon
@@ -146,8 +148,8 @@ internal sealed class ShortcutsViewModel : NotifyPropertyChangedViewModel, IDisp
 
     public string ShortcutStatus
     {
-        get => _shortcutStatus;
-        set => SetProperty(ref _shortcutStatus, value);
+        get => _shortcutStatus.ToString();
+        set => SetText(ref _shortcutStatus, new(() => value));
     }
 
     public bool IsSearchFlyoutOpen
@@ -177,13 +179,13 @@ internal sealed class ShortcutsViewModel : NotifyPropertyChangedViewModel, IDisp
 
     public ShortcutsViewModel()
     {
-        PreviewName = Strings.Menu_Shortcuts_NoGameSelected;
-        PreviewId = string.Format(CultureInfo.CurrentCulture, Strings.Menu_RegionSelector_ID, 0);
-        ShortcutStatus = Strings.Menu_Shortcuts_Ready;
+        SetText(ref _previewName, new(() => Strings.Menu_Shortcuts_NoGameSelected), nameof(PreviewName));
+        SetText(ref _previewId, new(() => string.Format(CultureInfo.CurrentCulture, Strings.Menu_RegionSelector_ID, 0)), nameof(PreviewId));
+        SetText(ref _shortcutStatus, new(() => Strings.Menu_Shortcuts_Ready), nameof(ShortcutStatus));
 
-        LinkPreviewName = Strings.Menu_Shortcuts_NoGameSelected;
-        LinkPreviewId = string.Format(CultureInfo.CurrentCulture, Strings.Menu_RegionSelector_ID, 0);
-        LinkShortcutStatus = Strings.Menu_Shortcuts_Ready;
+        SetText(ref _linkPreviewName, new(() => Strings.Menu_Shortcuts_NoGameSelected), nameof(LinkPreviewName));
+        SetText(ref _linkPreviewId, new(() => string.Format(CultureInfo.CurrentCulture, Strings.Menu_RegionSelector_ID, 0)), nameof(LinkPreviewId));
+        SetText(ref _linkShortcutStatus, new(() => Strings.Menu_Shortcuts_Ready), nameof(LinkShortcutStatus));
 
         CreateGameShortcutCommand = new AsyncRelayCommand(CreateGameShortcut);
         CreateLinkShortcutCommand = new AsyncRelayCommand(CreateLinkShortcut);
@@ -196,13 +198,13 @@ internal sealed class ShortcutsViewModel : NotifyPropertyChangedViewModel, IDisp
     {
         if (string.IsNullOrEmpty(PlaceId) || PreviewName == Strings.Menu_Shortcuts_NoGameSelected)
         {
-            ShortcutStatus = Strings.Menu_Shortcuts_SelectGameFirst;
+            SetText(ref _shortcutStatus, new(() => Strings.Menu_Shortcuts_SelectGameFirst), nameof(ShortcutStatus));
             return;
         }
 
         try
         {
-            ShortcutStatus = Strings.Menu_Shortcuts_Processing;
+            SetText(ref _shortcutStatus, new(() => Strings.Menu_Shortcuts_Processing), nameof(ShortcutStatus));
 
             await Shortcut.CreateGameShortcut(
                 appPath: Paths.Process,
@@ -215,11 +217,12 @@ internal sealed class ShortcutsViewModel : NotifyPropertyChangedViewModel, IDisp
                 onStatus: status => ShortcutStatus = status
             );
 
-            ShortcutStatus = string.Format(CultureInfo.CurrentCulture, Strings.Menu_Shortcuts_Created, PreviewName);
+            string createdName = PreviewName;
+            SetText(ref _shortcutStatus, new(() => string.Format(CultureInfo.CurrentCulture, Strings.Menu_Shortcuts_Created, createdName)), nameof(ShortcutStatus));
         }
         catch (Exception ex)
         {
-            ShortcutStatus = Strings.Menu_Shortcuts_Failed;
+            SetText(ref _shortcutStatus, new(() => Strings.Menu_Shortcuts_Failed), nameof(ShortcutStatus));
             App.Logger.Error(ex, "Failed to create game shortcut");
         }
     }
@@ -228,13 +231,13 @@ internal sealed class ShortcutsViewModel : NotifyPropertyChangedViewModel, IDisp
     {
         if (string.IsNullOrEmpty(_linkPlaceId) || LinkPreviewName == Strings.Menu_Shortcuts_NoGameSelected)
         {
-            LinkShortcutStatus = Strings.Menu_Shortcuts_SelectGameFirst;
+            SetText(ref _linkShortcutStatus, new(() => Strings.Menu_Shortcuts_SelectGameFirst), nameof(LinkShortcutStatus));
             return;
         }
 
         try
         {
-            LinkShortcutStatus = Strings.Menu_Shortcuts_Processing;
+            SetText(ref _linkShortcutStatus, new(() => Strings.Menu_Shortcuts_Processing), nameof(LinkShortcutStatus));
 
             await Shortcut.CreateGameShortcut(
                 appPath: Paths.Process,
@@ -247,11 +250,12 @@ internal sealed class ShortcutsViewModel : NotifyPropertyChangedViewModel, IDisp
                 onStatus: status => LinkShortcutStatus = status
             );
 
-            LinkShortcutStatus = string.Format(CultureInfo.CurrentCulture, Strings.Menu_Shortcuts_Created, LinkPreviewName);
+            string createdName = LinkPreviewName;
+            SetText(ref _linkShortcutStatus, new(() => string.Format(CultureInfo.CurrentCulture, Strings.Menu_Shortcuts_Created, createdName)), nameof(LinkShortcutStatus));
         }
         catch (Exception ex)
         {
-            LinkShortcutStatus = Strings.Menu_Shortcuts_Failed;
+            SetText(ref _linkShortcutStatus, new(() => Strings.Menu_Shortcuts_Failed), nameof(LinkShortcutStatus));
             App.Logger.Error(ex, "Failed to create link shortcut");
         }
     }
@@ -276,10 +280,10 @@ internal sealed class ShortcutsViewModel : NotifyPropertyChangedViewModel, IDisp
         PlaceId = string.Empty;
         JobId = string.Empty;
         AccessCode = string.Empty;
-        PreviewName = Strings.Menu_Shortcuts_NoGameSelected;
-        PreviewId = string.Format(CultureInfo.CurrentCulture, Strings.Menu_RegionSelector_ID, 0);
+        SetText(ref _previewName, new(() => Strings.Menu_Shortcuts_NoGameSelected), nameof(PreviewName));
+        SetText(ref _previewId, new(() => string.Format(CultureInfo.CurrentCulture, Strings.Menu_RegionSelector_ID, 0)), nameof(PreviewId));
         PreviewIcon = null;
-        ShortcutStatus = Strings.Menu_Shortcuts_Ready;
+        SetText(ref _shortcutStatus, new(() => Strings.Menu_Shortcuts_Ready), nameof(ShortcutStatus));
     }
 
     private void ResetSearchPaging()
@@ -346,7 +350,7 @@ internal sealed class ShortcutsViewModel : NotifyPropertyChangedViewModel, IDisp
 
     private async Task ResolvePastedLinkAsync(string link, int sequence)
     {
-        ShortcutStatus = Strings.Menu_Shortcuts_UpdatingPreview;
+        SetText(ref _shortcutStatus, new(() => Strings.Menu_Shortcuts_UpdatingPreview), nameof(ShortcutStatus));
 
         string? command;
 
@@ -360,7 +364,7 @@ internal sealed class ShortcutsViewModel : NotifyPropertyChangedViewModel, IDisp
                 return;
 
             App.Logger.Error($"Failed to resolve pasted game link: {ex.Message}");
-            ShortcutStatus = Strings.Menu_Shortcuts_InvalidLink;
+            SetText(ref _shortcutStatus, new(() => Strings.Menu_Shortcuts_InvalidLink), nameof(ShortcutStatus));
             return;
         }
 
@@ -369,7 +373,7 @@ internal sealed class ShortcutsViewModel : NotifyPropertyChangedViewModel, IDisp
 
         if (string.IsNullOrEmpty(command))
         {
-            ShortcutStatus = Strings.Menu_Shortcuts_InvalidLink;
+            SetText(ref _shortcutStatus, new(() => Strings.Menu_Shortcuts_InvalidLink), nameof(ShortcutStatus));
             return;
         }
 
@@ -377,7 +381,7 @@ internal sealed class ShortcutsViewModel : NotifyPropertyChangedViewModel, IDisp
 
         if (joinData.PlaceId is not long placeId || placeId <= 0)
         {
-            ShortcutStatus = Strings.Menu_Shortcuts_InvalidLink;
+            SetText(ref _shortcutStatus, new(() => Strings.Menu_Shortcuts_InvalidLink), nameof(ShortcutStatus));
             return;
         }
 
@@ -394,10 +398,10 @@ internal sealed class ShortcutsViewModel : NotifyPropertyChangedViewModel, IDisp
 
     private void SetPendingGamePreview(long placeId)
     {
-        PreviewName = string.Format(CultureInfo.CurrentCulture, Strings.Menu_Shortcuts_Game, placeId);
-        PreviewId = string.Format(CultureInfo.CurrentCulture, Strings.Menu_RegionSelector_ID, placeId);
+        SetText(ref _previewName, new(() => string.Format(CultureInfo.CurrentCulture, Strings.Menu_Shortcuts_Game, placeId)), nameof(PreviewName));
+        SetText(ref _previewId, new(() => string.Format(CultureInfo.CurrentCulture, Strings.Menu_RegionSelector_ID, placeId)), nameof(PreviewId));
         PreviewIcon = null;
-        ShortcutStatus = Strings.Menu_Shortcuts_UpdatingPreview;
+        SetText(ref _shortcutStatus, new(() => Strings.Menu_Shortcuts_UpdatingPreview), nameof(ShortcutStatus));
     }
 
     private async Task DebouncedSearchTriggerAsync(CancellationToken token)
@@ -423,10 +427,10 @@ internal sealed class ShortcutsViewModel : NotifyPropertyChangedViewModel, IDisp
 
         if (value is null)
         {
-            PreviewName = Strings.Menu_Shortcuts_NoGameSelected;
-            PreviewId = string.Format(CultureInfo.CurrentCulture, Strings.Menu_RegionSelector_ID, 0);
+            SetText(ref _previewName, new(() => Strings.Menu_Shortcuts_NoGameSelected), nameof(PreviewName));
+            SetText(ref _previewId, new(() => string.Format(CultureInfo.CurrentCulture, Strings.Menu_RegionSelector_ID, 0)), nameof(PreviewId));
             PreviewIcon = null;
-            ShortcutStatus = Strings.Menu_Shortcuts_Ready;
+            SetText(ref _shortcutStatus, new(() => Strings.Menu_Shortcuts_Ready), nameof(ShortcutStatus));
             return;
         }
 
@@ -434,9 +438,9 @@ internal sealed class ShortcutsViewModel : NotifyPropertyChangedViewModel, IDisp
         PlaceId = value.RootPlaceId.ToString(CultureInfo.InvariantCulture);
         SearchQuery = PlaceId;
         PreviewName = value.Name!;
-        PreviewId = string.Format(CultureInfo.CurrentCulture, Strings.Menu_RegionSelector_ID, value.RootPlaceId);
+        SetText(ref _previewId, new(() => string.Format(CultureInfo.CurrentCulture, Strings.Menu_RegionSelector_ID, value.RootPlaceId)), nameof(PreviewId));
         PreviewIcon = value.ThumbnailBitmap;
-        ShortcutStatus = Strings.Menu_Shortcuts_ReadyToCreate;
+        SetText(ref _shortcutStatus, new(() => Strings.Menu_Shortcuts_ReadyToCreate), nameof(ShortcutStatus));
         _isProcessingSelection = false;
         IsSearchFlyoutOpen = false;
     }
@@ -455,7 +459,7 @@ internal sealed class ShortcutsViewModel : NotifyPropertyChangedViewModel, IDisp
         }
 
         ResetLinkSelection();
-        LinkShortcutStatus = Strings.Menu_Shortcuts_UpdatingPreview;
+        SetText(ref _linkShortcutStatus, new(() => Strings.Menu_Shortcuts_UpdatingPreview), nameof(LinkShortcutStatus));
 
         _gameLinkDebounceCts = new CancellationTokenSource();
         _ = DebouncedGameLinkResolveAsync(value.Trim(), _gameLinkResolveSeq, _gameLinkDebounceCts.Token);
@@ -473,7 +477,7 @@ internal sealed class ShortcutsViewModel : NotifyPropertyChangedViewModel, IDisp
             if (!LooksLikeRobloxLink(link))
             {
                 ResetLinkSelection();
-                LinkShortcutStatus = Strings.Menu_Shortcuts_InvalidLink;
+                SetText(ref _linkShortcutStatus, new(() => Strings.Menu_Shortcuts_InvalidLink), nameof(LinkShortcutStatus));
                 return;
             }
 
@@ -485,7 +489,7 @@ internal sealed class ShortcutsViewModel : NotifyPropertyChangedViewModel, IDisp
     private async Task ResolveGameLinkAsync(string link, int sequence, CancellationToken token)
     {
         ResetLinkSelection();
-        LinkShortcutStatus = Strings.Menu_Shortcuts_UpdatingPreview;
+        SetText(ref _linkShortcutStatus, new(() => Strings.Menu_Shortcuts_UpdatingPreview), nameof(LinkShortcutStatus));
 
         string? command;
 
@@ -500,7 +504,7 @@ internal sealed class ShortcutsViewModel : NotifyPropertyChangedViewModel, IDisp
 
             App.Logger.Error($"Failed to resolve pasted game link: {ex.Message}");
             ResetLinkSelection();
-            LinkShortcutStatus = Strings.Menu_Shortcuts_InvalidLink;
+            SetText(ref _linkShortcutStatus, new(() => Strings.Menu_Shortcuts_InvalidLink), nameof(LinkShortcutStatus));
             return;
         }
 
@@ -510,7 +514,7 @@ internal sealed class ShortcutsViewModel : NotifyPropertyChangedViewModel, IDisp
         if (string.IsNullOrEmpty(command))
         {
             ResetLinkSelection();
-            LinkShortcutStatus = Strings.Menu_Shortcuts_InvalidLink;
+            SetText(ref _linkShortcutStatus, new(() => Strings.Menu_Shortcuts_InvalidLink), nameof(LinkShortcutStatus));
             return;
         }
 
@@ -536,7 +540,7 @@ internal sealed class ShortcutsViewModel : NotifyPropertyChangedViewModel, IDisp
         if (placeId <= 0)
         {
             ResetLinkSelection();
-            LinkShortcutStatus = Strings.Menu_Shortcuts_InvalidLink;
+            SetText(ref _linkShortcutStatus, new(() => Strings.Menu_Shortcuts_InvalidLink), nameof(LinkShortcutStatus));
             return;
         }
 
@@ -559,23 +563,23 @@ internal sealed class ShortcutsViewModel : NotifyPropertyChangedViewModel, IDisp
         _linkJobId = string.Empty;
         _linkAccessCode = string.Empty;
         _linkAccessCodeIsLinkCode = false;
-        LinkPreviewName = Strings.Menu_Shortcuts_NoGameSelected;
-        LinkPreviewId = string.Format(CultureInfo.CurrentCulture, Strings.Menu_RegionSelector_ID, 0);
+        SetText(ref _linkPreviewName, new(() => Strings.Menu_Shortcuts_NoGameSelected), nameof(LinkPreviewName));
+        SetText(ref _linkPreviewId, new(() => string.Format(CultureInfo.CurrentCulture, Strings.Menu_RegionSelector_ID, 0)), nameof(LinkPreviewId));
         LinkPreviewIcon = null;
-        LinkShortcutStatus = Strings.Menu_Shortcuts_Ready;
+        SetText(ref _linkShortcutStatus, new(() => Strings.Menu_Shortcuts_Ready), nameof(LinkShortcutStatus));
     }
 
     private void SetPendingLinkPreview(long placeId)
     {
-        LinkPreviewName = string.Format(CultureInfo.CurrentCulture, Strings.Menu_Shortcuts_Game, placeId);
-        LinkPreviewId = string.Format(CultureInfo.CurrentCulture, Strings.Menu_RegionSelector_ID, placeId);
+        SetText(ref _linkPreviewName, new(() => string.Format(CultureInfo.CurrentCulture, Strings.Menu_Shortcuts_Game, placeId)), nameof(LinkPreviewName));
+        SetText(ref _linkPreviewId, new(() => string.Format(CultureInfo.CurrentCulture, Strings.Menu_RegionSelector_ID, placeId)), nameof(LinkPreviewId));
         LinkPreviewIcon = null;
-        LinkShortcutStatus = Strings.Menu_Shortcuts_UpdatingPreview;
+        SetText(ref _linkShortcutStatus, new(() => Strings.Menu_Shortcuts_UpdatingPreview), nameof(LinkShortcutStatus));
     }
 
     private async Task FetchLinkPreviewAsync(long placeId, CancellationToken token)
     {
-        LinkShortcutStatus = Strings.Menu_Shortcuts_UpdatingPreview;
+        SetText(ref _linkShortcutStatus, new(() => Strings.Menu_Shortcuts_UpdatingPreview), nameof(LinkShortcutStatus));
 
         GamePreviewResult? preview = await FetchGamePreviewAsync(placeId, token);
 
@@ -585,15 +589,15 @@ internal sealed class ShortcutsViewModel : NotifyPropertyChangedViewModel, IDisp
         if (!preview.PlaceExists)
             _linkPlaceId = string.Empty;
 
-        LinkPreviewName = preview.Name;
-        LinkPreviewId = preview.Id;
+        SetText(ref _linkPreviewName, preview.Name, nameof(LinkPreviewName));
+        SetText(ref _linkPreviewId, preview.Id, nameof(LinkPreviewId));
         LinkPreviewIcon = preview.Icon;
-        LinkShortcutStatus = preview.Status;
+        SetText(ref _linkShortcutStatus, preview.Status, nameof(LinkShortcutStatus));
     }
 
     private async Task FetchInfoForId(long placeId, CancellationToken token)
     {
-        ShortcutStatus = Strings.Menu_Shortcuts_UpdatingPreview;
+        SetText(ref _shortcutStatus, new(() => Strings.Menu_Shortcuts_UpdatingPreview), nameof(ShortcutStatus));
 
         GamePreviewResult? preview = await FetchGamePreviewAsync(placeId, token);
 
@@ -603,10 +607,10 @@ internal sealed class ShortcutsViewModel : NotifyPropertyChangedViewModel, IDisp
         if (!preview.PlaceExists)
             PlaceId = string.Empty;
 
-        PreviewName = preview.Name;
-        PreviewId = preview.Id;
+        SetText(ref _previewName, preview.Name, nameof(PreviewName));
+        SetText(ref _previewId, preview.Id, nameof(PreviewId));
         PreviewIcon = preview.Icon;
-        ShortcutStatus = preview.Status;
+        SetText(ref _shortcutStatus, preview.Status, nameof(ShortcutStatus));
     }
 
     private static async Task<GamePreviewResult?> FetchGamePreviewAsync(long placeId, CancellationToken token)
@@ -627,10 +631,10 @@ internal sealed class ShortcutsViewModel : NotifyPropertyChangedViewModel, IDisp
                 App.Logger.Error($"Failed to resolve universe ID for place {placeId}: {ex.Message}");
 
                 return new GamePreviewResult(
-                    string.Format(CultureInfo.CurrentCulture, Strings.Menu_Shortcuts_Game, placeId),
-                    string.Format(CultureInfo.CurrentCulture, Strings.Menu_RegionSelector_ID, placeId),
+                    new(() => string.Format(CultureInfo.CurrentCulture, Strings.Menu_Shortcuts_Game, placeId)),
+                    new(() => string.Format(CultureInfo.CurrentCulture, Strings.Menu_RegionSelector_ID, placeId)),
                     null,
-                    Strings.Menu_Shortcuts_ReadyWithManualId,
+                    new(() => Strings.Menu_Shortcuts_ReadyWithManualId),
                     true);
             }
 
@@ -640,10 +644,10 @@ internal sealed class ShortcutsViewModel : NotifyPropertyChangedViewModel, IDisp
             if (universeId is null)
             {
                 return new GamePreviewResult(
-                    Strings.Menu_Shortcuts_NoGameSelected,
-                    string.Format(CultureInfo.CurrentCulture, Strings.Menu_RegionSelector_ID, 0),
+                    new(() => Strings.Menu_Shortcuts_NoGameSelected),
+                    new(() => string.Format(CultureInfo.CurrentCulture, Strings.Menu_RegionSelector_ID, 0)),
                     null,
-                    Strings.Menu_Shortcuts_NotFound,
+                    new(() => Strings.Menu_Shortcuts_NotFound),
                     false);
             }
 
@@ -663,18 +667,18 @@ internal sealed class ShortcutsViewModel : NotifyPropertyChangedViewModel, IDisp
                     return null;
 
                 return new GamePreviewResult(
-                    details.Data.Name,
-                    string.Format(CultureInfo.CurrentCulture, Strings.Menu_RegionSelector_ID, placeId),
+                    new(() => details.Data.Name),
+                    new(() => string.Format(CultureInfo.CurrentCulture, Strings.Menu_RegionSelector_ID, placeId)),
                     icon,
-                    Strings.Menu_Shortcuts_ReadyToCreate,
+                    new(() => Strings.Menu_Shortcuts_ReadyToCreate),
                     true);
             }
 
             return new GamePreviewResult(
-                string.Format(CultureInfo.CurrentCulture, Strings.Menu_Shortcuts_Game, placeId),
-                string.Format(CultureInfo.CurrentCulture, Strings.Menu_RegionSelector_ID, placeId),
+                new(() => string.Format(CultureInfo.CurrentCulture, Strings.Menu_Shortcuts_Game, placeId)),
+                new(() => string.Format(CultureInfo.CurrentCulture, Strings.Menu_RegionSelector_ID, placeId)),
                 null,
-                Strings.Menu_Shortcuts_ReadyWithManualId,
+                new(() => Strings.Menu_Shortcuts_ReadyWithManualId),
                 true);
         }
         catch (Exception ex)
@@ -685,10 +689,10 @@ internal sealed class ShortcutsViewModel : NotifyPropertyChangedViewModel, IDisp
             App.Logger.Error($"Failed to fetch info for place {placeId}: {ex.Message}");
 
             return new GamePreviewResult(
-                string.Format(CultureInfo.CurrentCulture, Strings.Menu_Shortcuts_Game, placeId),
-                string.Format(CultureInfo.CurrentCulture, Strings.Menu_RegionSelector_ID, placeId),
+                new(() => string.Format(CultureInfo.CurrentCulture, Strings.Menu_Shortcuts_Game, placeId)),
+                new(() => string.Format(CultureInfo.CurrentCulture, Strings.Menu_RegionSelector_ID, placeId)),
                 null,
-                Strings.Menu_Shortcuts_ReadyWithManualId,
+                new(() => Strings.Menu_Shortcuts_ReadyWithManualId),
                 true);
         }
     }
@@ -818,7 +822,7 @@ internal sealed class ShortcutsViewModel : NotifyPropertyChangedViewModel, IDisp
         }, DispatcherPriority.Background);
     }
 
-    private sealed record GamePreviewResult(string Name, string Id, Bitmap? Icon, string Status, bool PlaceExists);
+    private sealed record GamePreviewResult(LocalizedText Name, LocalizedText Id, Bitmap? Icon, LocalizedText Status, bool PlaceExists);
 
     private static async Task<Bitmap?> LoadBitmapFromUrl(string? url, CancellationToken token = default)
     {
