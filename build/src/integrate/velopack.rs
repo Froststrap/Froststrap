@@ -213,6 +213,9 @@ fn build_vpk() -> PathBuf {
 /// Builds the update binaries for the target arch and stages them under the names vpk expects.
 /// On Windows they're staged both unsuffixed (vpk's default when `--runtime` has no arch) and
 /// with the arch suffix.
+///
+/// std is rebuilt with the release profile (`-Z build-std`, needs nightly + `rust-src`) and its
+/// `optimize_for_size` feature, which takes UpdateMac from ~1.22 MB to ~0.96 MB.
 fn build_update_binaries(src: &Path, vendor: &Path) {
     let triple = arch::rust_triple();
     let mut args = vec![
@@ -222,6 +225,10 @@ fn build_update_binaries(src: &Path, vendor: &Path) {
         triple,
         "-p",
         "velopack_bins",
+        "-Z",
+        "build-std=std,panic_abort",
+        "-Z",
+        "build-std-features=optimize_for_size",
     ];
     if consts::OS == "windows" {
         args.extend(["-p", "velopack_wix", "--features", "velopack_bins/windows"]);
