@@ -27,7 +27,7 @@ SPDX-License-Identifier: MPL-2.0
     <Grid>
 
         <Border CornerRadius="8"
-                Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
+                Background="{DynamicResource SurfaceBackdropBrush}"
                 BorderBrush="{DynamicResource SurfaceStrokeColorDefaultBrush}"
                 BorderThickness="1">
             <Grid x:Name="Body" SizeChanged="BodySizeChanged" RowDefinitions="Auto,*">
