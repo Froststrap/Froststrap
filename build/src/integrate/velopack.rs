@@ -54,7 +54,7 @@ pub fn pack(version: String, pack_dir: &Path, entitlements: Option<&Path>) {
 /// (machine-wide MSI installs fail with error 2503).
 #[cfg(target_os = "windows")]
 fn platform_args(pack_dir: &Path, _entitlements: Option<&Path>) -> Vec<String> {
-    let root = path::git_root();
+    let root = path::proj_root();
     let icon = root.join("build/win.ico");
     let install_icon = pack_dir.join("AppIcon.ico");
 
@@ -191,12 +191,12 @@ fn installed_vpk() -> Option<PathBuf> {
 /// (`tools/net11.0/any/vpk.dll` next to `vendor/`) so it finds its helper files.
 /// Returns the path to `vpk.dll`.
 fn build_vpk() -> PathBuf {
-    let src = path::git_root().join("backend/velopack");
+    let src = path::proj_root().join("backend/velopack");
     if !src
         .join("src/vpk/Velopack.Vpk/Velopack.Vpk.csproj")
         .is_file()
     {
-        fatal("Velopack submodule is missing, run: git submodule update --init backend/velopack");
+        fatal("Velopack submodule is missing");
     }
 
     let stage = path::output_root().join("vpk");
@@ -213,6 +213,12 @@ fn build_vpk() -> PathBuf {
 /// Builds the update binaries for the target arch and stages them under the names vpk expects.
 /// On Windows they're staged both unsuffixed (vpk's default when `--runtime` has no arch) and
 /// with the arch suffix.
+///
+/// On macOS and Linux std is rebuilt with the release profile (`-Z build-std`, needs nightly +
+/// `rust-src`) and its `optimize_for_size` feature, which takes UpdateMac from ~1.22 MB to
+/// ~0.96 MB. Windows keeps the prebuilt std: with build-std + LTO, recent nightlies fail to link
+/// `core::os::windows::__fastfail` (referenced by `compiler_builtins` and `std::process::abort`),
+/// and the prebuilt std is also what the Windows 7 shims are verified against.
 fn build_update_binaries(src: &Path, vendor: &Path) {
     let triple = arch::rust_triple();
     let mut args = vec![
@@ -226,7 +232,14 @@ fn build_update_binaries(src: &Path, vendor: &Path) {
     if consts::OS == "windows" {
         args.extend(["-p", "velopack_wix", "--features", "velopack_bins/windows"]);
     } else {
-        args.extend(["--bin", "update"]);
+        args.extend([
+            "--bin",
+            "update",
+            "-Z",
+            "build-std=std,panic_abort",
+            "-Z",
+            "build-std-features=optimize_for_size",
+        ]);
     }
     process("cargo", &args)
         .current_dir(src)

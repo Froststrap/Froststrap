@@ -16,7 +16,7 @@ use std::{fs, path::PathBuf};
 fn find_dylib(file_name: &str) -> PathBuf {
     let profile = "release";
     let triple = arch::rust_triple();
-    let p = path::git_root()
+    let p = path::proj_root()
         .join("backend/target")
         .join(triple)
         .join(profile)

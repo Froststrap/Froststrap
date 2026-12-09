@@ -107,6 +107,7 @@ jobs:
         uses: dtolnay/rust-toolchain@nightly
         with:
           targets: ${{ matrix.rust-target }}
+          components: rust-src
 
       - name: Cache Rust build output
         uses: Swatinem/rust-cache@v2
@@ -217,6 +218,7 @@ jobs:
         uses: dtolnay/rust-toolchain@nightly
         with:
           targets: x86_64-unknown-linux-gnu
+          components: rust-src
 
       - name: Cache Rust build output
         uses: Swatinem/rust-cache@v2

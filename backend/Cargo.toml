@@ -17,6 +17,11 @@ default-members = [
   "audioplayer",
   "modgenerator",
 ]
+# The Velopack fork has its own workspace; its standalone crates (samples/RustIced, the test harness)
+# would otherwise find this one when cargo searches parent directories for a workspace.
+exclude = [
+  "velopack",
+]
 
 [workspace.package]
 edition = "2024"

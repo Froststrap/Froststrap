@@ -107,7 +107,7 @@ where
 {
     let mut cmd = Command::new(file_name);
     cmd.args(args);
-    cmd.current_dir(crate::path::git_root());
+    cmd.current_dir(crate::path::proj_root());
     ProcessBuilder { cmd, stream: false }
 }
 
