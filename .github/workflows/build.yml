@@ -33,7 +33,6 @@ jobs:
         uses: dtolnay/rust-toolchain@nightly
         with:
           targets: x86_64-pc-windows-msvc
-          components: rust-src
 
       - name: Cache Rust build output
         uses: Swatinem/rust-cache@v2

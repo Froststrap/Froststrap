@@ -214,8 +214,11 @@ fn build_vpk() -> PathBuf {
 /// On Windows they're staged both unsuffixed (vpk's default when `--runtime` has no arch) and
 /// with the arch suffix.
 ///
-/// std is rebuilt with the release profile (`-Z build-std`, needs nightly + `rust-src`) and its
-/// `optimize_for_size` feature, which takes UpdateMac from ~1.22 MB to ~0.96 MB.
+/// On macOS and Linux std is rebuilt with the release profile (`-Z build-std`, needs nightly +
+/// `rust-src`) and its `optimize_for_size` feature, which takes UpdateMac from ~1.22 MB to
+/// ~0.96 MB. Windows keeps the prebuilt std: with build-std + LTO, recent nightlies fail to link
+/// `core::os::windows::__fastfail` (referenced by `compiler_builtins` and `std::process::abort`),
+/// and the prebuilt std is also what the Windows 7 shims are verified against.
 fn build_update_binaries(src: &Path, vendor: &Path) {
     let triple = arch::rust_triple();
     let mut args = vec![
@@ -225,15 +228,18 @@ fn build_update_binaries(src: &Path, vendor: &Path) {
         triple,
         "-p",
         "velopack_bins",
-        "-Z",
-        "build-std=std,panic_abort",
-        "-Z",
-        "build-std-features=optimize_for_size",
     ];
     if consts::OS == "windows" {
         args.extend(["-p", "velopack_wix", "--features", "velopack_bins/windows"]);
     } else {
-        args.extend(["--bin", "update"]);
+        args.extend([
+            "--bin",
+            "update",
+            "-Z",
+            "build-std=std,panic_abort",
+            "-Z",
+            "build-std-features=optimize_for_size",
+        ]);
     }
     process("cargo", &args)
         .current_dir(src)
