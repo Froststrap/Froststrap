@@ -4,10 +4,14 @@
 
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
+using FluentAvalonia.UI.Controls;
+using Froststrap.Integrations.AccountManager;
 using Froststrap.UI.Elements.Base;
+using Froststrap.UI.Elements.Settings;
 using Froststrap.UI.Elements.Bootstrapper;
 using Froststrap.UI.Elements.Dialogs;
 using Froststrap.UI.Localisation;
@@ -318,6 +322,32 @@ namespace Froststrap.UI.ViewModels.Settings
 
             PopulateCustomThemes();
             InitializeGradientStops();
+
+            RefreshAssignedPlaces();
+            App.Cookies.StateChanged += OnCookieStateChanged;
+
+            if (HasAccount)
+                _ = LoadAutoOutfitsAsync();
+        }
+
+        private void OnCookieStateChanged(object? sender, CookieState state)
+        {
+            if (state == CookieState.Success)
+                AvatarOutfitService.ResetUser();
+
+            _hasAccount = App.Cookies.Loaded;
+            _userId = AvatarOutfitService.UserId;
+            _placeNames.Clear();
+            _placeUniverses.Clear();
+            OutfitOptions.Clear();
+            _autoOutfitsLoaded = false;
+            SyncSelection();
+            RefreshAssignedPlaces();
+            OnPropertyChanged(nameof(HasAccount));
+            OnPropertyChanged(nameof(AutoOutfitEnabled));
+
+            if (_hasAccount)
+                _ = LoadAutoOutfitsAsync();
         }
 
         public bool AutoChangeTitle
@@ -355,6 +385,572 @@ namespace Froststrap.UI.ViewModels.Settings
                 App.Settings.Prop.AutoChangeIcon = value;
                 OnPropertyChanged(nameof(AutoChangeIcon));
             }
+        }
+
+        private string _autoOutfitPlaceId = "";
+        private AutoOutfitOption _selectedAutoOutfit = new() { Id = 0, Name = Strings.Menu_Appearance_AutoOutfit_None };
+        private AutoOutfitPlaceEntry? _selectedPlace;
+        private readonly Dictionary<long, string> _placeNames = [];
+        private readonly Dictionary<long, long> _placeUniverses = [];
+        private bool _hasAccount = App.Cookies.Loaded;
+        private long _userId = AvatarOutfitService.UserId;
+        private bool _autoOutfitsLoaded;
+        private bool _autoOutfitsError;
+        private bool _isAutoOutfitsLoading;
+
+        public ObservableCollection<AutoOutfitOption> OutfitOptions { get; } = [];
+
+        public ObservableCollection<AutoOutfitPlaceEntry> AssignedPlaces { get; } = [];
+
+        public ICommand OpenOutfitPickerCommand => new RelayCommand<Control>(async control => await OpenOutfitPickerAsync(control));
+
+        public bool IsAutoOutfitsLoading
+        {
+            get => _isAutoOutfitsLoading;
+            private set => SetProperty(ref _isAutoOutfitsLoading, value);
+        }
+
+        public bool HasAccount => _hasAccount;
+
+        private string PlaceKey(long placeId) => $"{_userId}:{placeId}";
+
+        private IEnumerable<(long PlaceId, long OutfitId)> EnumeratePlaceOutfits()
+        {
+            if (_userId == 0)
+                yield break;
+
+            string prefix = $"{_userId}:";
+
+            foreach ((string key, long outfitId) in App.Settings.Prop.AutoOutfitPlaceOutfits.ToArray())
+            {
+                if (!key.StartsWith(prefix, StringComparison.Ordinal))
+                    continue;
+
+                if (!long.TryParse(key.AsSpan(prefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out long placeId))
+                    continue;
+
+                yield return (placeId, outfitId);
+            }
+        }
+
+        public bool AutoOutfitEnabled
+        {
+            get => HasAccount && App.Settings.Prop.EnableAutoOutfit;
+            set
+            {
+                if (!HasAccount)
+                {
+                    OnPropertyChanged(nameof(AutoOutfitEnabled));
+                    return;
+                }
+
+                App.Settings.Prop.EnableAutoOutfit = value;
+                OnPropertyChanged(nameof(AutoOutfitEnabled));
+                App.Settings.Save();
+
+                if (value && !_autoOutfitsLoaded)
+                    _ = LoadAutoOutfitsAsync();
+            }
+        }
+
+        public string AutoOutfitPlaceId
+        {
+            get => _autoOutfitPlaceId;
+            set
+            {
+                if (_autoOutfitPlaceId == value)
+                    return;
+
+                _autoOutfitPlaceId = value;
+                OnPropertyChanged(nameof(AutoOutfitPlaceId));
+                OnPropertyChanged(nameof(HasSelectedPlace));
+                SyncSelection();
+
+                _selectedPlace = AssignedPlaces.FirstOrDefault(place => place.PlaceId == PlaceIdValue);
+                OnPropertyChanged(nameof(SelectedPlace));
+                OnPropertyChanged(nameof(HasSelectedEntry));
+            }
+        }
+
+        public AutoOutfitPlaceEntry? SelectedPlace
+        {
+            get => _selectedPlace;
+            set
+            {
+                _selectedPlace = value;
+                OnPropertyChanged(nameof(SelectedPlace));
+                OnPropertyChanged(nameof(HasSelectedEntry));
+
+                if (value is null)
+                    return;
+
+                _suppressGameSearch = true;
+                try
+                {
+                    GameSearchQuery = value.GameName;
+                }
+                finally
+                {
+                    _suppressGameSearch = false;
+                }
+
+                _gameSearchGeneration++;
+                IsGameSearchFlyoutOpen = false;
+                AutoOutfitPlaceId = value.PlaceId.ToString(CultureInfo.InvariantCulture);
+            }
+        }
+
+        public AutoOutfitOption? SelectedAutoOutfit
+        {
+            get => _selectedAutoOutfit;
+            set
+            {
+                if (value is null || ReferenceEquals(_selectedAutoOutfit, value))
+                    return;
+
+                _selectedAutoOutfit = value;
+                OnPropertyChanged(nameof(SelectedAutoOutfit));
+
+                foreach (AutoOutfitOption option in OutfitOptions)
+                    option.IsSelected = ReferenceEquals(option, value);
+
+                long placeId = PlaceIdValue;
+                if (placeId == 0)
+                    return;
+
+                _ = AssignOutfitAsync(placeId, value);
+            }
+        }
+
+        private async Task AssignOutfitAsync(long placeId, AutoOutfitOption option)
+        {
+            Dictionary<string, long> stored = App.Settings.Prop.AutoOutfitPlaceOutfits;
+
+            if (option.IsNone)
+            {
+                stored.Remove(PlaceKey(placeId));
+            }
+            else
+            {
+                long universeId = await GetUniverseIdAsync(placeId);
+                List<long> replaced = [];
+
+                foreach ((long other, long _) in EnumeratePlaceOutfits())
+                {
+                    if (other == placeId)
+                        continue;
+
+                    long otherUniverse = await GetUniverseIdAsync(other);
+
+                    bool sameGame = universeId != 0 && otherUniverse == universeId;
+
+                    if (!sameGame
+                        && universeId == 0
+                        && _placeNames.TryGetValue(placeId, out string? mine)
+                        && _placeNames.TryGetValue(other, out string? theirs))
+                    {
+                        sameGame = string.Equals(mine, theirs, StringComparison.OrdinalIgnoreCase);
+                    }
+
+                    if (sameGame)
+                        replaced.Add(other);
+                }
+
+                foreach (long other in replaced)
+                    stored.Remove(PlaceKey(other));
+
+                stored[PlaceKey(placeId)] = option.Id;
+            }
+
+            App.Settings.Save();
+            await RefreshAssignedPlacesAsync();
+        }
+
+        private async Task<long> GetUniverseIdAsync(long placeId)
+        {
+            if (_placeUniverses.TryGetValue(placeId, out long cached))
+                return cached;
+
+            long universeId = 0;
+
+            try
+            {
+                universeId = await UniverseDetails.ResolveUniverseId(placeId) ?? 0;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.Error($"Failed to resolve universe for place {placeId}: {ex.Message}");
+            }
+
+            _placeUniverses[placeId] = universeId;
+            return universeId;
+        }
+
+        public async Task RenameOutfitAsync(AutoOutfitOption? option, string? name)
+        {
+            if (option is null || option.IsNone || string.IsNullOrWhiteSpace(name))
+                return;
+
+            if (await AvatarOutfitService.RenameOutfitAsync(option.Id, name.Trim()))
+                await LoadAutoOutfitsAsync();
+        }
+
+        private void RemovePlace(long placeId)
+        {
+            App.Settings.Prop.AutoOutfitPlaceOutfits.Remove(PlaceKey(placeId));
+            App.Settings.Save();
+
+            RefreshAssignedPlaces();
+            SyncSelection();
+        }
+
+        public bool AutoOutfitsError
+        {
+            get => _autoOutfitsError;
+            private set
+            {
+                _autoOutfitsError = value;
+                OnPropertyChanged(nameof(AutoOutfitsError));
+            }
+        }
+
+        private long PlaceIdValue =>
+            long.TryParse(_autoOutfitPlaceId.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out long placeId) ? placeId : 0;
+
+        public bool HasSelectedPlace => PlaceIdValue != 0;
+
+        public bool HasSelectedEntry => _selectedPlace is not null;
+
+        private long AssignedOutfitId
+        {
+            get
+            {
+                long placeId = PlaceIdValue;
+
+                if (placeId == 0)
+                    return 0;
+
+                return App.Settings.Prop.AutoOutfitPlaceOutfits.TryGetValue(PlaceKey(placeId), out long outfitId) ? outfitId : 0;
+            }
+        }
+
+        private void SyncSelection()
+        {
+            long assigned = AssignedOutfitId;
+            AutoOutfitOption? match = OutfitOptions.FirstOrDefault(option => option.Id == assigned)
+                ?? OutfitOptions.FirstOrDefault();
+
+            if (match is not null)
+                _selectedAutoOutfit = match;
+
+            OnPropertyChanged(nameof(SelectedAutoOutfit));
+
+            foreach (AutoOutfitOption option in OutfitOptions)
+                option.IsSelected = ReferenceEquals(option, _selectedAutoOutfit);
+        }
+
+        private void RefreshAssignedPlaces() => _ = RefreshAssignedPlacesAsync();
+
+        private async Task RefreshAssignedPlacesAsync()
+        {
+            List<long> places = [.. EnumeratePlaceOutfits().Select(entry => entry.PlaceId)];
+
+            List<long> missing = [.. places.Where(placeId => !_placeNames.ContainsKey(placeId))];
+
+            if (missing.Count > 0)
+            {
+                Dictionary<long, string> fetched = await AvatarOutfitService.GetPlaceNamesAsync(missing);
+
+                foreach ((long placeId, string name) in fetched)
+                    _placeNames[placeId] = name;
+            }
+
+            AssignedPlaces.Clear();
+
+            foreach ((long placeId, long outfitId) in EnumeratePlaceOutfits().OrderBy(entry => entry.PlaceId))
+            {
+                string gameName = _placeNames.TryGetValue(placeId, out string? name) ? name : $"Place {placeId}";
+                string outfitName = OutfitOptions.FirstOrDefault(option => option.Id == outfitId)?.Name ?? $"Outfit {outfitId}";
+                AssignedPlaces.Add(new AutoOutfitPlaceEntry(placeId, gameName, outfitName, RemovePlace));
+            }
+
+            _selectedPlace = AssignedPlaces.FirstOrDefault(place => place.PlaceId == PlaceIdValue);
+            OnPropertyChanged(nameof(SelectedPlace));
+            OnPropertyChanged(nameof(HasSelectedEntry));
+        }
+
+        private async Task RemoveDeletedOutfitsAsync()
+        {
+            HashSet<long> known = [.. OutfitOptions.Select(option => option.Id)];
+            long[] deleted = [.. EnumeratePlaceOutfits()
+                .Where(entry => !known.Contains(entry.OutfitId))
+                .Select(entry => entry.PlaceId)];
+
+            if (deleted.Length == 0)
+                return;
+
+            List<long> unknown = [.. deleted.Where(placeId => !_placeNames.ContainsKey(placeId))];
+
+            if (unknown.Count > 0)
+            {
+                Dictionary<long, string> fetched = await AvatarOutfitService.GetPlaceNamesAsync(unknown);
+
+                foreach ((long placeId, string name) in fetched)
+                    _placeNames[placeId] = name;
+            }
+
+            string[] games =
+            [
+                .. deleted.Select(placeId => _placeNames.TryGetValue(placeId, out string? game) ? game : $"Place {placeId}")
+            ];
+
+            foreach (long placeId in deleted)
+                App.Settings.Prop.AutoOutfitPlaceOutfits.Remove(PlaceKey(placeId));
+
+            App.Settings.Save();
+
+            MainWindow.ShowGlobalNotification(
+                Strings.Menu_Appearance_AutoOutfit_Deleted_Title,
+                string.Format(CultureInfo.InvariantCulture, Strings.Menu_Appearance_AutoOutfit_Deleted_Message, string.Join(", ", games)),
+                FAInfoBarSeverity.Warning);
+        }
+
+        private async Task OpenOutfitPickerAsync(Control? control)
+        {
+            Window? owner = TopLevel.GetTopLevel(control) as Window
+                ?? (Avalonia.Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
+
+            if (owner is null)
+                return;
+
+            await LoadAutoOutfitsAsync();
+            await new OutfitPickerDialog(this).ShowDialog(owner);
+        }
+
+        private async Task LoadAutoOutfitsAsync()
+        {
+            if (!App.Cookies.Loaded)
+            {
+                AutoOutfitsError = false;
+                return;
+            }
+
+            try
+            {
+                IsAutoOutfitsLoading = true;
+
+                List<AvatarOutfitService.Outfit> outfits =
+                    await AvatarOutfitService.GetOutfitsAsync();
+
+                _userId = AvatarOutfitService.UserId;
+
+                OutfitOptions.Clear();
+                OutfitOptions.Add(new AutoOutfitOption { Id = 0, Name = Strings.Menu_Appearance_AutoOutfit_None });
+
+                foreach (var outfit in outfits)
+                {
+                    OutfitOptions.Add(new AutoOutfitOption
+                    {
+                        Id = outfit.Id,
+                        Name = outfit.Name,
+                        ThumbnailUrl = outfit.ThumbnailUrl
+                    });
+                }
+
+                _autoOutfitsLoaded = true;
+                AutoOutfitsError = false;
+
+                await RemoveDeletedOutfitsAsync();
+                SyncSelection();
+                await RefreshAssignedPlacesAsync();
+            }
+            catch (Exception ex)
+            {
+                App.Logger.Error($"Failed to load saved outfits: {ex.Message}");
+                AutoOutfitsError = true;
+            }
+            finally
+            {
+                IsAutoOutfitsLoading = false;
+            }
+        }
+
+        private string _gameSearchQuery = "";
+        private int _gameSearchGeneration;
+        private bool _isGameSearchLoading;
+        private bool _isGameSearchFlyoutOpen;
+        private bool _suppressGameSearch;
+
+        public ObservableCollection<OmniSearchContent> GameSearchResults { get; } = [];
+
+        public bool IsGameSearchLoading
+        {
+            get => _isGameSearchLoading;
+            private set => SetProperty(ref _isGameSearchLoading, value);
+        }
+
+        public bool IsGameSearchFlyoutOpen
+        {
+            get => _isGameSearchFlyoutOpen;
+            set => SetProperty(ref _isGameSearchFlyoutOpen, value);
+        }
+
+        public string GameSearchQuery
+        {
+            get => _gameSearchQuery;
+            set
+            {
+                if (_gameSearchQuery == value)
+                    return;
+
+                _gameSearchQuery = value;
+                OnPropertyChanged(nameof(GameSearchQuery));
+
+                if (_suppressGameSearch)
+                    return;
+
+                _ = RunGameSearchAsync();
+            }
+        }
+
+        public void SelectGameResult(OmniSearchContent result)
+        {
+            _suppressGameSearch = true;
+            try
+            {
+                GameSearchQuery = result.Name ?? "";
+            }
+            finally
+            {
+                _suppressGameSearch = false;
+            }
+
+            _gameSearchGeneration++;
+
+            if (result.RootPlaceId > 0 && !string.IsNullOrWhiteSpace(result.Name))
+                _placeNames[result.RootPlaceId] = result.Name;
+
+            AutoOutfitPlaceId = result.RootPlaceId.ToString(CultureInfo.InvariantCulture);
+            IsGameSearchFlyoutOpen = false;
+            ClearGameSearchResults();
+        }
+
+        private async Task RunGameSearchAsync()
+        {
+            int generation = ++_gameSearchGeneration;
+
+            try
+            {
+                await Task.Delay(500);
+
+                if (generation != _gameSearchGeneration)
+                    return;
+
+                string query = _gameSearchQuery.Trim();
+                if (query.Length < 3)
+                    return;
+
+                IsGameSearchLoading = true;
+
+                List<OmniSearchContent> results = await FindGamesAsync(query);
+                if (generation != _gameSearchGeneration)
+                    return;
+
+                await LoadGameThumbnailsAsync(results);
+                if (generation != _gameSearchGeneration)
+                    return;
+
+                ClearGameSearchResults();
+
+                foreach (OmniSearchContent result in results)
+                    GameSearchResults.Add(result);
+
+                IsGameSearchFlyoutOpen = GameSearchResults.Count > 0;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.Error($"Game search failed: {ex.Message}");
+            }
+            finally
+            {
+                if (generation == _gameSearchGeneration)
+                    IsGameSearchLoading = false;
+            }
+        }
+
+        private static async Task<List<OmniSearchContent>> FindGamesAsync(string query)
+        {
+            if (long.TryParse(query, NumberStyles.None, CultureInfo.InvariantCulture, out long placeId) && placeId > 0)
+            {
+                try
+                {
+                    long? universeId = await UniverseDetails.ResolveUniverseId(placeId);
+
+                    if (universeId is not null)
+                    {
+                        await UniverseDetails.FetchSingle(universeId.Value);
+
+                        if (UniverseDetails.LoadFromCache(universeId.Value)?.Data is { } game)
+                        {
+                            return
+                            [
+                                new OmniSearchContent
+                                {
+                                    UniverseId = (ulong)universeId.Value,
+                                    RootPlaceId = game.RootPlaceId != 0 ? game.RootPlaceId : placeId,
+                                    Name = game.Name
+                                }
+                            ];
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.Error($"Failed to look up place {placeId}: {ex.Message}");
+                }
+            }
+
+            return await GameSearching.GetGameSearchResultsAsync(query);
+        }
+
+        private static async Task LoadGameThumbnailsAsync(List<OmniSearchContent> results)
+        {
+            var requests = results.Select(result => new ThumbnailRequest
+            {
+                TargetId = (ulong)result.RootPlaceId,
+                Type = ThumbnailType.PlaceIcon,
+                Size = ThumbnailSize.Large,
+                Format = ThumbnailFormat.Png
+            }).ToList();
+
+            string?[]? urls = await Thumbnails.GetThumbnailUrlsAsync(requests, default);
+            if (urls is null)
+                return;
+
+            for (int i = 0; i < results.Count && i < urls.Length; i++)
+            {
+                if (string.IsNullOrEmpty(urls[i]))
+                    continue;
+
+                try
+                {
+                    byte[] bytes = await App.HttpClient.GetByteArrayAsync(new Uri(urls[i]!));
+                    using var stream = new MemoryStream(bytes);
+                    results[i].ThumbnailBitmap = new Bitmap(stream);
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.Warn($"Failed to load game icon: {ex.Message}");
+                }
+            }
+        }
+
+        private void ClearGameSearchResults()
+        {
+            foreach (OmniSearchContent result in GameSearchResults)
+                result.ThumbnailBitmap?.Dispose();
+
+            GameSearchResults.Clear();
         }
 
         public IEnumerable<BootstrapperStyle> Dialogs { get; } = BootstrapperStyleEx.Selections;

@@ -12,7 +12,10 @@ SPDX-License-Identifier: MPL-2.0
     xmlns:l="using:Froststrap.UI.Localisation"
     xmlns:gv="using:Froststrap.UI.ViewModels"
     xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
+    xmlns:ui="using:FluentAvalonia.UI.Controls"
     xmlns:vm="using:Froststrap.UI.ViewModels.Settings"
+    xmlns:apis="using:Froststrap.Models.APIs.Roblox"
+    xmlns:utility="using:Froststrap.UI.Utility"
     x:DataType="vm:AppearanceViewModel"
     HorizontalAlignment="Stretch"
     VerticalAlignment="Stretch">
@@ -331,6 +334,176 @@ SPDX-License-Identifier: MPL-2.0
                         Header="{l:Tr Menu_Integrations_IconChange_Title}"
                         Description="{l:Tr Menu_Integrations_IconChange_Description}"
                         IsChecked="{Binding AutoChangeIcon}" />
+                </StackPanel>
+            </controls:CardExpander>
+
+            <controls:SectionHeader
+                Title="Avatar"
+                Description="Wear a saved Roblox outfit automatically when joining a place." />
+
+            <controls:CardExpander
+                Header="{l:Tr Menu_Appearance_AutoOutfit_Title}"
+                Description="{l:Tr Menu_Appearance_AutoOutfit_Description}"
+                IsExpanded="{Binding AutoOutfitEnabled, Mode=OneWay}"
+                Classes="NoUserExpansion">
+                <controls:CardExpander.HeaderContent>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <ic:Lucide
+                            Icon="TriangleAlert"
+                            StrokeBrush="Orange"
+                            IsVisible="{Binding !HasAccount}"
+                            ToolTip.Tip="{l:Tr Menu_Appearance_AutoOutfit_NoAccount}"
+                            VerticalAlignment="Center" />
+                        <ToggleSwitch
+                            IsChecked="{Binding AutoOutfitEnabled, Mode=TwoWay}"
+                            IsEnabled="{Binding HasAccount}" />
+                    </StackPanel>
+                </controls:CardExpander.HeaderContent>
+
+                <StackPanel IsEnabled="{Binding AutoOutfitEnabled}">
+                    <Grid ColumnDefinitions="250,*" ColumnSpacing="8">
+                        <ListBox
+                            Grid.Column="0"
+                            Height="280"
+                            AutoScrollToSelectedItem="False"
+                            ItemsSource="{Binding AssignedPlaces}"
+                            SelectedItem="{Binding SelectedPlace, Mode=TwoWay}">
+                            <ListBox.Styles>
+                                <Style Selector="ListBoxItem">
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                </Style>
+                            </ListBox.Styles>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:AutoOutfitPlaceEntry">
+                                    <StackPanel
+                                        VerticalAlignment="Center"
+                                        ToolTip.Tip="{Binding PlaceId, StringFormat='Place ID: {0}'}">
+                                        <TextBlock Text="{Binding GameName}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock
+                                            Text="{Binding OutfitName}"
+                                            FontSize="11"
+                                            Opacity="0.6"
+                                            TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <StackPanel Grid.Column="1" Margin="0,4,0,0" Spacing="8">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                <Border
+                                    Width="96"
+                                    Height="96"
+                                    CornerRadius="8"
+                                    ClipToBounds="True"
+                                    Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                                    <Panel>
+                                        <Image Stretch="Uniform" utility:RemoteImage.SourceUrl="{Binding SelectedAutoOutfit.ThumbnailUrl}" />
+                                        <ic:Lucide
+                                            Icon="Ban"
+                                            Width="40"
+                                            Height="40"
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Center"
+                                            IsVisible="{Binding SelectedAutoOutfit.IsNone}" />
+                                    </Panel>
+                                </Border>
+                                <TextBlock
+                                    Grid.Column="1"
+                                    VerticalAlignment="Center"
+                                    FontWeight="SemiBold"
+                                    TextWrapping="Wrap"
+                                    Text="{Binding SelectedAutoOutfit.Name}" />
+                            </Grid>
+
+                            <StackPanel Spacing="6">
+                                <TextBlock
+                                    FontSize="12"
+                                    Opacity="0.6"
+                                    Text="{Binding AutoOutfitPlaceId, StringFormat='Place ID: {0}'}" />
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <AutoCompleteBox
+                                        x:Name="AvatarGameSearchBox"
+                                        HorizontalAlignment="Stretch"
+                                        Text="{Binding GameSearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                        ItemsSource="{Binding GameSearchResults}"
+                                        IsDropDownOpen="{Binding IsGameSearchFlyoutOpen, Mode=TwoWay}"
+                                        PlaceholderText="{l:Tr Menu_RegionSelector_FindGame}"
+                                        FilterMode="None">
+                                        <AutoCompleteBox.ItemTemplate>
+                                            <DataTemplate DataType="apis:OmniSearchContent">
+                                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" MaxWidth="300">
+                                                    <Border
+                                                        Grid.Column="0"
+                                                        Width="40"
+                                                        Height="40"
+                                                        Background="#10FFFFFF"
+                                                        ClipToBounds="True"
+                                                        CornerRadius="4">
+                                                        <Image Source="{Binding ThumbnailBitmap}" Stretch="UniformToFill" />
+                                                    </Border>
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                        <TextBlock
+                                                            Text="{Binding Name}"
+                                                            FontSize="14"
+                                                            FontWeight="SemiBold"
+                                                            TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock
+                                                            Text="{Binding RootPlaceId, StringFormat='ID: {0}'}"
+                                                            FontSize="11"
+                                                            Opacity="0.5" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </AutoCompleteBox.ItemTemplate>
+                                        <AutoCompleteBox.InnerLeftContent>
+                                            <ic:Lucide
+                                                Icon="Search"
+                                                Height="14"
+                                                Width="14"
+                                                Margin="8,0,0,0"
+                                                VerticalAlignment="Center" />
+                                        </AutoCompleteBox.InnerLeftContent>
+                                        <AutoCompleteBox.InnerRightContent>
+                                            <ui:FAProgressRing
+                                                IsActive="{Binding IsGameSearchLoading}"
+                                                IsVisible="{Binding IsGameSearchLoading}"
+                                                Width="16"
+                                                Height="16"
+                                                Margin="0,0,8,0"
+                                                VerticalAlignment="Center" />
+                                        </AutoCompleteBox.InnerRightContent>
+                                    </AutoCompleteBox>
+                                </Grid>
+                            </StackPanel>
+
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                <controls:IconButton
+                                    Grid.Column="0"
+                                    Icon="Shirt"
+                                    Content="{l:Tr Menu_Appearance_AutoOutfit_Choose}"
+                                    IsEnabled="{Binding HasSelectedPlace}"
+                                    Command="{Binding OpenOutfitPickerCommand}"
+                                    CommandParameter="{Binding $parent[Window]}"
+                                    HorizontalAlignment="Stretch" />
+                                <controls:IconButton
+                                    Grid.Column="1"
+                                    Classes="Danger"
+                                    Icon="Trash"
+                                    Content="{l:Tr Common_Delete}"
+                                    IsEnabled="{Binding HasSelectedEntry}"
+                                    Command="{Binding SelectedPlace.RemoveCommand}"
+                                    HorizontalAlignment="Stretch" />
+                            </Grid>
+
+                            <TextBlock
+                                FontSize="12"
+                                IsVisible="{Binding AutoOutfitsError}"
+                                Foreground="Orange"
+                                TextWrapping="Wrap"
+                                Text="{l:Tr Menu_Appearance_AutoOutfit_Error}" />
+                        </StackPanel>
+                    </Grid>
                 </StackPanel>
             </controls:CardExpander>
 

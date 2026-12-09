@@ -64,6 +64,8 @@ namespace Froststrap
     [JsonSerializable(typeof(ThumbnailResponse))]
     [JsonSerializable(typeof(GameDetailResponse))]
     [JsonSerializable(typeof(UniverseIdResponse))]
+    [JsonSerializable(typeof(OutfitPageResponse))]
+    [JsonSerializable(typeof(List<PlaceDetailsResponse>))]
     [JsonSerializable(typeof(GradientStops))]
     [JsonSerializable(typeof(GradientExport))]
     [JsonSerializable(typeof(VersionCacheEntry))]

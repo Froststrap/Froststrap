@@ -28,6 +28,15 @@ internal sealed class JoinPreparation(GameJoinData joinData, Func<IBootstrapperD
         App.Logger.Info($"Job ID: {joinData.JobId ?? "null"}");
         App.Logger.Info($"Access Code: {joinData.AccessCode ?? "null"}");
 
+        try
+        {
+            await Integrations.AccountManager.AvatarOutfitService.ApplyForPlaceAsync(joinData.PlaceId);
+        }
+        catch (Exception ex)
+        {
+            App.Logger.Warn($"Failed to change avatar: {ex.Message}");
+        }
+
         if (launchCommandLine.StartsWith("roblox://", StringComparison.Ordinal))
         {
             App.Logger.Info("Joining through roblox:// URI, skipping Better Matchmaking");

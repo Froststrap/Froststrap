@@ -93,6 +93,8 @@ namespace Froststrap.Models.Persistable
         public RobloxIcon RobloxIcon { get; set; } = RobloxIcon.IconDefault;
         public string RobloxTitle { get; set; } = "Roblox";
         public string RobloxIconCustomLocation { get; set; } = "";
+        public bool EnableAutoOutfit { get; set; }
+        public Dictionary<string, long> AutoOutfitPlaceOutfits { get; set; } = [];
 
         // Deployment Page
         public UpdateCheck UpdateChecks { get; set; } = UpdateCheck.Stable;

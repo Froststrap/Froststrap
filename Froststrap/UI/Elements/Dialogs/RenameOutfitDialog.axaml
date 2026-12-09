@@ -1,0 +1,36 @@
+<!--
+SPDX-FileCopyrightText: 2026 Froststrap
+
+SPDX-License-Identifier: MPL-2.0
+-->
+
+<base:AvaloniaWindow
+    x:Class="Froststrap.UI.Elements.Dialogs.RenameOutfitDialog"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:base="using:Froststrap.UI.Elements.Base"
+    xmlns:l="using:Froststrap.UI.Localisation"
+    Title="{l:Tr Menu_Appearance_AutoOutfit_Rename_Title}"
+    Width="420"
+    CanResize="False"
+    SizeToContent="Height"
+    WindowStartupLocation="CenterOwner">
+
+    <Grid RowDefinitions="Auto,Auto">
+        <StackPanel Margin="16" Spacing="8">
+            <TextBlock Text="{l:Tr Menu_Appearance_AutoOutfit_Rename_Name}" />
+            <TextBox x:Name="NameBox" />
+            <TextBlock
+                Text="{l:Tr Menu_Appearance_AutoOutfit_Rename_Description}"
+                FontSize="11"
+                Opacity="0.6" />
+        </StackPanel>
+
+        <Border Grid.Row="1" Padding="15" Background="{DynamicResource ControlFillColorDefaultBrush}">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="12">
+                <Button Content="{l:Tr Common_OK}" Width="100" Classes="accent" Click="OnOkClicked" />
+                <Button Content="{l:Tr Common_Cancel}" Width="100" Click="OnCancelClicked" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</base:AvaloniaWindow>
