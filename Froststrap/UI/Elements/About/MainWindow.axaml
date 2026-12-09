@@ -8,67 +8,160 @@ SPDX-License-Identifier: MPL-2.0
                      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                      xmlns:gv="using:Froststrap.UI.ViewModels"
                      xmlns:base="using:Froststrap.UI.Elements.Base"
+                     xmlns:controls="using:Froststrap.UI.Elements.Controls"
                      xmlns:l="using:Froststrap.UI.Localisation"
                      xmlns:vm="using:Froststrap.UI.ViewModels.About"
                      xmlns:ui="using:FluentAvalonia.UI.Controls"
                      xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
+                     xmlns:transitions="using:Froststrap.UI.Utility"
                      x:Class="Froststrap.UI.Elements.About.MainWindow"
                      x:DataType="vm:MainWindowViewModel"
                      Title="{l:Tr About_Title}"
+                     WindowDecorationsTheme="{StaticResource SettingsWindowDecorationsTheme}"
                      MinWidth="800" MinHeight="300" Width="740" Height="440"
                      WindowStartupLocation="CenterScreen" CanResize="True">
 
-    <Grid x:Name="RootGrid" RowDefinitions="Auto,*">
-        <Panel
+    <Grid RowDefinitions="Auto,*,56">
+        <Border
             Grid.Row="0"
             Height="{x:Static gv:GlobalViewModel.TitlebarHeight}"
+            Padding="{Binding TitlebarPadding}"
             Background="{DynamicResource ControlFillColorDefaultBrush}"
-            PointerPressed="TitleBarGrid_PointerPressed"
-            IsVisible="{x:Static gv:GlobalViewModel.IsWindowsOrMacOS}"
-        />
+            PointerPressed="TitleBarGrid_PointerPressed">
+            <Grid ColumnDefinitions="Auto, *">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <controls:IconButton
+                        Icon="PanelLeft"
+                        Click="ToggleSidebar"
+                        Width="{x:Static gv:GlobalViewModel.TitlebarButtonSize}"
+                        Height="{x:Static gv:GlobalViewModel.TitlebarButtonSize}"
+                        Padding="0"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        IconSize="14" />
+                    <StackPanel
+                        Classes="pageTitle"
+                        Classes.paneClosed="{Binding !#NavView.IsPaneOpen}"
+                        Orientation="Horizontal"
+                        Spacing="14"
+                        VerticalAlignment="Center">
+                        <StackPanel.Styles>
+                            <Style Selector="StackPanel.pageTitle">
+                                <Setter Property="Margin" Value="{Binding OpenSidebarTitleMargin}" />
+                                <Setter Property="Transitions">
+                                    <Transitions>
+                                        <ThicknessTransition Property="Margin" Duration="0:0:0.2" Easing="CubicEaseOut" />
+                                    </Transitions>
+                                </Setter>
+                            </Style>
+                            <Style Selector="StackPanel.pageTitle.paneClosed">
+                                <Setter Property="Margin" Value="8,0,0,0" />
+                            </Style>
+                        </StackPanel.Styles>
+                        <ic:Lucide
+                            Icon="{Binding CurrentPageIcon}"
+                            Width="14"
+                            Height="14"
+                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                            VerticalAlignment="Center" />
+                        <TextBlock
+                            FontSize="{x:Static gv:GlobalViewModel.TitlebarTextSize}"
+                            FontWeight="SemiBold"
+                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                            Text="{Binding CurrentPageTitle}" />
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </Border>
 
-        <Grid Grid.Row="1" Name="MainGrid">
-            <ui:FANavigationView Name="NavView"
-                                 Background="{DynamicResource ControlFillColorDefaultBrush}"
-                                 PaneDisplayMode="Left"
-                                 IsSettingsVisible="False"
-                                 OpenPaneLength="160"
-                                 ItemInvoked="NavView_ItemInvoked">
-                <ui:FANavigationView.Styles>
-                    <Style Selector="ui|FANavigationView /template/ ScrollViewer#MenuItemsScrollViewer">
-                        <Setter Property="VerticalScrollBarVisibility" Value="Hidden"/>
-                    </Style>
-                </ui:FANavigationView.Styles>
-                <ui:FANavigationView.MenuItems>
-                    <ui:FANavigationViewItem Tag="about" Content="{l:Tr Menu_About_Title}">
-                        <ui:FANavigationViewItem.Icon>
-                            <ic:Lucide Icon="CircleAlert" Width="20" Height="20" />
-                        </ui:FANavigationViewItem.Icon>
-                    </ui:FANavigationViewItem>
+        <ui:FANavigationView
+            Name="NavView"
+            Grid.Row="1"
+            Background="{DynamicResource ControlFillColorDefaultBrush}"
+            ItemInvoked="NavView_ItemInvoked"
+            OpenPaneLength="160">
+            <ui:FANavigationView.Styles>
+                <Style Selector="ui|FANavigationView /template/ ScrollViewer#MenuItemsScrollViewer">
+                    <Setter Property="VerticalScrollBarVisibility" Value="Hidden"/>
+                </Style>
+            </ui:FANavigationView.Styles>
+            <ui:FANavigationView.MenuItems>
+                <ui:FANavigationViewItem Tag="about" Content="{l:Tr Menu_About_Title}">
+                    <ui:FANavigationViewItem.Icon>
+                        <ic:Lucide Icon="CircleAlert" Width="20" Height="20" />
+                    </ui:FANavigationViewItem.Icon>
+                </ui:FANavigationViewItem>
 
-                    <ui:FANavigationViewItem Tag="licenses" Content="{l:Tr About_Licenses_Title}">
-                        <ui:FANavigationViewItem.Icon>
-                            <ic:Lucide Icon="Copyright" Width="20" Height="20" />
-                        </ui:FANavigationViewItem.Icon>
-                    </ui:FANavigationViewItem>
-                </ui:FANavigationView.MenuItems>
+                <ui:FANavigationViewItem Tag="licenses" Content="{l:Tr About_Licenses_Title}">
+                    <ui:FANavigationViewItem.Icon>
+                        <ic:Lucide Icon="Copyright" Width="20" Height="20" />
+                    </ui:FANavigationViewItem.Icon>
+                </ui:FANavigationViewItem>
+            </ui:FANavigationView.MenuItems>
 
-                <ui:FANavigationView.FooterMenuItems>
-                    <ui:FANavigationViewItem Tag="onboarding" Content="{l:Tr About_Onboarding_Title}">
-                        <ui:FANavigationViewItem.Icon>
-                            <ic:Lucide Icon="Rocket" Width="20" Height="20" />
-                        </ui:FANavigationViewItem.Icon>
-                    </ui:FANavigationViewItem>
-                </ui:FANavigationView.FooterMenuItems>
+            <ui:FANavigationView.Content>
+                <TransitioningContentControl
+                    x:Name="PageContentControl"
+                    TextOptions.TextHintingMode="None"
+                    TextOptions.BaselinePixelAlignment="Unaligned"
+                    HorizontalContentAlignment="Stretch"
+                    VerticalAlignment="Stretch"
+                    Background="{DynamicResource LayerFillColorDefaultBrush}">
+                    <TransitioningContentControl.PageTransition>
+                        <transitions:FluentEntranceTransition VerticalOffset="40" Duration="0:0:0.25" />
+                    </TransitioningContentControl.PageTransition>
+                </TransitioningContentControl>
+            </ui:FANavigationView.Content>
+        </ui:FANavigationView>
 
-                <ui:FANavigationView.Content>
-                    <TransitioningContentControl
-                        x:Name="PageContentControl"
-                        HorizontalAlignment="Stretch"
-                        VerticalAlignment="Stretch"
-                        Background="{DynamicResource LayerFillColorDefaultBrush}" />
-                </ui:FANavigationView.Content>
-            </ui:FANavigationView>
-        </Grid>
+        <Border
+            Grid.Row="2"
+            Height="56"
+            Padding="10,0"
+            Background="{DynamicResource ControlFillColorDefaultBrush}"
+            BorderBrush="{DynamicResource ControlStrokeColorDefault}"
+            BorderThickness="0,1,0,0">
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <controls:IconButton
+                    FontWeight="SemiBold"
+                    Height="36"
+                    Padding="20,0"
+                    IconSize="16"
+                    Icon="SquareArrowOutUpRight"
+                    Content="{l:Tr Menu_About_GithubRepository}"
+                    Command="{x:Static gv:GlobalViewModel.OpenWebpageCommand}"
+                    CommandParameter="https://github.com/Froststrap/Froststrap" />
+
+                <controls:IconButton
+                    FontWeight="SemiBold"
+                    Height="36"
+                    Padding="20,0"
+                    IconSize="16"
+                    Icon="CircleQuestionMark"
+                    Content="{l:Tr Menu_About_HelpInformation}"
+                    Command="{x:Static gv:GlobalViewModel.OpenWebpageCommand}"
+                    CommandParameter="https://corestrap.app/wiki" />
+
+                <controls:IconButton
+                    FontWeight="SemiBold"
+                    Height="36"
+                    Padding="20,0"
+                    IconSize="16"
+                    Icon="Flag"
+                    Content="{l:Tr Menu_About_ReportIssue}"
+                    Command="{x:Static gv:GlobalViewModel.OpenWebpageCommand}"
+                    CommandParameter="https://github.com/Froststrap/Froststrap/issues" />
+
+                <controls:IconButton
+                    FontWeight="SemiBold"
+                    Height="36"
+                    Padding="20,0"
+                    IconSize="16"
+                    Icon="Users"
+                    Content="{l:Tr Menu_About_DiscordServer}"
+                    Command="{x:Static gv:GlobalViewModel.OpenWebpageCommand}"
+                    CommandParameter="https://discord.gg/KdR9vpRcUN" />
+            </StackPanel>
+        </Border>
     </Grid>
 </base:AvaloniaWindow>

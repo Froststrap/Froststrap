@@ -6,6 +6,7 @@ SPDX-License-Identifier: MPL-2.0
 
 <Solution>
   <Project Path="./backend/backend.csproj" />
+  <Project Path="./backend/velopack/src/lib-csharp/Velopack.csproj" />
   <Project Path="./Froststrap/Froststrap.csproj" />
   <Project Path="./Froststrap.Core/Froststrap.Core.csproj" />
   <Project Path="./Froststrap.Localisation/Froststrap.Localisation.csproj" />

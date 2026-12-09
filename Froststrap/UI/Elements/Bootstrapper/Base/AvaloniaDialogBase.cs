@@ -8,6 +8,9 @@ using Froststrap.UI.Utility;
 using Froststrap.UI.ViewModels.Bootstrapper;
 using Avalonia.Media;
 using Froststrap.UI.ViewModels;
+using Windows.Win32;
+using Windows.Win32.Foundation;
+using Windows.Win32.Graphics.Dwm;
 
 namespace Froststrap.UI.Elements.Bootstrapper.Base
 {
@@ -91,10 +94,40 @@ namespace Froststrap.UI.Elements.Bootstrapper.Base
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             CanResize = false;
             ShowActivated = true;
-            WindowDecorations = WindowDecorations.BorderOnly;
+            WindowDecorations = GlobalViewModel.IsMacOS ? WindowDecorations.BorderOnly : WindowDecorations.None;
 
             TextOptions.SetTextRenderingMode(this, TextRenderingMode.Antialias);
             this.Closing += Dialog_Closing;
+        }
+
+        protected virtual bool UseSystemRoundedCorners => true;
+
+        protected override void OnOpened(EventArgs e)
+        {
+            base.OnOpened(e);
+
+            if (UseSystemRoundedCorners)
+                ApplyRoundedCorners();
+        }
+
+        private unsafe void ApplyRoundedCorners()
+        {
+            if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
+                return;
+
+            IntPtr hwnd = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+            if (hwnd == IntPtr.Zero)
+                return;
+
+            var preference = DWM_WINDOW_CORNER_PREFERENCE.DWMWCP_ROUND;
+            var result = PInvoke.DwmSetWindowAttribute(
+                new HWND(hwnd),
+                DWMWINDOWATTRIBUTE.DWMWA_WINDOW_CORNER_PREFERENCE,
+                &preference,
+                (uint)sizeof(DWM_WINDOW_CORNER_PREFERENCE));
+
+            if (result.Failed)
+                App.Logger.Warn($"Couldn't round the bootstrapper dialog's corners (0x{result.Value:X8})");
         }
 
         private void ApplyTaskbarState()

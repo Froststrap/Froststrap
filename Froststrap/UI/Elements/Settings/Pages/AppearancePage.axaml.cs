@@ -14,6 +14,6 @@ internal sealed partial class AppearancePage : UserControl
     {
         InitializeComponent();
 
-        AttachedToVisualTree += (_, _) => { if (!MainWindow.IsStagingPages) App.FrostRPC?.SetPage("Appearance"); };
+        MainWindow.OnShown(this, () => App.FrostRPC?.SetPage("Appearance"));
     }
 }

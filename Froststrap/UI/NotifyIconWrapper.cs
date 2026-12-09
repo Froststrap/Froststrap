@@ -111,6 +111,9 @@ internal sealed class NotifyIconWrapper : IDisposable
 
     private void OnTrayIconClicked(object? sender, EventArgs e)
     {
+        if (GlobalViewModel.IsLinux)
+            HandleDoubleClickAction();
+
         if (!GlobalViewModel.IsWindows)
             return;
 

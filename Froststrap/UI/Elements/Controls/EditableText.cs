@@ -12,8 +12,9 @@ using Avalonia.Threading;
 
 namespace Froststrap.UI.Elements.Controls;
 
-internal sealed class EditableText : Border
+internal sealed class EditableText : Border, IDisposable
 {
+    internal static Cursor Cur { get; }
     public static readonly StyledProperty<string?> TextProperty =
         AvaloniaProperty.Register<EditableText, string?>(nameof(Text), defaultBindingMode: BindingMode.TwoWay);
 
@@ -31,9 +32,10 @@ internal sealed class EditableText : Border
 
     static EditableText()
     {
+        Cur = new Cursor(StandardCursorType.Ibeam);
         FocusableProperty.OverrideDefaultValue<EditableText>(true);
         BackgroundProperty.OverrideDefaultValue<EditableText>(Brushes.Transparent);
-        CursorProperty.OverrideDefaultValue<EditableText>(new Cursor(StandardCursorType.Ibeam));
+        CursorProperty.OverrideDefaultValue<EditableText>(Cur);
     }
 
     public EditableText()
@@ -168,6 +170,8 @@ internal sealed class EditableText : Border
         editor = null;
         Child = display;
     }
+
+    public void Dispose() => Cur.Dispose();
 }
 
 internal sealed class EditCommittedEventArgs(string? oldText, string? newText) : EventArgs

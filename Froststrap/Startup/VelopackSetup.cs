@@ -11,7 +11,8 @@ internal static class VelopackSetup
     public static void Run()
     {
         var builder = VelopackApp.Build()
-            .SetAutoApplyOnStartup(false);
+            .SetAutoApplyOnStartup(false)
+            .OnUpdateFailed(UpdaterManager.RecordFailedUpdate);
 
         if (OperatingSystem.IsWindows())
         {

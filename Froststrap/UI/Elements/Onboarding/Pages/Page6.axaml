@@ -18,39 +18,23 @@ SPDX-License-Identifier: MPL-2.0
             <TextBlock
                 Text="Please take the time to read our FAQ that will most likely answer your question. If your question is still not answered feel free to join our Discord."
                 TextWrapping="Wrap"
-                Foreground="#D0D0E0"
+                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                 Margin="0,0,0,8"
                 />
 
             <ItemsControl ItemsSource="{Binding FaqItems}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:FaqItem">
-                        <Expander
-                            IsExpanded="{Binding IsExpanded}"
-                            HorizontalAlignment="Stretch"
-                            HorizontalContentAlignment="Stretch"
-                            CornerRadius="6"
-                            Margin="0,0,0,8"
+                        <controls:CardExpander
+                            Header="{Binding Question}"
+                            IsExpanded="{Binding IsExpanded, Mode=TwoWay}"
                             >
-                            <Expander.Header>
-                                <Grid ColumnDefinitions="*">
-                                    <TextBlock
-                                        Text="{Binding Question}"
-                                        TextWrapping="Wrap"
-                                        FontWeight="SemiBold"
-                                        Foreground="#E0E0E0"
-                                        />
-                                </Grid>
-                            </Expander.Header>
-
-                            <Border Padding="4" CornerRadius="4" Margin="0,4,0,0" >
-                                <controls:MarkdownTextBlock
-                                    MarkdownText="{Binding Answer}"
-                                    TextWrapping="Wrap"
-                                    Foreground="#B0B0C0"
-                                    />
-                            </Border>
-                        </Expander>
+                            <controls:MarkdownTextBlock
+                                MarkdownText="{Binding Answer}"
+                                TextWrapping="Wrap"
+                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                />
+                        </controls:CardExpander>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>

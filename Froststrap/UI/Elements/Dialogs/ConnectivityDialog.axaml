@@ -8,6 +8,7 @@ SPDX-License-Identifier: MPL-2.0
                      xmlns="https://github.com/avaloniaui"
                      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                      xmlns:base="using:Froststrap.UI.Elements.Base"
+                     xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
                      xmlns:md="using:Froststrap.UI.Elements.Controls"
                      xmlns:l="using:Froststrap.UI.Localisation"
                      Width="480"
@@ -17,8 +18,8 @@ SPDX-License-Identifier: MPL-2.0
 
     <Grid RowDefinitions="*,Auto">
         <Grid Grid.Row="0" Margin="16" ColumnDefinitions="Auto,*">
-            <Image x:Name="IconImage" Grid.Column="0" Width="32" Height="32"
-                   Margin="0,0,15,0" VerticalAlignment="Top" RenderOptions.BitmapInterpolationMode="HighQuality" />
+            <ic:Lucide x:Name="IconImage" Grid.Column="0" Width="32" Height="32"
+                       Margin="0,0,15,0" VerticalAlignment="Top" StrokeThickness="2" />
 
             <StackPanel Grid.Column="1">
                 <TextBlock x:Name="TitleTextBlock" Text="? is unable to connect to ?"

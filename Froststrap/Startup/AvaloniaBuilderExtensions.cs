@@ -4,31 +4,59 @@
 
 using Froststrap;
 using Avalonia;
+using Avalonia.Media;
+#if __linux__
 using NLog;
+#endif
 
 namespace Froststrap.Startup;
 
 internal static class AvaloniaBuilderExtensions
 {
-    private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
+#if __linux__
+    private static readonly FroststrapLogger Logger = FroststrapLogger.For(typeof(AvaloniaBuilderExtensions).FullName!);
+#endif
+
+    public static AppBuilder UsePlatform(this AppBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+
+#if _WIN32
+        builder = builder.UseWin32();
+#elif __APPLE__
+        builder = builder.UseAvaloniaNative();
+#elif __linux__
+        builder = builder.UseX11();
+#else
+#error Froststrap is built for Windows, Linux or macOS
+#endif
+
+
+        return builder.UseSkia().UseHarfBuzz();
+    }
+
+    public static AppBuilder UseInterFont(this AppBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+
+        return builder
+            .ConfigureFonts(fontManager => fontManager.AddFontCollection(
+                new Avalonia.Media.Fonts.EmbeddedFontCollection(
+                    new Uri("fonts:Inter"),
+                    new Uri("avares://Froststrap/Resources/Fonts/Inter")))
+            )
+            .With(new FontManagerOptions { DefaultFamilyName = "fonts:Inter#Inter" });
+    }
 
     public static AppBuilder ConfigurePlatformRendering(this AppBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
 
-        if (OperatingSystem.IsMacOS())
-            builder = ConfigureMacOS(builder);
-
-        if (OperatingSystem.IsLinux())
-            builder = ConfigureLinux(builder);
-
-        if (OperatingSystem.IsWindows())
-            builder = ConfigureWindows(builder);
-
-        return builder;
+        return Configure(builder);
     }
 
-    private static AppBuilder ConfigureMacOS(AppBuilder builder)
+#if __APPLE__
+    private static AppBuilder Configure(AppBuilder builder)
     {
         return builder.With(new AvaloniaNativePlatformOptions
         {
@@ -44,8 +72,10 @@ internal static class AvaloniaBuilderExtensions
             },
         });
     }
+#endif
 
-    private static AppBuilder ConfigureLinux(AppBuilder builder)
+#if __linux__
+    private static AppBuilder Configure(AppBuilder builder)
     {
         builder = builder.With(new X11PlatformOptions
         {
@@ -73,8 +103,10 @@ internal static class AvaloniaBuilderExtensions
 
         return builder;
     }
+#endif
 
-    private static AppBuilder ConfigureWindows(AppBuilder builder)
+#if _WIN32
+    private static AppBuilder Configure(AppBuilder builder)
     {
         // https://docs.avaloniaui.net/docs/platform-specific-guides/windows#rendering-mode
         //
@@ -96,4 +128,5 @@ internal static class AvaloniaBuilderExtensions
             RenderingMode = renderingModes
         });
     }
+#endif
 }

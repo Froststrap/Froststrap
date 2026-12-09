@@ -70,7 +70,7 @@ internal sealed class BootstrapperProgress(Func<IBootstrapperDialog?> dialog, Fu
     {
         await Frontend.ShowConnectivityDialog(
             Strings.Dialog_Connectivity_UnableToDownload,
-            String.Format(CultureInfo.InvariantCulture, Strings.Dialog_Connectivity_UnableToDownloadReason, "[https://github.com/bloxstraplabs/bloxstrap/wiki/Bloxstrap-is-unable-to-download-Roblox](https://github.com/bloxstraplabs/bloxstrap/wiki/Bloxstrap-is-unable-to-download-Roblox)"),
+            String.Format(CultureInfo.InvariantCulture, Strings.Dialog_Connectivity_UnableToDownloadReason, "[https://corestrap.app/wiki/help/corestrap-cannot-download-roblox](https://corestrap.app/wiki/help/corestrap-cannot-download-roblox)"),
             MessageBoxImage.Error,
             exception
         );

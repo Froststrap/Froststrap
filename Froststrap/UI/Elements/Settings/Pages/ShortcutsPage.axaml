@@ -17,50 +17,49 @@ SPDX-License-Identifier: MPL-2.0
     xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
     x:DataType="vm:ShortcutsViewModel">
 
-    <ScrollViewer VerticalScrollBarVisibility="Hidden">
+    <ScrollViewer
+        Grid.Row="1"
+        VerticalScrollBarVisibility="Hidden"
+        IsScrollInertiaEnabled="True"
+    >
         <StackPanel Margin="14,10">
-            <controls:ToggleOption
-                Header="{l:Tr Menu_Shortcuts_ExtractIcons_Title}"
-                Description="{l:Tr Menu_Shortcuts_ExtractIcons_Description, Args='https://bloxstraplabs.com/wiki/info/using-roblox-icons-for-shortcuts/'}"
-                HelpLink="https://bloxstraplabs.com/wiki/info/using-roblox-icons-for-shortcuts/"
-                IsChecked="{Binding ExtractIconsTask.NewState}" />
-
             <controls:SectionHeader
                 Title="{l:Tr Menu_Shortcuts_General_Title}"
                 Description="{l:Tr Menu_Shortcuts_General_Description}"
-                Margin="0,4,0,4" />
+                Margin="0,0,0,4" />
 
-            <UniformGrid Rows="1" ColumnSpacing="8">
-                <controls:ToggleOption
-                    x:Name="DesktopOption"
-                    Header="{l:Tr Common_Shortcuts_Desktop}"
-                    IsChecked="{Binding DesktopIconTask.NewState}" />
+            <controls:ToggleOption
+                x:Name="DesktopOption"
+                Header="{l:Tr Common_Shortcuts_Desktop}"
+                IsChecked="{Binding DesktopIconTask.NewState}" />
 
-                <controls:ToggleOption
-                    x:Name="StartMenuOption"
-                    Header="{l:Tr Common_Shortcuts_StartMenu}"
-                    IsVisible="{x:Static gv:GlobalViewModel.IsWindows}"
-                    IsChecked="{Binding StartMenuIconTask.NewState}" />
-            </UniformGrid>
+            <controls:ToggleOption
+                x:Name="StartMenuOption"
+                Header="{l:Tr Common_Shortcuts_StartMenu}"
+                IsVisible="{x:Static gv:GlobalViewModel.IsWindows}"
+                IsChecked="{Binding StartMenuIconTask.NewState}" />
 
             <controls:SectionHeader
                 Title="{l:Tr Menu_Shortcuts_Function_Title}"
                 Description="{l:Tr Menu_Shortcuts_Function_Description}" />
 
-            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
-                <controls:ToggleOption Grid.Column="0" Header="{l:Tr LaunchMenu_LaunchRoblox}" IsChecked="{Binding PlayerIconTask.NewState}" />
+            <controls:ToggleOption Header="{l:Tr LaunchMenu_LaunchRoblox}" IsChecked="{Binding PlayerIconTask.NewState}" />
 
-                <controls:ToggleOption
-                    Grid.Column="1"
-                    Header="{l:Tr LaunchMenu_LaunchRobloxStudio}"
-                    IsChecked="{Binding StudioIconTask.NewState}" />
+            <controls:ToggleOption
+                Header="{l:Tr LaunchMenu_LaunchRobloxStudio}"
+                IsChecked="{Binding StudioIconTask.NewState}" />
 
-                <controls:ToggleOption Grid.Column="2" Header="{l:Tr Menu_Title}" IsChecked="{Binding SettingsIconTask.NewState}" />
-            </Grid>
+            <controls:ToggleOption Header="{l:Tr Menu_Title}" IsChecked="{Binding SettingsIconTask.NewState}" />
 
             <controls:SectionHeader
                 Title="{l:Tr Common_Miscellaneous}"
                 Description="{l:Tr Menu_Shortcuts_Misc_Description}" />
+
+            <controls:ToggleOption
+                Header="{l:Tr Menu_Shortcuts_ExtractIcons_Title}"
+                Description="{l:Tr Menu_Shortcuts_ExtractIcons_Description, Args='https://corestrap.app/wiki/info/using-roblox-icons-for-shortcuts'}"
+                HelpLink="https://corestrap.app/wiki/info/using-roblox-icons-for-shortcuts"
+                IsChecked="{Binding ExtractIconsTask.NewState}" />
 
             <controls:CardExpander
                 Header="{l:Tr Menu_Shortcuts_GameShortcut_Title}"

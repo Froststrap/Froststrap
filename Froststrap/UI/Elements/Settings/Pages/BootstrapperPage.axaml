@@ -15,7 +15,11 @@ SPDX-License-Identifier: MPL-2.0
     xmlns:gv="using:Froststrap.UI.ViewModels"
     xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
     x:DataType="vm:BootstrapperViewModel">
-    <ScrollViewer VerticalScrollBarVisibility="Hidden">
+    <ScrollViewer
+        Grid.Row="1"
+        VerticalScrollBarVisibility="Hidden"
+        IsScrollInertiaEnabled="True"
+    >
         <StackPanel Margin="14,10">
             <controls:ToggleOption
                 Header="{l:Tr Menu_Bootstrapper_ConfirmLaunches_Title}"
@@ -229,8 +233,8 @@ SPDX-License-Identifier: MPL-2.0
                         IsChecked="{Binding CleanerLogs}" />
 
                     <controls:ToggleOption
-                        Header="{l:Tr Menu_Bootstrapper_Cleaner_IncludeBloxstrap_Title}"
-                        Description="{l:Tr Menu_Bootstrapper_Cleaner_IncludeBloxstrap_Description}"
+                        Header="{l:Tr Menu_Bootstrapper_Cleaner_IncludeFroststrap_Title}"
+                        Description="{l:Tr Menu_Bootstrapper_Cleaner_IncludeFroststrap_Description}"
                         IsChecked="{Binding CleanerFroststrap}" />
                 </StackPanel>
             </controls:CardExpander>

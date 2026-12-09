@@ -11,7 +11,7 @@ namespace Froststrap.Cli;
 
 internal sealed class CliInvocation
 {
-    private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
+    private static readonly FroststrapLogger Logger = FroststrapLogger.For(typeof(CliInvocation).FullName!);
 
     private readonly string[] _args;
     private readonly ParseResult _parseResult;

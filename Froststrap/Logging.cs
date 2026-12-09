@@ -22,6 +22,8 @@ namespace Froststrap
         private const string ConsoleLayout =
             """${froststrap-date} ${froststrap-level} ${froststrap-message} ${froststrap-exception}""";
 
+        public const string CallsiteProperty = "Callsite";
+
         public static bool Initialized => LogManager.Configuration != null;
 
         public static void Configure(string logRoot)
@@ -205,18 +207,21 @@ namespace Froststrap
         }
     }
 
+    /// <summary>
+    /// Renders "Type.Method" from an explicit <see cref="Logging.CallsiteProperty"/> or the caller info that
+    /// <see cref="FroststrapLogger"/> records at compile time, falling back to the logger name. Deliberately
+    /// not <c>IUsesStackTrace</c>: that makes NLog capture a stack trace for every event.
+    /// </summary>
     [LayoutRenderer("froststrap-callsite")]
-    internal sealed class FroststrapCallsiteRenderer : LayoutRenderer, IUsesStackTrace
+    internal sealed class FroststrapCallsiteRenderer : LayoutRenderer
     {
-        public StackTraceUsage StackTraceUsage => StackTraceUsage.WithCallSite | StackTraceUsage.WithCallSiteClassName;
-
         protected override void Append(StringBuilder builder, LogEventInfo logEvent)
         {
-            if (logEvent.Properties.TryGetValue("RustCallsite", out var rust)
-                && rust is string native
-                && !string.IsNullOrWhiteSpace(native))
+            if (logEvent.Properties.TryGetValue(Logging.CallsiteProperty, out var explicitCallsite)
+                && explicitCallsite is string callsite
+                && !string.IsNullOrWhiteSpace(callsite))
             {
-                builder.Append(native);
+                builder.Append(callsite);
                 return;
             }
 
@@ -229,53 +234,7 @@ namespace Froststrap
                 return;
             }
 
-            if (logEvent.StackTrace is { } trace)
-            {
-                foreach (StackFrame frame in trace.GetFrames())
-                {
-                    if (!TryResolve(frame, out string typeName, out string methodName))
-                        continue;
-
-                    if (typeName == "NLog" || typeName.StartsWith("NLog.", StringComparison.Ordinal))
-                        continue;
-
-                    builder.Append(Shorten(typeName));
-                    builder.Append('.');
-                    builder.Append(CleanMethod(methodName, typeName));
-                    return;
-                }
-            }
-
             builder.Append(logEvent.LoggerName);
-        }
-
-        private static bool TryResolve(StackFrame frame, out string typeName, out string methodName)
-        {
-            typeName = string.Empty;
-            methodName = string.Empty;
-
-            DiagnosticMethodInfo? info = DiagnosticMethodInfo.Create(frame);
-            if (info is not null
-                && !string.IsNullOrEmpty(info.DeclaringTypeName)
-                && !string.IsNullOrEmpty(info.Name))
-            {
-                typeName = info.DeclaringTypeName;
-                methodName = info.Name;
-                return true;
-            }
-
-            string text = frame.ToString();
-            int paren = text.IndexOf('(', StringComparison.Ordinal);
-            if (paren >= 0)
-                text = text[..paren];
-
-            int lastDot = text.LastIndexOf('.');
-            if (lastDot <= 0)
-                return false;
-
-            typeName = text[..lastDot];
-            methodName = text[(lastDot + 1)..];
-            return true;
         }
 
         private static string Shorten(string full)
@@ -284,7 +243,7 @@ namespace Froststrap
             if (plus >= 0)
                 full = full[..plus];
 
-            int dot = full.LastIndexOf('.');
+            int dot = full.LastIndexOf('.', StringComparison.Ordinal);
             if (dot >= 0)
                 full = full[(dot + 1)..];
 
@@ -299,8 +258,8 @@ namespace Froststrap
         {
             if (methodName == "MoveNext" && typeName is not null)
             {
-                int open = typeName.LastIndexOf('<');
-                int close = open >= 0 ? typeName.IndexOf('>', open + 1) : -1;
+                int open = typeName.LastIndexOf('<', StringComparison.Ordinal);
+                int close = open >= 0 ? typeName.IndexOf('>', open + 1, StringComparison.Ordinal) : -1;
                 if (close > open)
                     methodName = typeName[(open + 1)..close];
             }

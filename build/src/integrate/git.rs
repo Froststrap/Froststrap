@@ -4,20 +4,22 @@
 
 use std::sync::OnceLock;
 
-use crate::utils::process;
-
 pub struct GitInfo {
-    pub commit: String,
-    pub branch: String,
-    pub dir: String,
+    pub commit: Option<String>,
+    pub branch: Option<String>,
+    pub dir: Option<String>,
 }
 
 pub fn git(args: &[&str]) -> Option<String> {
-    let p = process("git", args.iter().copied()).exec().ok()?;
-    if !p.success() {
+    let output = std::process::Command::new("git").args(args).output().ok()?;
+
+    if !output.status.success() {
         return None;
     }
-    let out = p.stdout().trim();
+
+    let out = String::from_utf8_lossy(&output.stdout);
+    let out = out.trim();
+
     (!out.is_empty()).then(|| out.to_string())
 }
 
@@ -35,13 +37,12 @@ pub fn info() -> &'static GitInfo {
                 (std::env::var("GITHUB_REF_TYPE").as_deref() == Ok("branch"))
                     .then(|| std::env::var("GITHUB_REF_NAME").ok())
                     .flatten()
-            })
-            .unwrap_or_else(|| "detached".into());
+            });
 
         GitInfo {
-            commit: git(&["rev-parse", "HEAD"]).unwrap_or_else(|| "unknown".into()),
+            commit: git(&["rev-parse", "HEAD"]),
             branch,
-            dir: crate::path::git_root().to_string_lossy().into_owned(),
+            dir: git(&["rev-parse", "--show-toplevel"]),
         }
     })
 }

@@ -15,7 +15,11 @@ SPDX-License-Identifier: MPL-2.0
     xmlns:models="using:Froststrap.Models"
     x:DataType="vm:IntegrationsViewModel">
 
-    <ScrollViewer VerticalScrollBarVisibility="Hidden">
+    <ScrollViewer
+        Grid.Row="1"
+        VerticalScrollBarVisibility="Hidden"
+        IsScrollInertiaEnabled="True"
+    >
         <StackPanel Margin="14,10">
             <controls:SectionHeader
                 Title="{l:Tr Menu_Integrations_ActivityTracking}"
@@ -72,8 +76,8 @@ SPDX-License-Identifier: MPL-2.0
 
                     <controls:ToggleOption
                         Header="{l:Tr Menu_Integrations_DesktopApp_Title}"
-                        Description="{l:Tr Menu_Integrations_DesktopApp_Description, Args='https://bloxstraplabs.com/wiki/features/dont-exit-to-desktop-app/'}"
-                        HelpLink="https://bloxstraplabs.com/wiki/features/dont-exit-to-desktop-app/"
+                        Description="{l:Tr Menu_Integrations_DesktopApp_Description, Args='https://corestrap.app/wiki/features/dont-exit-to-desktop-app'}"
+                        HelpLink="https://corestrap.app/wiki/features/dont-exit-to-desktop-app"
                         IsChecked="{Binding DisableAppPatchEnabled}" />
 
                     <controls:OptionControl
@@ -110,7 +114,7 @@ SPDX-License-Identifier: MPL-2.0
 
             <controls:SectionHeader
                 Title="{l:Tr Common_DiscordRichPresence}"
-                Description="{l:Tr Menu_Integrations_RequiresActivityTracking, Args='https://bloxstraplabs.com/wiki/features/discord-rich-presence/'}" />
+                Description="{l:Tr Menu_Integrations_RequiresActivityTracking, Args='https://corestrap.app/wiki/features/discord-rich-presence'}" />
 
             <controls:ToggleOption
                 Header="{l:Tr Menu_Integrations_FroststrapRPC_Title}"
@@ -119,7 +123,7 @@ SPDX-License-Identifier: MPL-2.0
 
             <controls:CardExpander
                 Header="{l:Tr Common_Player}"
-                Description="{l:Tr Menu_Integrations_ShowGameActivity_Description, Args='https://bloxstraplabs.com/wiki/help/discord-rich-presence-not-working/'}"
+                Description="{l:Tr Menu_Integrations_ShowGameActivity_Description, Args='https://corestrap.app/wiki/help/discord-rich-presence-not-working'}"
                 IsExpanded="{Binding DiscordActivityEnabled, Mode=OneWay}"
                 IsEnabled="{Binding ActivityTrackingEnabled}"
                 Classes="NoUserExpansion">
@@ -217,7 +221,7 @@ SPDX-License-Identifier: MPL-2.0
 
                                 <controls:OptionControl Header="{l:Tr Menu_Integrations_Custom_AppLocation}">
                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Width="360">
-                                        <TextBox PlaceholderText="/bin/sh" Text="{Binding Location}" />
+                                        <TextBox PlaceholderText="{x:Static gv:GlobalViewModel.IntegrationLocationPlaceholder}" Text="{Binding Location}" />
                                         <controls:IconButton
                                             Grid.Column="1"
                                             Icon="Folder"
@@ -230,7 +234,7 @@ SPDX-License-Identifier: MPL-2.0
                                 <controls:OptionControl Header="{l:Tr Menu_Integrations_Custom_LaunchArgs}">
                                     <TextBox
                                         Width="360"
-                                        PlaceholderText="{l:Tr Menu_Integrations_Custom_LaunchArgs_Placeholder, Template='-c &quot;echo {0}&quot;'}"
+                                        PlaceholderText="{x:Static gv:GlobalViewModel.IntegrationArgsPlaceholder}"
                                         Text="{Binding LaunchArgs}" />
                                 </controls:OptionControl>
 

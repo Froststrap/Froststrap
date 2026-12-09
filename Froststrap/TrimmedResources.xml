@@ -1,0 +1,31 @@
+<!--
+SPDX-FileCopyrightText: 2026 Froststrap
+
+SPDX-License-Identifier: MPL-2.0
+-->
+
+<linker>
+  <assembly fullname="Avalonia.Controls.ColorPicker">
+    <resource name="Avalonia.Controls.ColorPicker.Themes.Fluent.ColorPicker.xaml" action="remove" />
+    <resource name="Avalonia.Controls.ColorPicker.Themes.Fluent.ColorPreviewer.xaml" action="remove" />
+    <resource name="Avalonia.Controls.ColorPicker.Themes.Fluent.ColorSlider.xaml" action="remove" />
+    <resource name="Avalonia.Controls.ColorPicker.Themes.Fluent.ColorSpectrum.xaml" action="remove" />
+    <resource name="Avalonia.Controls.ColorPicker.Themes.Fluent.ColorView.xaml" action="remove" />
+    <resource name="Avalonia.Controls.ColorPicker.Themes.Fluent.Fluent.xaml" action="remove" />
+    <resource name="Avalonia.Controls.ColorPicker.Themes.Simple.ColorPicker.xaml" action="remove" />
+    <resource name="Avalonia.Controls.ColorPicker.Themes.Simple.ColorPreviewer.xaml" action="remove" />
+    <resource name="Avalonia.Controls.ColorPicker.Themes.Simple.ColorSlider.xaml" action="remove" />
+    <resource name="Avalonia.Controls.ColorPicker.Themes.Simple.ColorSpectrum.xaml" action="remove" />
+    <resource name="Avalonia.Controls.ColorPicker.Themes.Simple.ColorView.xaml" action="remove" />
+    <resource name="Avalonia.Controls.ColorPicker.Themes.Simple.Simple.xaml" action="remove" />
+  </assembly>
+
+  <assembly fullname="System.Private.Xml">
+    <resource name="xhtml1-frameset.dtd" action="remove" />
+    <resource name="xhtml1-strict.dtd" action="remove" />
+    <resource name="xhtml1-transitional.dtd" action="remove" />
+    <resource name="xhtml-lat1.ent" action="remove" />
+    <resource name="xhtml-special.ent" action="remove" />
+    <resource name="xhtml-symbol.ent" action="remove" />
+  </assembly>
+</linker>

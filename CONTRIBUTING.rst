@@ -16,7 +16,7 @@ Quick start
 Required toolchains:
 
 - Rust (2024 edition)
-- .NET SDK 10
+- .NET SDK 11
 - On macOS: Xcode Command Line Tools & macOS 12 or newer
 
 If you use Nix, the flake at the repository root provides a development shell::

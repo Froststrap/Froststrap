@@ -560,7 +560,8 @@ namespace Froststrap.UI.Elements.Base
 
             foreach (var window in desktop.Windows)
             {
-                if (window is null)
+                // bootstrapper dialogs set their own backdrop and background (Fluent Aero, custom themes)
+                if (window is null or Bootstrapper.Base.AvaloniaDialogBase)
                     continue;
 
                 var state = BackdropStates.GetValue(window, static _ => new BackdropState());

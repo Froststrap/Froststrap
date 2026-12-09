@@ -58,14 +58,15 @@ namespace Froststrap.UI.Elements.Controls
         private Border? _container;
         private ContentPresenter? _presenter;
         private CancellationTokenSource? _animationCts;
+        private bool contentRealized;
 
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnPropertyChanged(change);
             if (change.Property == IsExpandedProperty)
-            {
                 UpdateVisualState();
-            }
+            else if (change.Property == ContentProperty && contentRealized && _presenter != null)
+                _presenter.Content = change.NewValue;
         }
 
         protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
@@ -74,6 +75,8 @@ namespace Froststrap.UI.Elements.Controls
 
             _container = e.NameScope.Find<Border>("PART_ContentContainer");
             _presenter = e.NameScope.Find<ContentPresenter>("PART_ContentPresenter");
+            if (contentRealized && _presenter != null)
+                _presenter.Content = Content;
 
             UpdateVisualState(animate: false);
         }
@@ -81,6 +84,12 @@ namespace Froststrap.UI.Elements.Controls
         private async void UpdateVisualState(bool animate = true)
         {
             if (_container == null || _presenter == null) return;
+
+            if (IsExpanded && !contentRealized)
+            {
+                contentRealized = true;
+                _presenter.Content = Content;
+            }
 
             _animationCts?.Cancel();
             _animationCts = null;
@@ -221,6 +230,32 @@ namespace Froststrap.UI.Elements.Controls
                     Easing = new CubicEaseOut()
                 }
             ];
+        }
+    }
+
+    internal sealed class ExpanderContentPanel : Panel
+    {
+        protected override Size MeasureOverride(Size availableSize)
+        {
+            var unconstrained = new Size(availableSize.Width, double.PositiveInfinity);
+            double width = 0, height = 0;
+
+            foreach (var child in Children)
+            {
+                child.Measure(unconstrained);
+                width = Math.Max(width, child.DesiredSize.Width);
+                height = Math.Max(height, child.DesiredSize.Height);
+            }
+
+            return new Size(width, Math.Min(height, availableSize.Height));
+        }
+
+        protected override Size ArrangeOverride(Size finalSize)
+        {
+            foreach (var child in Children)
+                child.Arrange(new Rect(0, 0, finalSize.Width, child.DesiredSize.Height));
+
+            return finalSize;
         }
     }
 }

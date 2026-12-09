@@ -12,7 +12,6 @@ on:
 
 env:
   CONFIGURATION: ${{ inputs.configuration || 'debug' }}
-  VPK_VERSION: "1.2.161"
   PACKAGES_REPO: https://github.com/Froststrap/packages
 
 jobs:
@@ -28,7 +27,7 @@ jobs:
       - name: Install .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: "10.0.x"
+          dotnet-version: "11.0.x"
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@nightly
@@ -41,6 +40,7 @@ jobs:
           key: windows-x64
           workspaces: |
             backend -> target
+            backend/velopack -> target
             build -> target
 
       - name: Cache NuGet packages
@@ -50,10 +50,13 @@ jobs:
           key: nuget-windows-x64-${{ hashFiles('**/*.csproj', '**/*.props', '**/*.targets') }}
           restore-keys: nuget-windows-x64-
 
-      - name: Install vpk
+      - name: Clean
+        run: cargo xtask clean
+
+      - name: Build vpk
         run: |
-          dotnet tool install vpk --version $VPK_VERSION --tool-path "$RUNNER_TEMP/vpk"
-          echo "$RUNNER_TEMP/vpk" >> "$GITHUB_PATH"
+          cargo xtask vpk
+          echo "${{ github.workspace }}/.build/vpk/bin" >> "$GITHUB_PATH"
 
       - name: Fetch previous release (for deltas)
         if: startsWith(github.ref, 'refs/tags/v')
@@ -61,9 +64,6 @@ jobs:
         run: |
           PRE=""; [[ "$GITHUB_REF_NAME" == *-* ]] && PRE="--pre"
           vpk download github --repoUrl $PACKAGES_REPO --token ${{ secrets.PACKAGE_TOKEN }} --channel windows-x64 --outputDir .build/velopack $PRE
-
-      - name: Clean
-        run: cargo xtask clean
 
       - name: Publish
         run: cargo xtask --configuration $CONFIGURATION publish
@@ -101,12 +101,13 @@ jobs:
       - name: Install .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: "10.0.x"
+          dotnet-version: "11.0.x"
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@nightly
         with:
           targets: ${{ matrix.rust-target }}
+          components: rust-src
 
       - name: Cache Rust build output
         uses: Swatinem/rust-cache@v2
@@ -114,6 +115,7 @@ jobs:
           key: macos-${{ matrix.arch }}
           workspaces: |
             backend -> target
+            backend/velopack -> target
             build -> target
 
       - name: Cache NuGet packages
@@ -122,11 +124,6 @@ jobs:
           path: ~/.nuget/packages
           key: nuget-macos-${{ matrix.arch }}-${{ hashFiles('**/*.csproj', '**/*.props', '**/*.targets') }}
           restore-keys: nuget-macos-${{ matrix.arch }}-
-
-      - name: Install vpk
-        run: |
-          dotnet tool install vpk --version $VPK_VERSION --tool-path "$RUNNER_TEMP/vpk"
-          echo "$RUNNER_TEMP/vpk" >> "$GITHUB_PATH"
 
       - name: Remove stale signing keychain
         if: startsWith(github.ref, 'refs/tags/v')
@@ -161,15 +158,20 @@ jobs:
           xcrun notarytool store-credentials froststrap-notary --key "$RUNNER_TEMP/AuthKey.p8" --key-id "$APPLE_KEY_ID" --issuer "$APPLE_ISSUER_ID" --keychain ~/Library/Keychains/signing_temp.keychain-db
           rm "$RUNNER_TEMP/AuthKey.p8"
 
+      - name: Clean
+        run: cargo xtask clean
+
+      - name: Build vpk
+        run: |
+          cargo xtask --override-arch ${{ matrix.arch }} vpk
+          echo "${{ github.workspace }}/.build/vpk/bin" >> "$GITHUB_PATH"
+
       - name: Fetch previous release (for deltas)
         if: startsWith(github.ref, 'refs/tags/v')
         continue-on-error: true
         run: |
           PRE=""; [[ "$GITHUB_REF_NAME" == *-* ]] && PRE="--pre"
           vpk download github --repoUrl $PACKAGES_REPO --token ${{ secrets.PACKAGE_TOKEN }} --channel macos-${{ matrix.arch }} --outputDir .build/velopack $PRE
-
-      - name: Clean
-        run: cargo xtask clean
 
       - name: Publish
         env:
@@ -194,40 +196,29 @@ jobs:
 
   linux:
     runs-on: ubuntu-latest
-    container:
-      image: ubuntu:22.04
-      # the container's default DNS has been failing to resolve archive.ubuntu.com
-      options: --dns 1.1.1.1 --dns 8.8.8.8
+    env:
+      # link against an Ubuntu 22.04 (glibc 2.35) sysroot so the build runs on Mint 21+
+      SYSROOT: ${{ github.workspace }}/../sysroot-jammy
+      CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER: clang
+      CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS: -Z threads=8 -C link-arg=--sysroot=${{ github.workspace }}/../sysroot-jammy
+      CC_x86_64_unknown_linux_gnu: clang
+      CFLAGS_x86_64_unknown_linux_gnu: --sysroot=${{ github.workspace }}/../sysroot-jammy
+      PKG_CONFIG_SYSROOT_DIR: ${{ github.workspace }}/../sysroot-jammy
+      PKG_CONFIG_LIBDIR: ${{ github.workspace }}/../sysroot-jammy/usr/lib/x86_64-linux-gnu/pkgconfig:${{ github.workspace }}/../sysroot-jammy/usr/share/pkgconfig
     steps:
-      - name: Install system dependencies
-        run: |
-          # GitHub's Azure mirror, with retries, since archive.ubuntu.com has been unreliable
-          sed -i 's#http://\(archive\|security\).ubuntu.com#http://azure.archive.ubuntu.com#g' /etc/apt/sources.list
-          printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\n' > /etc/apt/apt.conf.d/80-retries
-          apt-get update
-          apt-get install -y \
-            git \
-            curl \
-            ca-certificates \
-            clang \
-            squashfs-tools \
-            build-essential \
-            zlib1g-dev \
-            libdbus-1-dev \
-            pkg-config
-
       - uses: actions/checkout@v7
         with: { submodules: true }
 
       - name: Install .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: "10.0.x"
+          dotnet-version: "11.0.x"
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@nightly
         with:
           targets: x86_64-unknown-linux-gnu
+          components: rust-src
 
       - name: Cache Rust build output
         uses: Swatinem/rust-cache@v2
@@ -235,6 +226,7 @@ jobs:
           key: linux-x64
           workspaces: |
             backend -> target
+            backend/velopack -> target
             build -> target
 
       - name: Cache NuGet packages
@@ -244,10 +236,39 @@ jobs:
           key: nuget-linux-x64-${{ hashFiles('**/*.csproj', '**/*.props', '**/*.targets') }}
           restore-keys: nuget-linux-x64-
 
-      - name: Install vpk
+      - name: Cache glibc sysroot
+        id: sysroot-cache
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.SYSROOT }}
+          key: sysroot-jammy-x64-v1
+
+      - name: Build glibc sysroot
+        if: steps.sysroot-cache.outputs.cache-hit != 'true'
         run: |
-          dotnet tool install vpk --version $VPK_VERSION --tool-path "$RUNNER_TEMP/vpk"
-          echo "$RUNNER_TEMP/vpk" >> "$GITHUB_PATH"
+          apt="$RUNNER_TEMP/apt-jammy"
+          mkdir -p "$apt"/{lists/partial,cache/archives/partial,sources.list.d,preferences.d,debs} "$SYSROOT"
+          touch "$apt/status"
+          echo "deb [arch=amd64 signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] http://azure.archive.ubuntu.com/ubuntu jammy main" > "$apt/sources.list"
+          opts=(-o Dir::Etc::SourceList="$apt/sources.list" -o Dir::Etc::SourceParts="$apt/sources.list.d"
+                -o Dir::Etc::PreferencesParts="$apt/preferences.d" -o Dir::State::Lists="$apt/lists" -o Dir::State::status="$apt/status"
+                -o Dir::Cache="$apt/cache" -o Debug::NoLocking=1 -o Acquire::Retries=5)
+          apt-get "${opts[@]}" update
+          cd "$apt/debs"
+          apt-get "${opts[@]}" download \
+            libc6 libc6-dev libcrypt1 libcrypt-dev linux-libc-dev \
+            libgcc-s1 libgcc-11-dev libstdc++6 libstdc++-11-dev \
+            zlib1g zlib1g-dev libdbus-1-3 libdbus-1-dev
+          for d in *.deb; do dpkg-deb -x "$d" "$SYSROOT"; done
+          find "$SYSROOT" -type l -lname '/*' | while read -r l; do ln -sfn "$SYSROOT$(readlink "$l")" "$l"; done
+
+      - name: Clean
+        run: cargo xtask clean
+
+      - name: Build vpk
+        run: |
+          cargo xtask vpk
+          echo "${{ github.workspace }}/.build/vpk/bin" >> "$GITHUB_PATH"
 
       - name: Test account vault
         run: dotnet test Froststrap.Tests -c Release
@@ -259,11 +280,15 @@ jobs:
           PRE=""; [[ "$GITHUB_REF_NAME" == *-* ]] && PRE="--pre"
           vpk download github --repoUrl $PACKAGES_REPO --token ${{ secrets.PACKAGE_TOKEN }} --channel linux-x64 --outputDir .build/velopack $PRE
 
-      - name: Clean
-        run: cargo xtask clean
-
       - name: Publish
         run: cargo xtask --configuration $CONFIGURATION publish
+
+      - name: Check glibc requirement
+        run: |
+          max=$(find .build/publish -type f -exec sh -c 'file -b "$1" | grep -q ELF && objdump -T "$1"' _ {} \; \
+            | grep -oE 'GLIBC_[0-9]+\.[0-9]+' | sort -t. -k2 -n -u | tail -1)
+          echo "Highest glibc symbol: $max"
+          [ -n "$max" ] && [ "$(printf '%s\nGLIBC_2.35\n' "$max" | sort -V | tail -1)" = GLIBC_2.35 ]
 
       - uses: actions/upload-artifact@v7
         if: always()

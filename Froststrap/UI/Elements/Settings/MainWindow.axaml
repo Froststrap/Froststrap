@@ -15,7 +15,6 @@ SPDX-License-Identifier: MPL-2.0
     xmlns:local="using:Froststrap.UI.Elements.Settings"
     xmlns:enums="using:Froststrap.Enums"
     xmlns:l="using:Froststrap.UI.Localisation"
-    xmlns:transitions="using:Froststrap.UI.Utility"
     xmlns:ui="using:FluentAvalonia.UI.Controls"
     xmlns:vm="using:Froststrap.UI.ViewModels.Settings"
     Title="{l:Tr Menu_Title}"
@@ -156,12 +155,8 @@ SPDX-License-Identifier: MPL-2.0
             Name="NavView"
             Grid.Row="1"
             Background="{DynamicResource ControlFillColorDefaultBrush}"
-            IsBackButtonVisible="False"
-            IsSettingsVisible="False"
             ItemInvoked="NavView_ItemInvoked"
-            OpenPaneLength="220"
-            IsPaneToggleButtonVisible="False"
-            PaneDisplayMode="Left">
+            OpenPaneLength="220">
             <ui:FANavigationView.MenuItems>
                 <ui:FANavigationViewItem Content="{l:Tr Menu_Integrations_Title}" Tag="integrations">
                     <ui:FANavigationViewItem.Icon>
@@ -187,9 +182,7 @@ SPDX-License-Identifier: MPL-2.0
                     </ui:FANavigationViewItem.Icon>
                 </ui:FANavigationViewItem>
 
-                <ui:FANavigationViewItemSeparator />
-
-                <ui:FANavigationViewItem Content="{l:Tr Menu_PresetMods_Title}" Tag="mods">
+                <ui:FANavigationViewItem Margin="0,8,0,0" Content="{l:Tr Menu_PresetMods_Title}" Tag="mods">
                     <ui:FANavigationViewItem.Icon>
                         <ic:Lucide Icon="BookOpen" />
                     </ui:FANavigationViewItem.Icon>
@@ -201,9 +194,7 @@ SPDX-License-Identifier: MPL-2.0
                     </ui:FANavigationViewItem.Icon>
                 </ui:FANavigationViewItem>
 
-                <ui:FANavigationViewItemSeparator />
-
-                <ui:FANavigationViewItem Content="{l:Tr Menu_FastFlags_Title}" Tag="fastflags">
+                <ui:FANavigationViewItem Margin="0,8,0,0" Content="{l:Tr Menu_FastFlags_Title}" Tag="fastflags">
                     <ui:FANavigationViewItem.Icon>
                         <ic:Lucide Icon="Flag" />
                     </ui:FANavigationViewItem.Icon>
@@ -221,15 +212,7 @@ SPDX-License-Identifier: MPL-2.0
                     </ui:FANavigationViewItem.Icon>
                 </ui:FANavigationViewItem>
 
-                <ui:FANavigationViewItemSeparator />
-
-                <ui:FANavigationViewItem Content="{l:Tr Menu_RegionSelector_Title}" Tag="regionselector">
-                    <ui:FANavigationViewItem.Icon>
-                        <ic:Lucide Icon="Globe" />
-                    </ui:FANavigationViewItem.Icon>
-                </ui:FANavigationViewItem>
-
-                <ui:FANavigationViewItem Content="{l:Tr Common_Shortcuts}" Tag="shortcuts">
+                <ui:FANavigationViewItem Margin="0,8,0,0" Content="{l:Tr Common_Shortcuts}" Tag="shortcuts">
                     <ui:FANavigationViewItem.Icon>
                         <ic:Lucide Icon="Link2" />
                     </ui:FANavigationViewItem.Icon>
@@ -245,14 +228,10 @@ SPDX-License-Identifier: MPL-2.0
                         IsClosable="False"
                         Severity="Informational" />
                     <Panel Grid.Row="1">
-                        <TransitioningContentControl
-                            x:Name="PageContentControl"
-                            HorizontalAlignment="Stretch"
-                            VerticalAlignment="Stretch">
-                            <TransitioningContentControl.PageTransition>
-                                <transitions:FluentEntranceTransition VerticalOffset="150" Duration="0:0:0.35" />
-                            </TransitioningContentControl.PageTransition>
-                        </TransitioningContentControl>
+                        <Panel
+                            x:Name="PageHost"
+                            TextOptions.TextHintingMode="None"
+                            TextOptions.BaselinePixelAlignment="Unaligned" />
                     </Panel>
                 </Grid>
             </ui:FANavigationView.Content>

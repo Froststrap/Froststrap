@@ -17,7 +17,11 @@ SPDX-License-Identifier: MPL-2.0
     HorizontalAlignment="Stretch"
     VerticalAlignment="Stretch">
 
-    <ScrollViewer VerticalScrollBarVisibility="Hidden">
+    <ScrollViewer
+        Grid.Row="1"
+        VerticalScrollBarVisibility="Hidden"
+        IsScrollInertiaEnabled="True"
+    >
         <StackPanel Margin="14,10">
             <controls:SectionHeader
                 Title="Froststrap"
@@ -277,13 +281,14 @@ SPDX-License-Identifier: MPL-2.0
                                 HorizontalAlignment="Stretch">
                                 <ComboBox.ItemTemplate>
                                     <DataTemplate>
-                                        <Grid ColumnDefinitions="16,*" ColumnSpacing="8">
+                                        <Grid Height="16" ColumnDefinitions="16,*" ColumnSpacing="8">
                                             <Image
                                                 Height="16"
                                                 RenderOptions.BitmapInterpolationMode="HighQuality"
                                                 Source="{Binding ImageSource, Mode=OneWay}" />
                                             <TextBlock
                                                 Grid.Column="1"
+                                                VerticalAlignment="Center"
                                                 Foreground="{DynamicResource TextFillColorPrimaryBrush}">
                                                 <TextBlock.Text>
                                                     <MultiBinding Converter="{StaticResource EnumNameConverter}">
@@ -505,13 +510,14 @@ SPDX-License-Identifier: MPL-2.0
                         HorizontalAlignment="Stretch">
                         <ComboBox.ItemTemplate>
                             <DataTemplate>
-                                <Grid ColumnDefinitions="16,*" ColumnSpacing="8">
+                                <Grid Height="16" ColumnDefinitions="16,*" ColumnSpacing="8">
                                     <Image
                                         Height="16"
                                         RenderOptions.BitmapInterpolationMode="HighQuality"
                                         Source="{Binding ImageSource, Mode=OneWay}" />
                                     <TextBlock
                                         Grid.Column="1"
+                                        VerticalAlignment="Center"
                                         Foreground="{DynamicResource TextFillColorPrimaryBrush}">
                                         <TextBlock.Text>
                                             <MultiBinding Converter="{StaticResource EnumNameConverter}">

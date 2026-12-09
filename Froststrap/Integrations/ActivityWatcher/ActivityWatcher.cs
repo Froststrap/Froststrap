@@ -658,7 +658,7 @@ internal sealed class Watcher : IDisposable
         if (activity.ServerType is ServerType.Private or ServerType.Reserved) return;
         if (activity.UniverseId == 0 || activity.PlaceId == 0 || activity.TimeJoined == default) return;
 
-        if (activity.MachineAddressValid && string.IsNullOrEmpty(activity.Region))
+        if (string.IsNullOrEmpty(activity.Region))
             activity.Region = await activity.QueryServerLocation() ?? "Unknown";
 
         if (!string.IsNullOrEmpty(activity.JobId))

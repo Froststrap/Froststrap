@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 using Avalonia.Controls;
-using Avalonia.VisualTree;
+using Avalonia.LogicalTree;
 using Froststrap.UI.Elements.Controls;
 
 namespace Froststrap.UI.Utility
@@ -51,7 +51,7 @@ namespace Froststrap.UI.Utility
 
         private static void ScanForCardExpanders(Control pageView, string pageTag, string pageTitle, List<SearchBarItem> searchIndex)
         {
-            var cardExpanders = pageView.GetVisualDescendants()
+            var cardExpanders = pageView.GetLogicalDescendants()
                 .OfType<CardExpander>()
                 .Where(c => !IsGeneratedItem(c));
 
@@ -75,7 +75,7 @@ namespace Froststrap.UI.Utility
 
         private static void ScanForOptionControls(Control pageView, string pageTag, string pageTitle, List<SearchBarItem> searchIndex)
         {
-            var optionControls = pageView.GetVisualDescendants()
+            var optionControls = pageView.GetLogicalDescendants()
                 .OfType<OptionControl>()
                 .Where(c => !IsGeneratedItem(c));
 
@@ -103,7 +103,7 @@ namespace Froststrap.UI.Utility
 
         private static void ScanForCardActions(Control pageView, string pageTag, string pageTitle, List<SearchBarItem> searchIndex)
         {
-            var cardActions = pageView.GetVisualDescendants()
+            var cardActions = pageView.GetLogicalDescendants()
                 .OfType<CardAction>()
                 .Where(c => !IsGeneratedItem(c));
 
@@ -126,7 +126,7 @@ namespace Froststrap.UI.Utility
 
         private static void ScanForSquareCards(Control pageView, string pageTag, string pageTitle, List<SearchBarItem> searchIndex)
         {
-            var squareCards = pageView.GetVisualDescendants()
+            var squareCards = pageView.GetLogicalDescendants()
                 .OfType<SquareCard>()
                 .Where(c => !IsGeneratedItem(c));
 
@@ -149,7 +149,7 @@ namespace Froststrap.UI.Utility
         }
 
         private static bool IsGeneratedItem(Control control) =>
-            control.GetVisualAncestors().OfType<ItemsControl>().Any(items => items.ItemsSource is not null);
+            control.GetLogicalAncestors().OfType<ItemsControl>().Any(items => items.ItemsSource is not null);
 
         private static CardExpander? FindParentCardExpander(Control control)
         {

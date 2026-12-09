@@ -12,7 +12,7 @@ namespace Froststrap.UI.Elements.Settings.Pages
         {
             InitializeComponent();
 
-            AttachedToVisualTree += (_, _) => { if (!MainWindow.IsStagingPages) App.FrostRPC?.SetPage("Integration"); };
+            MainWindow.OnShown(this, () => App.FrostRPC?.SetPage("Integration"));
         }
     }
 }

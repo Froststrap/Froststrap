@@ -12,7 +12,11 @@ SPDX-License-Identifier: MPL-2.0
              xmlns:vm="using:Froststrap.UI.ViewModels.Settings.Mods"
              x:DataType="vm:ModGeneratorViewModel">
 
-    <ScrollViewer VerticalScrollBarVisibility="Hidden">
+    <ScrollViewer
+        Grid.Row="1"
+        VerticalScrollBarVisibility="Hidden"
+        IsScrollInertiaEnabled="True"
+    >
         <StackPanel Margin="14,10,14,40">
             <controls:SectionHeader Margin="0,4,0,4" Title="{l:Tr Menu_ModGenerator_StylePreview}"
                                     Description="{l:Tr Menu_ModGenerator_StylePreview_Description}" />

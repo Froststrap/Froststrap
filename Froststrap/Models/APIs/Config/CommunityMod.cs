@@ -97,24 +97,65 @@ namespace Froststrap.Models.APIs.Config
             return Path.Combine(cacheDir, $"{Id}.png");
         }
 
-        public async Task LoadThumbnailAsync()
+        private Task? thumbnailLoad;
+        private int thumbnailGeneration;
+
+        public Task LoadThumbnailAsync()
         {
             if (Thumbnail != null || string.IsNullOrEmpty(ThumbnailUrl))
+                return Task.CompletedTask;
+
+            return thumbnailLoad ??= LoadThumbnailCoreAsync(thumbnailGeneration);
+        }
+
+        public void ReleaseThumbnail()
+        {
+            thumbnailGeneration++;
+            thumbnailLoad = null;
+
+            if (Thumbnail is not { } bitmap)
                 return;
 
+            Thumbnail = null;
+            Avalonia.Threading.DispatcherTimer.RunOnce(bitmap.Dispose, TimeSpan.FromSeconds(1));
+        }
+
+        private async Task LoadThumbnailCoreAsync(int generation)
+        {
+            try
+            {
+                var bitmap = await DecodeThumbnailAsync();
+                if (bitmap == null)
+                    return;
+
+                if (generation != thumbnailGeneration)
+                {
+                    bitmap.Dispose();
+                    return;
+                }
+
+                Thumbnail = bitmap;
+            }
+            finally
+            {
+                if (generation == thumbnailGeneration)
+                    thumbnailLoad = null;
+            }
+        }
+
+        private async Task<Bitmap?> DecodeThumbnailAsync()
+        {
             string cachePath = GetCacheFilePath();
 
             if (File.Exists(cachePath))
             {
                 try
                 {
-                    var bitmap = await Task.Run(() =>
+                    return await Task.Run(() =>
                     {
                         using var fs = File.OpenRead(cachePath);
                         return Bitmap.DecodeToWidth(fs, 600);
                     });
-                    await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => Thumbnail = bitmap);
-                    return;
                 }
                 catch (Exception ex)
                 {
@@ -126,7 +167,7 @@ namespace Froststrap.Models.APIs.Config
             try
             {
                 using var response = await App.HttpClient.GetAsync(new Uri(ThumbnailUrl));
-                if (!response.IsSuccessStatusCode) return;
+                if (!response.IsSuccessStatusCode) return null;
 
                 await using var stream = await response.Content.ReadAsStreamAsync();
                 var bitmap = await Task.Run(() => Bitmap.DecodeToWidth(stream, 600));
@@ -137,11 +178,12 @@ namespace Froststrap.Models.APIs.Config
                     bitmap.Save(fs, PngBitmapEncoderOptions.Default);
                 });
 
-                await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => Thumbnail = bitmap);
+                return bitmap;
             }
             catch (Exception ex)
             {
                 App.Logger.Error(ex, "Failed to load community mod thumbnail");
+                return null;
             }
         }
     }
