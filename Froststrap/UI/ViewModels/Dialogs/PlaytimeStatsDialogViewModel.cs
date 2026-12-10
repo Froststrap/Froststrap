@@ -26,6 +26,7 @@ internal sealed partial class PlaytimeStatsDialogViewModel : NotifyPropertyChang
 {
     private readonly AccountManager _accountManager;
     private readonly Dictionary<long, string> _gameNames = new();
+    private readonly Dictionary<long, string> _gameIcons = new();
     private CancellationTokenSource _loadCts = new();
     private int _loadSeq;   // full reloads only
     private int _chartSeq;  // chart rebuilds only. Must stay separate from _loadSeq.
@@ -73,6 +74,7 @@ internal sealed partial class PlaytimeStatsDialogViewModel : NotifyPropertyChang
     }
 
     public bool ShowAccountSelector => Accounts.Count > 1;
+
 
     public TimeRange SelectedRange
     {
@@ -138,6 +140,7 @@ internal sealed partial class PlaytimeStatsDialogViewModel : NotifyPropertyChang
     internal sealed record GameTotalViewItem(
         long UniverseId,
         string DisplayName,
+        string? IconUrl,
         long TotalSeconds,
         int SessionCount,
         long LastPlayedAt,
@@ -233,12 +236,15 @@ internal sealed partial class PlaytimeStatsDialogViewModel : NotifyPropertyChang
             await LoadGameNamesAsync(totals.Select(t => t.UniverseId), ct);
             if (seq != _loadSeq) return;
 
+            if (seq != _loadSeq) return;
+
             GameTotals.Clear();
             foreach (var t in totals)
             {
                 GameTotals.Add(new GameTotalViewItem(
                     t.UniverseId,
                     GameName(t.UniverseId),
+                    GameIcon(t.UniverseId),
                     t.TotalSeconds,
                     t.SessionCount,
                     t.LastPlayedAt,
@@ -482,6 +488,8 @@ internal sealed partial class PlaytimeStatsDialogViewModel : NotifyPropertyChang
                 var game = await db.GetGameAsync(id, ct);
                 if (!string.IsNullOrWhiteSpace(game?.Name))
                     _gameNames[id] = game.Name!;
+                if (!string.IsNullOrWhiteSpace(game?.IconUrl))
+                    _gameIcons[id] = game.IconUrl!;
             }
         }
         catch (OperationCanceledException) { throw; }
@@ -492,6 +500,7 @@ internal sealed partial class PlaytimeStatsDialogViewModel : NotifyPropertyChang
         }
     }
 
+
     private string GameName(long universeId)
     {
         if (universeId == 0)
@@ -500,6 +509,13 @@ internal sealed partial class PlaytimeStatsDialogViewModel : NotifyPropertyChang
         return _gameNames.TryGetValue(universeId, out var name)
             ? name
             : string.Format(CultureInfo.CurrentCulture, Strings.Menu_Integrations_PlaytimeStats_UniverseFormat, universeId);
+    }
+
+    private string? GameIcon(long universeId)
+    {
+        if (universeId == 0)
+            return null;
+        return _gameIcons.TryGetValue(universeId, out var icon) ? icon : null;
     }
 
     private static readonly SKTypeface ChartTypeface = SKTypeface.Default;
@@ -530,7 +546,7 @@ internal sealed partial class PlaytimeStatsDialogViewModel : NotifyPropertyChang
         foreach (var rune in text.Replace('\r', ' ').Replace('\n', ' ').EnumerateRunes())
         {
             if (ChartTypeface.ContainsGlyph(rune.Value))
-                sb.Append(rune.ToString());
+                sb.Append(rune.Value);
         }
 
         var result = EmptyBracketsRegex().Replace(sb.ToString(), ""); // brackets left empty
@@ -575,3 +591,4 @@ internal sealed partial class PlaytimeStatsDialogViewModel : NotifyPropertyChang
         return DateTimeOffset.FromUnixTimeSeconds(unixSeconds).ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
     }
 }
+

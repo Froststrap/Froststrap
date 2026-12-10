@@ -29,6 +29,9 @@ SPDX-License-Identifier: MPL-2.0
     ShowInTaskbar="False"
     WindowDecorations="None">
 
+    <base:AvaloniaWindow.Resources>
+    </base:AvaloniaWindow.Resources>
+
     <Border BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
             Background="Transparent"
             BorderThickness="1"
@@ -217,21 +220,32 @@ SPDX-License-Identifier: MPL-2.0
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="dialogsVm:PlaytimeStatsDialogViewModel+GameTotalViewItem">
                                     <Border Padding="12" Margin="0,4" Background="#33000000" CornerRadius="8">
-                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="24">
-                                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
+                                            <Border Grid.Column="0" Width="32" Height="32" CornerRadius="8" ClipToBounds="True">
+                                                <Panel>
+                                                    <Image utility:RemoteImage.SourceUrl="{Binding IconUrl}"
+                                                           Stretch="UniformToFill"
+                                                           IsVisible="{Binding IconUrl, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                                    <ic:Lucide Icon="Gamepad2" Height="16" Width="16"
+                                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                               IsVisible="{Binding IconUrl, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                                                </Panel>
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                 <TextBlock Text="{Binding DisplayName}"
                                                            FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                                 <TextBlock Text="{Binding FormattedLastPlayed}"
                                                            FontSize="11" Opacity="0.5" />
                                             </StackPanel>
 
-                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                                                 <ic:Lucide Icon="Clock" Height="14" Width="14" Opacity="0.6" VerticalAlignment="Center" />
                                                 <TextBlock Text="{Binding FormattedTime}"
                                                            FontWeight="Medium" VerticalAlignment="Center" />
                                             </StackPanel>
 
-                                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                            <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                                                 <ic:Lucide Icon="Repeat" Height="14" Width="14" Opacity="0.6" VerticalAlignment="Center" />
                                                 <TextBlock Text="{Binding SessionCount}" VerticalAlignment="Center" />
                                             </StackPanel>
