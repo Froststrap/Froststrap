@@ -22,13 +22,11 @@ pub struct NotificationMeta {
 }
 
 #[derive(Clone, Copy)]
-#[cfg(target_os = "linux")]
 pub enum ReplacesId {
     New,
     Val(NonZeroU32),
 }
 
-#[cfg(target_os = "linux")]
 impl ReplacesId {
     pub fn as_u32(self) -> u32 {
         match self {
@@ -38,14 +36,12 @@ impl ReplacesId {
     }
 }
 
-#[cfg(target_os = "linux")]
 impl From<u32> for ReplacesId {
     fn from(f: u32) -> Self {
         NonZeroU32::new(f).map_or(Self::New, Self::Val)
     }
 }
 
-#[cfg(target_os = "linux")]
 impl NotificationMeta {
     /// Args in the order/signature of Notify: (susssasa{sv}i)
     pub fn into_args(
