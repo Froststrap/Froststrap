@@ -23,7 +23,7 @@ internal sealed class RosemarySettingsViewModel : NotifyPropertyChangedViewModel
     }
 
     /// <summary>False when another runtime is picked on the Deployment page, so the page can say these settings are unused.</summary>
-    public static bool RosemarySelected => App.Settings.Prop.LinuxPlayerRuntime == LinuxPlayerRuntime.Rosemary;
+    public static bool RosemarySelected => Clients.Runtime.ClientEnvironment.EffectivePlayerRuntime == LinuxPlayerRuntime.Rosemary;
 
     public EnvEntryList EnvironmentVariables { get; }
 

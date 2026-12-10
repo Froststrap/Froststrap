@@ -53,6 +53,11 @@ internal sealed class ClientEnvironment
 
     public LinuxPlayerRuntime LinuxPlayerRuntime { get; }
 
+    public static bool SoberSupported => OperatingSystem.IsLinux();
+
+    public static LinuxPlayerRuntime EffectivePlayerRuntime =>
+        SoberSupported ? App.Settings.Prop.LinuxPlayerRuntime : LinuxPlayerRuntime.Rosemary;
+
     public static HostPlatform DetectHost()
     {
         if (OperatingSystem.IsWindows())
@@ -73,7 +78,7 @@ internal sealed class ClientEnvironment
         () => App.Settings.Prop.StaticDirectory,
         Paths.Base,
         Environment.UserName,
-        App.Settings.Prop.LinuxPlayerRuntime);
+        EffectivePlayerRuntime);
 
     /// <summary>
     /// Builds the host-independent context a layout needs. The static-directory setting is

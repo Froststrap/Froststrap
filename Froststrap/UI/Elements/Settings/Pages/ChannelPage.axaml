@@ -128,7 +128,7 @@ SPDX-License-Identifier: MPL-2.0
             <controls:OptionControl
                 Header="{l:Tr Menu_Deployment_LinuxPlayerRuntime_Title}"
                 Description="{l:Tr Menu_Deployment_LinuxPlayerRuntime_Description}"
-                IsVisible="{x:Static gv:GlobalViewModel.IsLinuxOrFreeBSD}">
+                IsVisible="{x:Static gv:GlobalViewModel.IsLinux}">
                 <ComboBox
                     Width="200"
                     ItemsSource="{Binding LinuxPlayerRuntimeOptions, Mode=OneTime}"
