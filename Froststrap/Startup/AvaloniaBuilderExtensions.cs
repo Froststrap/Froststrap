@@ -5,7 +5,7 @@
 using Froststrap;
 using Avalonia;
 using Avalonia.Media;
-#if __linux__
+#if __linux__ || __FreeBSD__
 using NLog;
 #endif
 
@@ -13,7 +13,7 @@ namespace Froststrap.Startup;
 
 internal static class AvaloniaBuilderExtensions
 {
-#if __linux__
+#if __linux__ || __FreeBSD__
     private static readonly FroststrapLogger Logger = FroststrapLogger.For(typeof(AvaloniaBuilderExtensions).FullName!);
 #endif
 
@@ -25,10 +25,10 @@ internal static class AvaloniaBuilderExtensions
         builder = builder.UseWin32();
 #elif __APPLE__
         builder = builder.UseAvaloniaNative();
-#elif __linux__
+#elif __linux__ || __FreeBSD__
         builder = builder.UseX11();
 #else
-#error Froststrap is built for Windows, Linux or macOS
+#error Froststrap is built for Windows, Linux, FreeBSD or macOS
 #endif
 
 
@@ -74,7 +74,7 @@ internal static class AvaloniaBuilderExtensions
     }
 #endif
 
-#if __linux__
+#if __linux__ || __FreeBSD__
     private static AppBuilder Configure(AppBuilder builder)
     {
         builder = builder.With(new X11PlatformOptions

@@ -26,6 +26,8 @@ SPDX-License-Identifier: MPL-2.0
     <RustTargetTriple Condition="'$(RustTargetTriple)' == '' and '$(RuntimeIdentifier)' == 'osx-arm64'">aarch64-apple-darwin</RustTargetTriple>
     <RustTargetTriple Condition="'$(RustTargetTriple)' == '' and '$(RuntimeIdentifier)' == 'linux-x64'">x86_64-unknown-linux-gnu</RustTargetTriple>
     <RustTargetTriple Condition="'$(RustTargetTriple)' == '' and '$(RuntimeIdentifier)' == 'linux-arm64'">aarch64-unknown-linux-gnu</RustTargetTriple>
+    <RustTargetTriple Condition="'$(RustTargetTriple)' == '' and '$(RuntimeIdentifier)' == 'freebsd-x64'">x86_64-unknown-freebsd</RustTargetTriple>
+    <RustTargetTriple Condition="'$(RustTargetTriple)' == '' and '$(RuntimeIdentifier)' == 'freebsd-arm64'">aarch64-unknown-freebsd</RustTargetTriple>
     <RustTargetTriple Condition="'$(RustTargetTriple)' == '' and '$(RuntimeIdentifier)' == 'win-x64'">x86_64-pc-windows-msvc</RustTargetTriple>
     <RustTargetTriple Condition="'$(RustTargetTriple)' == '' and '$(RuntimeIdentifier)' == 'win-arm64'">aarch64-pc-windows-msvc</RustTargetTriple>
 
@@ -36,7 +38,7 @@ SPDX-License-Identifier: MPL-2.0
     <NativeLibPrefix Condition="!$([MSBuild]::IsOSPlatform('Windows'))">lib</NativeLibPrefix>
     <NativeLibExt Condition="$([MSBuild]::IsOSPlatform('Windows'))">dll</NativeLibExt>
     <NativeLibExt Condition="$([MSBuild]::IsOSPlatform('OSX'))">dylib</NativeLibExt>
-    <NativeLibExt Condition="$([MSBuild]::IsOSPlatform('Linux'))">so</NativeLibExt>
+    <NativeLibExt Condition="$([MSBuild]::IsOSPlatform('Linux')) or $([MSBuild]::IsOSPlatform('FreeBSD'))">so</NativeLibExt>
 
     <PackageFlags>--lib --no-default-features --features modgenerator/ffi -p notify -p modgenerator</PackageFlags>
     <PackageFlags Condition="$([MSBuild]::IsOSPlatform('OSX'))">--lib --no-default-features --features modgenerator/ffi -p notify -p modgenerator -p mobileappreg -p virtualdisplay</PackageFlags>

@@ -4,9 +4,16 @@
 
 //! vpk module
 
-use crate::{integrate::velopack, utils::log};
+use crate::utils::log;
 
+#[cfg(not(target_os = "freebsd"))]
 pub fn main() {
     log::info!("Executing Vpk");
-    velopack::install_vpk();
+    crate::integrate::velopack::install_vpk();
+}
+
+#[cfg(target_os = "freebsd")]
+pub fn main() {
+    log::error!("Velopack is not supported on FreeBSD");
+    std::process::exit(1);
 }

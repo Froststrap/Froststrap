@@ -58,6 +58,12 @@ internal sealed class UpdaterManager(bool includePrerelease = false)
         );
     }
 
+    /// <summary>
+    /// Velopack only has locators for Windows, macOS and Linux; anywhere else (e.g. FreeBSD) creating one throws
+    /// PlatformNotSupportedException, so nothing Velopack-related may run there.
+    /// </summary>
+    public static bool IsSupported => OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() || OperatingSystem.IsLinux();
+
     public bool IsInstalled => manager.IsInstalled;
 
     // CI builds (e.g. 0.0.2-ci.106) must never update themselves, otherwise they jump straight to the latest release
