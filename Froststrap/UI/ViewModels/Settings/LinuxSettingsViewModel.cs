@@ -31,12 +31,14 @@ internal sealed class LinuxSettingsViewModel : NotifyPropertyChangedViewModel
         {
             var newEntry = new EnvEntry(App.Settings.Prop.StudioEnvironmentVariables, "", "", RemoveEnvEntry);
             StudioEnvEntries.Add(newEntry);
+            OnPropertyChanged(nameof(HasStudioEnvEntries));
         });
 
         AddRosemaryEnvCommand = new RelayCommand(() =>
         {
             var newEntry = new EnvEntry(App.Settings.Prop.RosemaryEnvironmentVariables, "", "", RemoveEnvEntry);
             RosemaryEnvEntries.Add(newEntry);
+            OnPropertyChanged(nameof(HasRosemaryEnvEntries));
         });
 
         OpenWineCfgCommand = new RelayCommand(OpenWineCfg);
@@ -235,6 +237,11 @@ internal sealed class LinuxSettingsViewModel : NotifyPropertyChangedViewModel
 
     public ObservableCollection<EnvEntry> StudioEnvEntries { get; set; }
     public ObservableCollection<EnvEntry> RosemaryEnvEntries { get; set; }
+
+    public bool HasStudioEnvEntries => StudioEnvEntries.Count > 0;
+
+    public bool HasRosemaryEnvEntries => RosemaryEnvEntries.Count > 0;
+
     public ICommand AddStudioEnvCommand { get; }
     public ICommand AddRosemaryEnvCommand { get; }
 
@@ -306,5 +313,7 @@ internal sealed class LinuxSettingsViewModel : NotifyPropertyChangedViewModel
         StudioEnvEntries.Remove(entry);
         RosemaryEnvEntries.Remove(entry);
         App.Settings.Save();
+        OnPropertyChanged(nameof(HasStudioEnvEntries));
+        OnPropertyChanged(nameof(HasRosemaryEnvEntries));
     }
 }

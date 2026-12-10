@@ -60,7 +60,7 @@ namespace Froststrap.Utility
         private static void OnFileEvent(object sender, FileSystemEventArgs e)
         {
             // editor state (.vscode/, .zed/, swap files) churns constantly and never affects the theme
-            if (e.Name is null || e.Name.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Any(part => part.StartsWith('.')))
+            if (e.Name is null || e.Name.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Any(part => part.StartsWith('.', StringComparison.Ordinal)))
                 return;
 
             lock (Sync)

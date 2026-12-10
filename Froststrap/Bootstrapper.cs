@@ -22,7 +22,7 @@ namespace Froststrap;
 
 internal sealed class Bootstrapper : IDisposable
 {
-    public const string BackgroundUpdaterLockName = "BackgroundUpdater";
+    private const string LockName = "Bootstrapper";
 
     #region Properties
 
@@ -73,6 +73,33 @@ internal sealed class Bootstrapper : IDisposable
         }
     }
 
+    private string DescribeUpgradeReason()
+    {
+        switch (UpgradeReason)
+        {
+            case InstallReason.Forced:
+                return App.LaunchSettings.ForceFlag.Active
+                    ? "forced via the --force launch flag"
+                    : "forced via the 'Force Roblox reinstallation' setting";
+
+            case InstallReason.FirstInstall:
+                return "no installed version is recorded (first install)";
+
+            case InstallReason.Missing:
+                return $"the client executable is missing ({AppData.ExecutablePath})";
+
+            case InstallReason.Repair:
+                var missing = TargetClient.Layout.RequiredFiles
+                    .Where(file => !File.Exists(Path.Combine(CurrentDirectory, file)));
+                return $"required files are missing from {CurrentDirectory}: {string.Join(", ", missing)}";
+        }
+
+        if (AppData.DistributionState.VersionGuid != _latestVersionGuid)
+            return $"a new version is available ({AppData.DistributionState.VersionGuid} -> {_latestVersionGuid})";
+
+        return "unknown";
+    }
+
     private DeploymentInstaller? _installer;
 
 
@@ -108,11 +135,7 @@ internal sealed class Bootstrapper : IDisposable
     private readonly BootstrapperProgress _progress;
 
 
-    public string LockName { get; set; } = "Bootstrapper";
-
-    public bool QuitIfLockExists { get; set; }
-
-    public WatcherData? PendingWatcherData { get; private set; }
+    public SessionData? PendingSessionData { get; private set; }
 
     #endregion
 
@@ -198,36 +221,34 @@ internal sealed class Bootstrapper : IDisposable
         // ensure only one instance of the bootstrapper is running at the time
         // so that we don't have stuff like two updates happening simultaneously
         bool lockWasAlreadyHeld = false;
-        _appLock = new InterProcessLock(LockName, TimeSpan.Zero);
 
-        if (!_appLock.IsAcquired)
+        if (!BackgroundUpdate.IsCurrentProcess)
         {
-            lockWasAlreadyHeld = true;
+            _appLock = new InterProcessLock(LockName, TimeSpan.Zero);
 
-            if (QuitIfLockExists)
+            if (!_appLock.IsAcquired)
             {
-                App.Logger.Info($"{LockName} instance exists, exiting!");
-                return;
+                lockWasAlreadyHeld = true;
+
+                App.Logger.Warn($"{LockName} instance exists, waiting...");
+                SetStatus(Strings.Bootstrapper_Status_WaitingOtherInstances);
+
+                while (!_cancelTokenSource.Token.IsCancellationRequested)
+                {
+                    _appLock.Dispose();
+                    _appLock = new InterProcessLock(LockName, TimeSpan.Zero);
+                    if (_appLock.IsAcquired)
+                        break;
+
+                    await Task.Delay(500, _cancelTokenSource.Token);
+                }
+
+                if (_cancelTokenSource.Token.IsCancellationRequested)
+                    return;
             }
 
-            App.Logger.Warn($"{LockName} instance exists, waiting...");
-            SetStatus(Strings.Bootstrapper_Status_WaitingOtherInstances);
-
-            while (!_cancelTokenSource.Token.IsCancellationRequested)
-            {
-                _appLock.Dispose();
-                _appLock = new InterProcessLock(LockName, TimeSpan.Zero);
-                if (_appLock.IsAcquired)
-                    break;
-
-                await Task.Delay(500, _cancelTokenSource.Token);
-            }
-
-            if (_cancelTokenSource.Token.IsCancellationRequested)
-                return;
+            App.Logger.Info("Lock acquired.");
         }
-
-        App.Logger.Info("Lock acquired.");
 
         try
         {
@@ -263,31 +284,13 @@ internal sealed class Bootstrapper : IDisposable
 
                 if (AppData.DistributionState.VersionGuid != _latestVersionGuid || MustUpgrade)
                 {
-                    bool backgroundUpdaterLockOpen;
-                    using (var checkLock = new InterProcessLock(BackgroundUpdaterLockName, TimeSpan.Zero))
-                    {
-                        backgroundUpdaterLockOpen = !checkLock.IsAcquired;
-                    }
+                    App.Logger.Info($"{TargetClient.DisplayName}: Install required because {DescribeUpgradeReason()}");
 
-                    if (App.LaunchSettings.BackgroundUpdaterFlag.Active)
-                        backgroundUpdaterLockOpen = false; // we want to actually update lol
+                    if (MustUpgrade)
+                        await BackgroundUpdate.StopAsync();
 
-                    App.Logger.Debug($"Background updater running: {backgroundUpdaterLockOpen}");
-
-                    if (backgroundUpdaterLockOpen && MustUpgrade)
-                    {
-                        // I am Forced Upgrade, killer of Background Updates
-                        Utility.Processes.KillBackgroundUpdater();
-                        backgroundUpdaterLockOpen = false;
-                    }
-
-                    if (!backgroundUpdaterLockOpen)
-                    {
-                        if (BackgroundUpdatePolicy.IsEligible(IsStudioLaunch, MustUpgrade, _latestVersion, AppData))
-                            StartBackgroundUpdater();
-                        else
-                            await UpgradeRoblox();
-                    }
+                    if (!BackgroundUpdate.TryDefer(IsStudioLaunch, MustUpgrade, _latestVersion, AppData))
+                        await UpgradeRoblox();
                 }
 
                 if (_cancelTokenSource.IsCancellationRequested)
@@ -301,10 +304,10 @@ internal sealed class Bootstrapper : IDisposable
             {
                 if (MustUpgrade)
                 {
-                    App.Logger.Debug($"{TargetClient.DisplayName}: Force reinstall enabled.");
+                    App.Logger.Info($"{TargetClient.DisplayName}: Reinstalling because {DescribeUpgradeReason()}");
 
                     if (TargetClient.ResetInstalledPackages())
-                        App.State.Prop.ForceReinstall = false;
+                        App.SetForceReinstall(false);
                 }
 
                 PackageDirectoryMap ??= [];
@@ -430,7 +433,7 @@ internal sealed class Bootstrapper : IDisposable
 
         _appPid = launch.Pid;
 
-        App.Logger.Debug($"Started {TargetClient.DisplayName} (PID {_appPid}). Launching Watcher...");
+        App.Logger.Debug($"Started {TargetClient.DisplayName} (PID {_appPid}). Launching session...");
 
         if (runIntegrations && _launchMode == LaunchMode.Player)
             await CustomIntegrationLauncher.LaunchPostLaunchAsync(autoclosePids);
@@ -447,7 +450,7 @@ internal sealed class Bootstrapper : IDisposable
         try
         {
             await launch.WaitUntilReadyAsync(_cancelTokenSource.Token);
-            App.Logger.Info($"{TargetClient.DisplayName} is running, handing off to the watcher");
+            App.Logger.Info($"{TargetClient.DisplayName} is running, handing off to the session");
         }
         catch (OperationCanceledException)
         {
@@ -495,9 +498,9 @@ internal sealed class Bootstrapper : IDisposable
             || autoclosePids.Count > 0))
             return;
 
-        if (PendingWatcherData is not null)
+        if (PendingSessionData is not null)
         {
-            App.Logger.Error("A watcher was already prepared for this launch, ignoring the duplicate");
+            App.Logger.Error("A session was already prepared for this launch, ignoring the duplicate");
             return;
         }
 
@@ -521,11 +524,11 @@ internal sealed class Bootstrapper : IDisposable
             }
             catch (OperationCanceledException) when (!_cancelTokenSource.IsCancellationRequested)
             {
-                App.Logger.Warn("No log file appeared within 30 seconds, the watcher will keep looking");
+                App.Logger.Warn("No log file appeared within 30 seconds, the session will keep looking");
             }
         }
 
-        PendingWatcherData = new WatcherData
+        PendingSessionData = new SessionData
         {
             ProcessId = _appPid,
             LogFile = logFileName,
@@ -534,7 +537,7 @@ internal sealed class Bootstrapper : IDisposable
             AccessCode = _joinData.AccessCode
         };
 
-        App.Logger.Info($"Watcher prepared for pid {_appPid} ({_launchMode})");
+        App.Logger.Info($"Session prepared for pid {_appPid} ({_launchMode})");
     }
 
     private bool ShouldRunAsAdmin() => TargetClient.Registration.RequestsAdmin(AppData.ExecutablePath);
@@ -572,26 +575,12 @@ internal sealed class Bootstrapper : IDisposable
         _appLock?.Dispose();
 
         Dialog?.CloseBootstrapper();
-        App.SoftTerminate(ErrorCode.ERROR_CANCELLED);
+        App.Terminate(ErrorCode.ERROR_CANCELLED);
         return false;
     }
     #endregion
 
     #region Roblox Install
-
-    private static void StartBackgroundUpdater()
-    {
-        using var checkLock = new InterProcessLock(BackgroundUpdaterLockName, TimeSpan.Zero);
-        if (!checkLock.IsAcquired)
-        {
-            App.Logger.Info("Background updater already running");
-            return;
-        }
-        checkLock.Dispose();
-
-        App.Logger.Info("Starting background updater");
-        Process.Start(Paths.Process, "--background-updater");
-    }
 
     private Task<bool> ApplyModifications() => new ModEngine(
         new ModContext

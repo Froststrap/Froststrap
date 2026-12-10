@@ -14,6 +14,6 @@ internal sealed partial class AppearancePage : UserControl
     {
         InitializeComponent();
 
-        App.FrostRPC?.SetPage("Appearance");
+        MainWindow.OnShown(this, () => App.FrostRPC?.SetPage("Appearance"));
     }
 }

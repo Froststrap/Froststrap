@@ -46,14 +46,8 @@ internal sealed class DeploymentCdnSource(IClientLayout layout)
         foreach (var package in targetMap)
             map[package.Key] = package.Value;
 
-        if (Path.DirectorySeparatorChar != '\\')
-        {
-            foreach (var key in map.Keys.ToList())
-            {
-                if (map[key] != null)
-                    map[key] = map[key].Replace('\\', '/');
-            }
-        }
+        if (Path.DirectorySeparatorChar != '\\') foreach (var key in map.Keys.ToList())
+            if (map[key] != null) map[key] = map[key].Replace('\\', '/');
 
         return map;
     }

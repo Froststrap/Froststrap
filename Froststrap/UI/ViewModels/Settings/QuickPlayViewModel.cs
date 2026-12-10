@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Froststrap
+﻿// SPDX-FileCopyrightText: 2026 Froststrap
 //
 // SPDX-License-Identifier: MPL-2.0
 
@@ -192,12 +192,34 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
                 OnPropertyChanged(nameof(CurrentSearchUniverseId));
                 OnPropertyChanged(nameof(HasCurrentSearchPlace));
                 ShowPrivateServersFromSearchCommand.NotifyCanExecuteChanged();
+                JoinServerByIdCommand.NotifyCanExecuteChanged();
+                JoinBestRegionFromSearchCommand.NotifyCanExecuteChanged();
                 RefreshSubplacesForCurrentSelection();
             }
         }
     }
 
     public bool HasSelectedGame => SelectedGame != null;
+
+    public bool IsListLayout
+    {
+        get => App.State.Prop.QuickPlayListLayout;
+        set
+        {
+            if (App.State.Prop.QuickPlayListLayout == value)
+                return;
+
+            App.State.Prop.QuickPlayListLayout = value;
+            OnPropertyChanged(nameof(IsListLayout));
+            OnPropertyChanged(nameof(IsGridLayout));
+        }
+    }
+
+    public bool IsGridLayout
+    {
+        get => !IsListLayout;
+        set => IsListLayout = !value;
+    }
 
     public OmniSearchContent? SelectedSearchResult
     {
@@ -210,6 +232,8 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
                 OnPropertyChanged(nameof(CurrentSearchUniverseId));
                 OnPropertyChanged(nameof(HasCurrentSearchPlace));
                 ShowPrivateServersFromSearchCommand.NotifyCanExecuteChanged();
+                JoinServerByIdCommand.NotifyCanExecuteChanged();
+                JoinBestRegionFromSearchCommand.NotifyCanExecuteChanged();
                 RefreshSubplacesForCurrentSelection();
             }
         }
@@ -478,6 +502,7 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
     {
         SearchQuery = string.Empty;
         SwapSearchResults([]);
+        ClearSelectedGame();
         SelectedSearchResult = null;
         IsSearchFlyoutOpen = false;
     }
@@ -518,17 +543,7 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
         {
             IsSearchFlyoutOpen = false;
             SwapSearchResults([]);
-            ClearSelectedGame();
-            SelectedSearchResult = null;
-            return;
-        }
-
-        if (long.TryParse(value, out var placeId))
-        {
-            IsSearchFlyoutOpen = false;
-            SwapSearchResults([]);
-            SelectedSearchResult = null;
-            _ = LoadSelectedGameInfoAsync(placeId);
+            CancelSearchDebounce();
             return;
         }
 
@@ -548,20 +563,46 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
             return;
         }
 
-        ClearSelectedGame();
-        SelectedSearchResult = null;
+        if (TryParsePlaceId(value, out var placeId))
+        {
+            SelectedSearchResult = null;
+            _ = LoadSelectedGameInfoAsync(placeId);
+        }
 
-        _searchDebounceCts?.Cancel();
-        _searchDebounceCts?.Dispose();
+        CancelSearchDebounce();
         _searchDebounceCts = new CancellationTokenSource();
         _ = DebouncedSearchTriggerAsync(_searchDebounceCts.Token);
     }
 
+    public void SelectSearchResult(OmniSearchContent result)
+    {
+        CancelSearchDebounce();
+        SelectedSearchResult = result;
+        SearchQuery = result.Name ?? string.Empty;
+        IsSearchFlyoutOpen = false;
+        SwapSearchResults([]);
+        _ = LoadSelectedGameInfoAsync(result.RootPlaceId);
+    }
+
+    private void CancelSearchDebounce()
+    {
+#pragma warning disable CA1849
+        _searchDebounceCts?.Cancel();
+#pragma warning restore CA1849
+        _searchDebounceCts?.Dispose();
+        _searchDebounceCts = null;
+    }
+
+    private static bool TryParsePlaceId(string? value, out long placeId) =>
+        long.TryParse(value?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out placeId) && placeId > 0;
+
+    private long SearchPlaceId => TryParsePlaceId(SearchQuery, out var placeId) ? placeId : CurrentSearchPlaceId;
+
     private bool CanJoinServerById =>
-        long.TryParse(SearchQuery, out _) || _linkPlaceId != 0 || _linkLaunchCommand != null;
+        SearchPlaceId != 0 || _linkPlaceId != 0 || _linkLaunchCommand != null;
 
     private bool CanJoinBestRegionFromSearch =>
-        HasActiveAccount && long.TryParse(SearchQuery, out _);
+        HasActiveAccount && SearchPlaceId != 0;
 
     // Roblox gameInstanceId is always a GUID
     private static bool IsValidJobId(string? jobId) =>
@@ -587,7 +628,8 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
             return;
         }
 
-        if (!long.TryParse(SearchQuery, out var placeId)) return;
+        long placeId = SearchPlaceId;
+        if (placeId == 0) return;
 
         string? jobId = null;
         if (!string.IsNullOrWhiteSpace(ServerId))
@@ -697,7 +739,8 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
 
     private async Task JoinBestRegionFromSearchAsync()
     {
-        if (!long.TryParse(SearchQuery, out var placeId)) return;
+        long placeId = SearchPlaceId;
+        if (placeId == 0) return;
         if (IsJoiningBestRegion) return;
 
         if (!HasActiveAccount)
@@ -934,7 +977,6 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
     private async Task SearchGamesAsync(CancellationToken token = default)
     {
         if (string.IsNullOrWhiteSpace(SearchQuery)) return;
-        if (long.TryParse(SearchQuery, out _)) return;
 
         IsGameSearchLoading = true;
         try

@@ -6,13 +6,13 @@ SPDX-License-Identifier: MPL-2.0
 
 <base:AvaloniaWindow xmlns="https://github.com/avaloniaui"
                      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                     xmlns:resources="using:Froststrap.Localisation"
+                     xmlns:l="using:Froststrap.UI.Localisation"
                      xmlns:base="using:Froststrap.UI.Elements.Base"
                      xmlns:controls="using:Froststrap.UI.Elements.Controls"
                      xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
                      xmlns:ui="using:FluentAvalonia.UI.Controls"
                      x:Class="Froststrap.UI.Elements.Dialogs.AddFastFlagDialog"
-                     Title="{x:Static resources:Strings.Dialog_AddFastFlag_Title}"
+                     Title="{l:Tr Dialog_AddFastFlag_Title}"
                      Width="480"
                      SizeToContent="Height"
                      CanResize="False"
@@ -40,7 +40,7 @@ SPDX-License-Identifier: MPL-2.0
                     </Style>
                 </TabControl.Styles>
 
-                <TabItem Header="{x:Static resources:Strings.Common_AddSingle}">
+                <TabItem Header="{l:Tr Common_AddSingle}">
 					<ui:TabItemHelper.Icon>
 						<ic:Lucide Icon="Plus" />
 					</ui:TabItemHelper.Icon>
@@ -48,24 +48,20 @@ SPDX-License-Identifier: MPL-2.0
                         <Grid ColumnDefinitions="75, *" RowDefinitions="Auto" ColumnSpacing="12">
                             <TextBlock Grid.Column="0"
                                        VerticalAlignment="Center"
-                                       Text="{x:Static resources:Strings.Common_Name}" />
-                            <TextBox Grid.Column="1"
-                                     x:Name="FlagNameTextBox"
-                                     PlaceholderText="FFlagExample" />
+                                       Text="{l:Tr Common_Name}" />
+                            <TextBox Grid.Column="1" x:Name="FlagNameTextBox" PlaceholderText="FFlagExample" />
                         </Grid>
 
                         <Grid ColumnDefinitions="75, *" ColumnSpacing="12">
                             <TextBlock Grid.Column="0"
                                        VerticalAlignment="Center"
-                                       Text="{x:Static resources:Strings.Common_Value}" />
-                            <TextBox Grid.Column="1"
-                                     x:Name="FlagValueTextBox"
-                                     PlaceholderText="True" />
+                                       Text="{l:Tr Common_Value}" />
+                            <TextBox Grid.Column="1" x:Name="FlagValueTextBox" PlaceholderText="True" />
                         </Grid>
                     </StackPanel>
                 </TabItem>
 
-                <TabItem Header="{x:Static resources:Strings.Common_ImportJson}">
+                <TabItem Header="{l:Tr Common_ImportJson}">
 					<ui:TabItemHelper.Icon>
 						<ic:Lucide Icon="FileBraces" />
 					</ui:TabItemHelper.Icon>
@@ -80,7 +76,7 @@ SPDX-License-Identifier: MPL-2.0
                                  VerticalContentAlignment="Center"
                                  PlaceholderText="{}{&#10;    &quot;FFlagDebugDisplayFPS&quot;: &quot;True&quot;&#10;}" />
 
-                        <controls:IconButton Content="{x:Static resources:Strings.Common_ImportFromFile}"
+                        <controls:IconButton Content="{l:Tr Common_ImportFromFile}"
                                              Icon="FileText"
                                              HorizontalAlignment="Stretch"
                                              Click="ImportButton_Click"/>
@@ -89,19 +85,15 @@ SPDX-License-Identifier: MPL-2.0
             </TabControl>
         </Border>
 
-        <Border Grid.Row="1"
-                Padding="15"
-                Background="{DynamicResource ControlFillColorDefaultBrush}">
+        <Border Grid.Row="1" Padding="15" Background="{DynamicResource ControlFillColorDefaultBrush}">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="12">
                 <Button x:Name="OkButton"
-                        Content="{x:Static resources:Strings.Common_OK}"
+                        Content="{l:Tr Common_OK}"
                         Click="OKButton_Click"
                         Width="100"
                         IsEnabled="False" />
 
-                <Button Content="{x:Static resources:Strings.Common_Cancel}"
-                        Click="CancelButton_Click"
-                        Width="100" />
+                <Button Content="{l:Tr Common_Cancel}" Click="CancelButton_Click" Width="100" />
             </StackPanel>
         </Border>
     </Grid>

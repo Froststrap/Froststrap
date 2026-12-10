@@ -2,33 +2,32 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
+using Froststrap.UI.Localisation;
+
 namespace Froststrap.UI.ViewModels.Onboarding
 {
     internal sealed class Page1ViewModel : NotifyPropertyChangedViewModel
     {
         public Page1ViewModel() { }
 
-        public static IReadOnlyList<string> Languages => Locale.GetLanguages();
+        public static IReadOnlyList<LanguageOption> Languages => LanguageOption.All;
 
-        private string _selectedLanguage = Locale.SupportedLocales[App.Settings.Prop.Locale];
-        public string SelectedLanguage
+        public LanguageOption SelectedLanguage
         {
-            get => _selectedLanguage;
+            get => LanguageOption.Find(App.Settings.Prop.Locale);
             set
             {
-                if (SetProperty(ref _selectedLanguage, value))
-                {
-                    SetLocale();
-                }
-            }
-        }
+                if (value is null || value.Identifier == App.Settings.Prop.Locale)
+                    return;
 
-        private void SetLocale()
-        {
-            string identifier = Locale.GetIdentifierFromName(SelectedLanguage);
-            Locale.Set(identifier);
-            App.Settings.Prop.Locale = identifier;
-            App.LoadRemoteTranslations();
+                string identifier = value.Identifier;
+
+                App.Settings.Prop.Locale = identifier;
+                OnPropertyChanged(nameof(SelectedLanguage));
+
+                Locale.Set(identifier);
+                App.LoadRemoteTranslations();
+            }
         }
     }
 }

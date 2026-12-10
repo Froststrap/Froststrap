@@ -11,5 +11,6 @@ SPDX-License-Identifier: MPL-2.0
     <DefineConstants Condition="$([MSBuild]::IsOSPlatform('Windows'))">$(DefineConstants);_WIN32</DefineConstants>
     <DefineConstants Condition="$([MSBuild]::IsOSPlatform('Linux'))">$(DefineConstants);__linux__</DefineConstants>
     <DefineConstants Condition="$([MSBuild]::IsOSPlatform('OSX'))">$(DefineConstants);__APPLE__</DefineConstants>
+    <DefineConstants Condition="$([MSBuild]::IsOSPlatform('FreeBSD'))">$(DefineConstants);__FreeBSD__</DefineConstants>
   </PropertyGroup>
 </Project>

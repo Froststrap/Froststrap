@@ -16,9 +16,10 @@ namespace Froststrap.UI.Elements.Settings.Pages
         public QuickPlayPage()
         {
             InitializeComponent();
-            App.FrostRPC?.SetPage("Quick Play");
+            MainWindow.OnShown(this, () => App.FrostRPC?.SetPage("Quick Play"));
 
             GameSearchAutoCompleteBox.SelectionChanged += OnGameSearchSelectionChanged;
+            GameSearchAutoCompleteBox.ItemSelector = (_, item) => item is OmniSearchContent result ? result.Name ?? string.Empty : string.Empty;
             GameSearchAutoCompleteBox.TemplateApplied += OnGameSearchTemplateApplied;
             GameSearchAutoCompleteBox.SizeChanged += OnGameSearchSizeChanged;
         }
@@ -57,8 +58,7 @@ namespace Froststrap.UI.Elements.Settings.Pages
                 e.AddedItems.Count > 0 &&
                 e.AddedItems[0] is OmniSearchContent selected)
             {
-                vm.SearchQuery = selected.RootPlaceId.ToString(CultureInfo.InvariantCulture);
-                vm.IsSearchFlyoutOpen = false;
+                vm.SelectSearchResult(selected);
             }
         }
     }

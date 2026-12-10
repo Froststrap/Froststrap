@@ -12,6 +12,6 @@ internal sealed partial class ChannelPage : UserControl
     {
         InitializeComponent();
 
-        App.FrostRPC?.SetPage("Deployment");
+        MainWindow.OnShown(this, () => App.FrostRPC?.SetPage("Deployment"));
     }
 }

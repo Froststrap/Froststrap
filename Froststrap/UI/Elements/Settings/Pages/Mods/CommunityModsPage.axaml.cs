@@ -2,58 +2,47 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
+using Avalonia;
 using Avalonia.Controls;
-using Froststrap.UI.ViewModels.Settings;
+using Avalonia.Layout;
+using Avalonia.Threading;
+using Froststrap.Models.APIs.Config;
 using Froststrap.UI.ViewModels.Settings.Mods;
 
 namespace Froststrap.UI.Elements.Settings.Pages.Mods
 {
-    internal sealed class CommunityModsDialogService(MainWindowViewModel mainVm)
-    {
-        private readonly MainWindowViewModel _mainVm = mainVm ?? throw new ArgumentNullException(nameof(mainVm));
-
-        public void OpenPresetMods() => _mainVm.NavigateToPresetModsCommand.Execute(null);
-
-        public void OpenMods() => _mainVm.NavigateToMyModsCommand.Execute(null);
-
-        public void OpenModGenerator() => _mainVm.NavigateToModGeneratorCommand.Execute(null);
-    }
-
     internal sealed partial class CommunityModsPage : UserControl
     {
-        private CommunityModsDialogService? _dialogService;
+        private static readonly TimeSpan ThumbnailReleaseDelay = TimeSpan.FromSeconds(30);
+
+        private readonly DispatcherTimer releaseTimer = new() { Interval = ThumbnailReleaseDelay };
 
         public CommunityModsPage()
         {
             InitializeComponent();
-            App.FrostRPC?.SetPage("Community Mods");
-            this.DataContextChanged += OnDataContextChanged;
+
+            releaseTimer.Tick += (_, _) =>
+            {
+                releaseTimer.Stop();
+                (DataContext as CommunityModsViewModel)?.ReleaseThumbnails();
+            };
+
+            AttachedToVisualTree += (_, _) =>
+            {
+                releaseTimer.Stop();
+                if (!MainWindow.IsStagingPages) App.FrostRPC?.SetPage("Community Mods");
+            };
+            DetachedFromVisualTree += (_, _) => releaseTimer.Start();
         }
 
-        private void OnDataContextChanged(object? sender, EventArgs e)
+        private void OnCardViewportChanged(object? sender, EffectiveViewportChangedEventArgs e)
         {
-            if (DataContext is not CommunityModsViewModel viewModel) return;
+            if (sender is not Control { DataContext: CommunityMod mod } card || mod.Thumbnail != null)
+                return;
 
-            viewModel.OpenPresetModsEvent -= OnOpenPresetMods;
-            viewModel.OpenModsEvent -= OnOpenMods;
-            viewModel.OpenModGeneratorEvent -= OnOpenModGenerator;
-
-            viewModel.OpenPresetModsEvent += OnOpenPresetMods;
-            viewModel.OpenModsEvent += OnOpenMods;
-            viewModel.OpenModGeneratorEvent += OnOpenModGenerator;
-        }
-
-        private void OnOpenPresetMods(object? sender, EventArgs e) => EnsureDialogService()?.OpenPresetMods();
-        private void OnOpenMods(object? sender, EventArgs e) => EnsureDialogService()?.OpenMods();
-        private void OnOpenModGenerator(object? sender, EventArgs e) => EnsureDialogService()?.OpenModGenerator();
-
-        private CommunityModsDialogService? EnsureDialogService()
-        {
-            if (_dialogService != null) return _dialogService;
-            var topLevel = TopLevel.GetTopLevel(this);
-            if (topLevel?.DataContext is MainWindowViewModel mainVm)
-                _dialogService = new CommunityModsDialogService(mainVm);
-            return _dialogService;
+            var lookahead = e.EffectiveViewport.Inflate(new Thickness(0, card.Bounds.Height));
+            if (lookahead.Width > 0 && lookahead.Intersects(new Rect(card.Bounds.Size)))
+                _ = mod.LoadThumbnailAsync();
         }
     }
 }

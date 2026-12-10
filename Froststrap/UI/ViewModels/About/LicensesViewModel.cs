@@ -22,13 +22,19 @@ namespace Froststrap.UI.ViewModels.About
             LoadLicenseData();
         }
 
+        public override void OnLanguageChanged()
+        {
+            Licenses.Clear();
+            LoadLicenseData();
+        }
+
         private void LoadLicenseData()
         {
             Licenses.Add(new LicenseItem
             {
-                Header = "Bloxstrap",
+                Header = "Corestrap",
                 Description = Strings.Menu_About_Licenses_MIT,
-                Url = "https://github.com/bloxstraplabs/bloxstrap"
+                Url = "https://github.com/selvoxel/corestrap"
             });
 
             Licenses.Add(new LicenseItem

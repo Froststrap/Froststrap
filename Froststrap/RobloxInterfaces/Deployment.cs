@@ -164,7 +164,7 @@ internal static class Deployment
         return false;
     }
 
-    public static async Task<DateTime?> GetVersionTimestamp(string version)
+    public static async Task<DateTime?> GetVersionTimestamp(string version, string? binaryType = null)
     {
         const string header = "last-modified";
 
@@ -177,7 +177,9 @@ internal static class Deployment
 
             if (App.Clients.PlayerDeployment.IsBundle)
             {
-                location = GetLocation($"/mac/{version}-RobloxPlayer.zip");
+                bool isStudio = (binaryType ?? BinaryType).Contains("Studio", StringComparison.OrdinalIgnoreCase);
+                string archive = isStudio ? "RobloxStudioApp.zip" : "RobloxPlayer.zip";
+                location = GetLocation($"/mac/{version}-{archive}");
 
                 using var request = new HttpRequestMessage(HttpMethod.Head, location);
                 using var response = await App.HttpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
@@ -281,7 +283,7 @@ internal static class Deployment
         }
 
         if (includeTimestamp && clientVersion.Timestamp is null)
-            clientVersion.Timestamp = await GetVersionTimestamp(clientVersion.VersionGuid);
+            clientVersion.Timestamp = await GetVersionTimestamp(clientVersion.VersionGuid, activeBinaryType);
 
         return clientVersion;
     }

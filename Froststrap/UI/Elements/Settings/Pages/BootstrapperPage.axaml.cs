@@ -12,6 +12,6 @@ internal sealed partial class BootstrapperPage : UserControl
     {
         InitializeComponent();
 
-        App.FrostRPC?.SetPage("Bootstrapper");
+        MainWindow.OnShown(this, () => App.FrostRPC?.SetPage("Bootstrapper"));
     }
 }

@@ -11,7 +11,18 @@ static class Paths
     public static string RoamingAppData => Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
     public static string Desktop => Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
     public static string WindowsStartMenu => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.StartMenu), "Programs");
-    public static string Process => Environment.ProcessPath!;
+    public static string Process
+    {
+        get
+        {
+            string? appImage = Environment.GetEnvironmentVariable("APPIMAGE");
+            return (!string.IsNullOrEmpty(appImage) && File.Exists(appImage))
+                ? appImage : Environment.ProcessPath!;
+        }
+    }
+
+    public static StringComparison Comparison { get; } = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+    public static StringComparer Comparer { get; } = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
 
     public static string ConfigRoot { get; private set; } = "";
     public static string DataRoot { get; private set; } = "";
@@ -40,7 +51,7 @@ static class Paths
                     "Library", "Logs", ProjectInfo.Name
                 );
             }
-            if (OperatingSystem.IsLinux())
+            if (UsesXdgDirectories)
             {
                 var xdgState = Environment.GetEnvironmentVariable("XDG_STATE_HOME");
                 var baseDir = string.IsNullOrEmpty(xdgState)
@@ -53,6 +64,8 @@ static class Paths
     }
 
     public static string Base => DataRoot;
+
+    private static bool UsesXdgDirectories => OperatingSystem.IsLinux() || OperatingSystem.IsFreeBSD();
 
     public static bool TryGetCustomThemeDirectory(string? name, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? directory)
         => TryGetChildDirectory(CustomThemes, name, out directory);
@@ -69,8 +82,7 @@ static class Paths
         string fullRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
         string full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.Combine(fullRoot, name)));
 
-        StringComparison comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-        if (!string.Equals(Path.GetDirectoryName(full), fullRoot, comparison))
+        if (!string.Equals(Path.GetDirectoryName(full), fullRoot, Comparison))
             return false;
 
         directory = full;
@@ -92,7 +104,7 @@ static class Paths
             ConfigRoot = rootPath;
             DataRoot = rootPath;
         }
-        else if (OperatingSystem.IsLinux())
+        else if (UsesXdgDirectories)
         {
             // Respect XDG Base Directory Specification when present
             string xdgConfig = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME") ?? Path.Combine(UserProfile, ".config");
