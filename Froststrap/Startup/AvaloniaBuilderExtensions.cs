@@ -79,6 +79,9 @@ internal static class AvaloniaBuilderExtensions
     {
         builder = builder.With(new X11PlatformOptions
         {
+#if __FreeBSD__
+            UseGLibMainLoop = true,
+#endif
             // https://docs.avaloniaui.net/api/avalonia/x11platformoptions#uid-1eb188c693
             //
             // Add Vulkan as a possible method, possibly unstable?
