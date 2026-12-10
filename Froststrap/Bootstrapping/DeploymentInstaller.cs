@@ -267,7 +267,7 @@ internal sealed class DeploymentInstaller(
             }
         }
 
-        App.State.Prop.ForceReinstall = false;
+        App.SetForceReinstall(false);
         App.State.Save();
         context.AppData.DistributionStateManager.Save();
 

@@ -1,0 +1,238 @@
+// SPDX-FileCopyrightText: 2026 Froststrap
+//
+// SPDX-License-Identifier: MPL-2.0
+
+using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
+
+namespace Froststrap.Services;
+
+internal interface ICloudCredentialStore
+{
+    Task<CloudTokenSet?> GetAsync(string environment, string accountId, string deviceId, CancellationToken ct = default);
+    Task StoreAsync(string environment, string accountId, string deviceId, CloudTokenSet tokens, CancellationToken ct = default);
+    Task DeleteAsync(string environment, string accountId, string deviceId, CancellationToken ct = default);
+}
+
+[SuppressMessage("Design", "CA1032:Implement standard exception constructors", Justification = "Internal Cloud auth failure has one safe message-only constructor.")]
+internal sealed class CloudAuthenticationException(string message) : Exception(message);
+
+internal sealed class CloudAuthService
+{
+    private readonly PlaytimeDb _db;
+    private readonly CloudApiClient _api;
+    private readonly ICloudCredentialStore _credentials;
+    private readonly ConcurrentDictionary<string, SemaphoreSlim> _refreshLocks = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, byte> _credentialFailures = new(StringComparer.Ordinal);
+
+    public CloudAuthService(PlaytimeDb db, CloudApiClient api, ICloudCredentialStore credentials)
+    {
+        _db = db;
+        _api = api;
+        _credentials = credentials;
+    }
+
+    public Task<List<CloudAccountRecord>> GetAccountsAsync(CancellationToken ct = default)
+        => _db.GetCloudAccountsAsync(ct);
+
+    public async Task<CloudAccountRecord> RegisterDeviceAsync(
+        CloudEnvironment environment,
+        CloudRegisterRequest request,
+        CancellationToken ct = default)
+    {
+        ValidateRegisterRequest(request);
+        if (environment != _api.Environment)
+            throw new ArgumentException("Cloud environment does not match the configured API client.", nameof(environment));
+
+        var result = await _api.RegisterDeviceAsync(request, ct);
+        var response = result.Value ?? throw new JsonException("Cloud registration response was empty.");
+        var account = new CloudAccountRecord(
+            EnvironmentName(environment), response.AccountId, response.DeviceId,
+            response.Account.RobloxUserId, response.Device.Name, response.Device.Platform,
+            response.Device.AppVersion ?? string.Empty, DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+
+        ValidateTokenResponse(response.Tokens);
+        await _db.SaveCloudAccountAsync(account, ct);
+        await _credentials.StoreAsync(environment: account.Environment, account.AccountId, account.DeviceId,
+            ToTokenSet(response.Tokens), ct);
+        _credentialFailures.TryRemove(CredentialKey(account), out _);
+        return account;
+    }
+
+    public Task<CloudApiResult<CloudPlaytimeEventsResponse>> UploadEventsAsync(CloudAccountRecord account, IReadOnlyList<CloudPlaytimeEventRequest> events, CancellationToken ct = default)
+        => SendAuthenticatedAsync(account, token => _api.UploadEventsAsync(token, events, ct), ct);
+
+    public Task<CloudApiResult<CloudPlaytimeTotalsResponse>> GetPlaytimeAsync(CloudAccountRecord account, int limit, long? cursor, CancellationToken ct = default)
+        => SendAuthenticatedAsync(account, token => _api.GetPlaytimeAsync(token, limit, cursor, ct), ct);
+
+    public Task<CloudApiResult<CloudLinkCodeResponse>> CreateLinkCodeAsync(CloudAccountRecord account, CancellationToken ct = default)
+        => SendAuthenticatedAsync(account, token => _api.CreateLinkCodeAsync(token, ct), ct);
+
+    public Task<CloudApiResult<CloudDevicesResponse>> GetDevicesAsync(CloudAccountRecord account, CancellationToken ct = default)
+        => SendAuthenticatedAsync(account, token => _api.GetDevicesAsync(token, ct), ct);
+
+    public async Task RevokeDeviceAsync(CloudAccountRecord account, string deviceId, CancellationToken ct = default)
+    {
+        await SendAuthenticatedAsync(account, token => _api.RevokeDeviceAsync(token, deviceId, ct), ct);
+        if (string.Equals(deviceId, account.DeviceId, StringComparison.Ordinal))
+        {
+            try
+            {
+                await _credentials.DeleteAsync(account.Environment, account.AccountId, account.DeviceId, ct);
+            }
+            catch
+            {
+                _credentialFailures.TryAdd(CredentialKey(account), 0);
+                await MarkReauthenticationRequiredAsync(account, "credential_cleanup_failed", ct);
+                throw new CloudAuthenticationException("Device was revoked, but local credential cleanup failed.");
+            }
+            await MarkReauthenticationRequiredAsync(account, "device_revoked", ct);
+        }
+    }
+
+    public async Task LogoutAsync(CloudAccountRecord account, CancellationToken ct = default)
+    {
+        await SendAuthenticatedAsync(account, token => _api.LogoutAsync(token, ct), ct);
+        try
+        {
+            await _credentials.DeleteAsync(account.Environment, account.AccountId, account.DeviceId, ct);
+        }
+        catch
+        {
+            _credentialFailures.TryAdd(CredentialKey(account), 0);
+            await MarkReauthenticationRequiredAsync(account, "credential_cleanup_failed", ct);
+            throw new CloudAuthenticationException("Cloud session was revoked, but local credential cleanup failed.");
+        }
+    }
+
+    public async Task<CloudApiResult<T>> SendAuthenticatedAsync<T>(
+        CloudAccountRecord account,
+        Func<string, Task<CloudApiResult<T>>> send,
+        CancellationToken ct = default)
+    {
+        var tokens = await GetTokensAsync(account, ct)
+            ?? throw new CloudAuthenticationException("Cloud credentials are unavailable. Register or link this device again.");
+        try
+        {
+            return await send(tokens.AccessToken);
+        }
+        catch (CloudApiException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshOnceAsync(account, tokens, ct);
+            return await send(refreshed.AccessToken);
+        }
+    }
+
+    public async Task<CloudTokenSet?> GetTokensAsync(CloudAccountRecord account, CancellationToken ct = default)
+    {
+        if (_credentialFailures.ContainsKey(CredentialKey(account))) return null;
+        var state = await _db.GetCloudSyncStateAsync(account.Environment, account.AccountId, ct);
+        if (string.Equals(state?.Status, "reauth-required", StringComparison.Ordinal)) return null;
+        return await _credentials.GetAsync(account.Environment, account.AccountId, account.DeviceId, ct);
+    }
+
+    public async Task<CloudTokenSet> RefreshOnceAsync(CloudAccountRecord account, CloudTokenSet usedTokens, CancellationToken ct = default)
+    {
+        string lockKey = $"{account.Environment}:{account.AccountId}:{account.DeviceId}";
+        var semaphore = _refreshLocks.GetOrAdd(lockKey, static _ => new SemaphoreSlim(1, 1));
+        await semaphore.WaitAsync(ct);
+        try
+        {
+            var current = await GetTokensAsync(account, ct);
+            if (current is null)
+                throw new CloudAuthenticationException("Cloud credentials are unavailable. Register or link this device again.");
+
+            if (!string.Equals(current.RefreshToken, usedTokens.RefreshToken, StringComparison.Ordinal)
+                && current.AccessTokenExpiresAt > DateTimeOffset.UtcNow)
+                return current;
+
+            CloudApiResult<CloudRefreshResponse> result;
+            try
+            {
+                result = await _api.RefreshAsync(current.RefreshToken, ct);
+            }
+            catch (Exception ex)
+            {
+                // A failed refresh response may hide a successful server-side rotation. Never reuse that token.
+                string errorCode = ex is CloudApiException apiError ? apiError.ErrorCode : "refresh_result_unknown";
+                await InvalidateCredentialsAfterRefreshFailureAsync(account, errorCode, ct);
+                throw new CloudAuthenticationException($"Cloud refresh failed ({errorCode}). Link this device again.");
+            }
+
+            var response = result.Value ?? throw new JsonException("Cloud refresh response was empty.");
+            if (!string.Equals(response.AccountId, account.AccountId, StringComparison.Ordinal)
+                || !string.Equals(response.DeviceId, account.DeviceId, StringComparison.Ordinal))
+                throw new JsonException("Cloud refresh response identity did not match the stored account and device.");
+            ValidateTokenResponse(response.Tokens);
+            var rotated = ToTokenSet(response.Tokens);
+            // Persist rotated pair before retrying. Never retry a refresh token after an uncertain rotation.
+            try
+            {
+                await _credentials.StoreAsync(account.Environment, account.AccountId, account.DeviceId, rotated, ct);
+            }
+            catch
+            {
+                _credentialFailures.TryAdd(CredentialKey(account), 0);
+                try { await _credentials.DeleteAsync(account.Environment, account.AccountId, account.DeviceId, ct); } catch { }
+                await MarkReauthenticationRequiredAsync(account, "token_storage_failed", ct);
+                throw new CloudAuthenticationException("Rotated Cloud credentials could not be saved securely. Link this device again.");
+            }
+            return rotated;
+        }
+        finally
+        {
+            semaphore.Release();
+        }
+    }
+
+    private async Task MarkReauthenticationRequiredAsync(CloudAccountRecord account, string errorCode, CancellationToken ct)
+    {
+        var previous = await _db.GetCloudSyncStateAsync(account.Environment, account.AccountId, ct);
+        await _db.SetCloudSyncStateAsync(new CloudSyncStateRecord(
+            account.Environment, account.AccountId, previous?.LastSuccessfulSyncAt,
+            DateTimeOffset.UtcNow.ToUnixTimeSeconds(), "reauth-required", errorCode), ct);
+    }
+
+    private async Task InvalidateCredentialsAfterRefreshFailureAsync(CloudAccountRecord account, string errorCode, CancellationToken ct)
+    {
+        _credentialFailures.TryAdd(CredentialKey(account), 0);
+        try { await _credentials.DeleteAsync(account.Environment, account.AccountId, account.DeviceId, ct); } catch { }
+        await MarkReauthenticationRequiredAsync(account, errorCode, ct);
+    }
+
+    private static string CredentialKey(CloudAccountRecord account)
+        => $"{account.Environment}:{account.AccountId}:{account.DeviceId}";
+
+    private static void ValidateRegisterRequest(CloudRegisterRequest request)
+    {
+        if (string.IsNullOrEmpty(request.DeviceName) || request.DeviceName.Length > 64 || request.DeviceName.Any(char.IsControl))
+            throw new ArgumentException("Device name must contain 1–64 non-control characters.", nameof(request));
+        if (string.IsNullOrEmpty(request.Platform) || request.Platform.Length > 32
+            || request.Platform.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not ('.' or '_' or '-')))
+            throw new ArgumentException("Platform must contain 1–32 letters, digits, dots, underscores, or hyphens.", nameof(request));
+        if (request.AppVersion is { } appVersion
+            && (appVersion.Length is < 1 or > 32 || appVersion.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not ('.' or '_' or '+' or '-'))))
+            throw new ArgumentException("App version contains invalid characters or length.", nameof(request));
+        if (request.RobloxUserId is { } robloxUserId
+            && (robloxUserId.Length is < 1 or > 20 || robloxUserId.Any(c => !char.IsAsciiDigit(c))))
+            throw new ArgumentException("Roblox user ID must contain 1–20 digits.", nameof(request));
+        if (!string.IsNullOrEmpty(request.LinkCode) && !string.IsNullOrEmpty(request.RobloxUserId))
+            throw new ArgumentException("Roblox user ID cannot be combined with a link code.", nameof(request));
+    }
+
+    private static void ValidateTokenResponse(CloudTokensResponse tokens)
+    {
+        if (!string.Equals(tokens.TokenType, "Bearer", StringComparison.OrdinalIgnoreCase)
+            || string.IsNullOrWhiteSpace(tokens.AccessToken)
+            || string.IsNullOrWhiteSpace(tokens.RefreshToken)
+            || tokens.AccessTokenExpiresAt <= DateTimeOffset.UtcNow
+            || tokens.RefreshTokenExpiresAt <= DateTimeOffset.UtcNow)
+            throw new JsonException("Cloud API returned invalid token metadata.");
+    }
+
+    private static CloudTokenSet ToTokenSet(CloudTokensResponse tokens)
+        => new(tokens.AccessToken, tokens.AccessTokenExpiresAt, tokens.RefreshToken, tokens.RefreshTokenExpiresAt);
+
+    internal static string EnvironmentName(CloudEnvironment environment)
+        => environment == CloudEnvironment.Staging ? "staging" : "production";
+}

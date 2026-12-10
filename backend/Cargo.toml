@@ -15,6 +15,11 @@ default-members = [
   "notify",
   "modgenerator",
 ]
+# The Velopack fork has its own workspace; its standalone crates (samples/RustIced, the test harness)
+# would otherwise find this one when cargo searches parent directories for a workspace.
+exclude = [
+  "velopack",
+]
 
 [workspace.package]
 edition = "2024"
@@ -33,7 +38,7 @@ strip = "symbols"
 panic = "abort"
 incremental = false
 
-[profile.release.package.mod-generator]
+[profile.release.package.modgenerator]
 opt-level = 3
 
 [profile.release.package.clipper2-rust]
@@ -84,16 +89,10 @@ opt-level = 3
 [profile.release.package.rayon-core]
 opt-level = 3
 
-[profile.release.package.regex]
-opt-level = 3
-
-[profile.release.package.regex-automata]
-opt-level = 3
-
 [profile.dev.package."*"]
 opt-level = 3
 
-[profile.dev.package.mod-generator]
+[profile.dev.package.modgenerator]
 opt-level = 3
 
 [workspace.dependencies]

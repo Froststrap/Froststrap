@@ -16,6 +16,7 @@ using Froststrap.Clients.Model;
 using Froststrap.Clients.Registry;
 using Froststrap.Clients.Runtime;
 using Froststrap.Integrations;
+using Froststrap.Integrations.Cloud;
 using Froststrap.Integrations.Playtime;
 using AccManager = Froststrap.Integrations.AccountManager.AccountManager;
 using AccAccount = Froststrap.Models.AccountManagerAccount;
@@ -80,15 +81,53 @@ internal sealed partial class App : Application
 
     public static ClientRegistry Clients => _clients ?? throw new InvalidOperationException("Clients are resolved after Paths.Initialize()");
 
-    public static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
+    public static readonly FroststrapLogger Logger = FroststrapLogger.For(typeof(App).FullName!);
 
     public static readonly Dictionary<string, BaseTask> PendingSettingTasks = [];
 
-    // Disambiguate Settings so we use the persistable Settings (Bloxstrap.Models.Persistable.Settings),
+    // Disambiguate Settings so we use the persistable Settings (Froststrap.Models.Persistable.Settings),
     // not the auto-generated Properties.Settings which doesn't contain the clicker fields.
     public static readonly JsonManager<Settings> Settings = new();
 
     public static readonly JsonManager<State> State = new();
+
+    public static event Action? ForceReinstallChanged;
+
+    public static void SetForceReinstall(bool value)
+    {
+        if (State.Prop.ForceReinstall == value)
+            return;
+
+        State.Prop.ForceReinstall = value;
+        State.SaveSetting(nameof(State.Prop.ForceReinstall));
+        Dispatcher.UIThread.Post(() => ForceReinstallChanged?.Invoke());
+    }
+
+    public static void SyncForceReinstallFromDisk()
+    {
+        if (!State.HasFileOnDiskChanged())
+            return;
+
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(State.FileLocation));
+            if (!doc.RootElement.TryGetProperty(nameof(State.Prop.ForceReinstall), out var element)
+                || element.ValueKind is not (System.Text.Json.JsonValueKind.True or System.Text.Json.JsonValueKind.False))
+                return;
+
+            bool onDisk = element.GetBoolean();
+            if (State.Prop.ForceReinstall == onDisk)
+                return;
+
+            Logger.Info($"ForceReinstall was changed by another process ({State.Prop.ForceReinstall} -> {onDisk})");
+            State.Prop.ForceReinstall = onDisk;
+            Dispatcher.UIThread.Post(() => ForceReinstallChanged?.Invoke());
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        {
+            Logger.Warn($"Couldn't read ForceReinstall from disk: {ex.Message}");
+        }
+    }
 
     public static readonly LazyJsonManager<DistributionState> PlayerState = new(nameof(PlayerState));
 
@@ -105,6 +144,10 @@ internal sealed partial class App : Application
     public static PlaytimePoller? PlaytimePoller { get; private set; }
 
     public static PlaytimeGameMetadataFetcher? PlaytimeGameMetadataFetcher { get; private set; }
+
+    public static Froststrap.Services.PlaytimeDb? PlaytimeDatabase { get; private set; }
+
+    public static CloudServices? CloudServices { get; private set; }
 
     public static readonly HttpClient HttpClient = new(new HttpClientLoggingHandler(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All }));
 
@@ -143,6 +186,31 @@ internal sealed partial class App : Application
 
     private static async Task InitializePlaytimeTrackingAsync()
     {
+        var db = new Froststrap.Services.PlaytimeDb();
+        PlaytimeDatabase = db;
+        var cloudServices = new CloudServices(db, HttpClient);
+        CloudServices = cloudServices;
+
+        string environment = Froststrap.Services.CloudAuthService.EnvironmentName(Settings.Prop.CloudApiEnvironment);
+        var cloudAccounts = await db.GetCloudAccountsAsync();
+        var activeCloudAccount = cloudAccounts.FirstOrDefault(account =>
+            account.Environment == environment && account.AccountId == Settings.Prop.CloudActiveAccountIds.GetValueOrDefault(environment));
+        if (activeCloudAccount == null)
+        {
+            var environmentAccounts = cloudAccounts.Where(account => account.Environment == environment).ToList();
+            if (environmentAccounts.Count == 1)
+                activeCloudAccount = environmentAccounts[0];
+        }
+        if (activeCloudAccount != null)
+        {
+            Settings.Prop.CloudActiveAccountIds[environment] = activeCloudAccount.AccountId;
+            Settings.Save();
+            cloudServices.SetActiveAccount(activeCloudAccount);
+            await cloudServices.PlaytimeEvents.EvaluateAsync();
+        }
+
+        cloudServices.SyncEngine.Start();
+
         if (!Settings.Prop.EnablePlaytimeTracking)
         {
             Logger.Info("Playtime tracking disabled in settings");
@@ -155,23 +223,10 @@ internal sealed partial class App : Application
             return;
         }
 
-        var db = new Froststrap.Services.PlaytimeDb();
-        
-        // Close any orphaned sessions from previous runs
-        try
-        {
-            var closed = await db.CloseOrphansAsync();
-            if (closed > 0)
-                Logger.Info($"Closed {closed} orphaned playtime sessions on startup");
-        }
-        catch (Exception ex)
-        {
-            Logger.Error(ex, "Failed to close orphaned playtime sessions");
-        }
-
         var stateMachine = new Froststrap.Services.PlaytimeStateMachine();
         var accountManager = AccManager.Shared;
-        var poller = new Froststrap.Integrations.Playtime.PlaytimePoller(db, stateMachine, accountManager);
+        var poller = new Froststrap.Integrations.Playtime.PlaytimePoller(db, stateMachine, accountManager, cloudServices.PlaytimeEvents);
+        await poller.RestoreOpenSessionsAsync();
 
         PlaytimePoller = poller;
 
@@ -260,19 +315,6 @@ internal sealed partial class App : Application
     private static bool _launchArgsProcessed;
     private static DateTime _waitStart;
     private static List<Style>? _disableAnimationStyles;
-
-    private static string? GetEnvironmentVariable(params string[] names)
-    {
-        foreach (string name in names)
-        {
-            string? value = Environment.GetEnvironmentVariable(name);
-
-            if (!string.IsNullOrWhiteSpace(value))
-                return value;
-        }
-
-        return null;
-    }
 
     private async void OnUnhandledException(object? sender, UnhandledExceptionEventArgs e)
     {
@@ -628,18 +670,13 @@ internal sealed partial class App : Application
         {
             FrostRPC = null;
             
-            // End all open playtime sessions on app exit
+            // Stop polling without closing sessions. The next Presence poll will confirm whether Roblox exited.
             if (PlaytimePoller != null)
             {
                 try
                 {
-                    var accountManager = AccManager.Shared;
-                    foreach (var account in accountManager.Accounts)
-                    {
-                        PlaytimePoller!.EndAllSessionsAsync(account.UserId, DateTimeOffset.UtcNow.ToUnixTimeSeconds()).Wait(2000);
-                    }
                     PlaytimePoller.StopAsync().Wait(2000);
-                    Logger.Info("Playtime poller stopped and sessions ended on app exit");
+                    Logger.Info("Playtime poller stopped on app exit; open sessions remain recoverable");
                 }
                 catch (Exception ex)
                 {
@@ -660,6 +697,11 @@ internal sealed partial class App : Application
                     Logger.Error(ex, "Failed to stop playtime game metadata fetcher");
                 }
             }
+
+            CloudServices?.Dispose();
+            CloudServices = null;
+            PlaytimeDatabase?.Dispose();
+            PlaytimeDatabase = null;
         };
 
 #if __APPLE__
@@ -679,8 +721,8 @@ internal sealed partial class App : Application
         NLog.GlobalDiagnosticsContext.Set("startTime", DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss", CultureInfo.InvariantCulture));
 
         Logger.Debug($"Starting {ProjectInfo.Name} {Version} ({Paths.Process})");
-        Logger.Debug($"OS Description: {RuntimeInformation.OSDescription}");
-        Logger.Debug($"Compiled for RID: {RuntimeInformation.RuntimeIdentifier}");
+        Logger.Debug($"OS Description: {BuildInformation.BuildIdentifiers.Description}");
+        Logger.Debug($"Compiled for arch: {BuildInformation.BuildInfoExtensions.ToDescription(BuildInformation.BuildIdentifiers.Arch)}");
         Logger.Debug($"Compiled {BuildMetadata.LocalTimestamp.ToFriendlyString()}");
 
         _clients = ClientCatalog.Build(ClientEnvironment.FromHost());
@@ -728,6 +770,7 @@ internal sealed partial class App : Application
             platformSettings.ColorValuesChanged += OnSystemColorValuesChanged;
 
         Locale.Set(locale);
+        UI.Localisation.LanguageState.Initialise();
         LoadRemoteTranslations();
 
         if (Settings.Prop.DisableAnimations)
@@ -764,6 +807,9 @@ internal sealed partial class App : Application
             }
         });
 
+        if (UpdaterManager.TestUpdateFailureRequested && UpdaterManager.LastFailure is null)
+            new UpdaterManager().TripTestUpdateFailure();
+
         _ = Task.Run(async () =>
         {
             if (
@@ -771,6 +817,12 @@ internal sealed partial class App : Application
                 || UpdaterManager.IsCiBuild
                 || LaunchSettings.BypassUpdateCheck
             ) return;
+
+            if (UpdaterManager.LastFailure is not null)
+            {
+                Logger.Info("Skipping the automatic update check, the last update failed to apply");
+                return;
+            }
 
             try
             {
@@ -813,9 +865,42 @@ internal sealed partial class App : Application
 
         await LaunchHandler.ProcessLaunchArgs();
         await ShowPendingUpdateNotesAsync();
+        await UpdaterManager.ShowLastFailureAsync();
+
+#if DEBUG
+        ThrowTestExceptionIfRequested();
+#endif
 
         base.OnFrameworkInitializationCompleted();
     }
+
+#if DEBUG
+    private static void ThrowTestExceptionIfRequested()
+    {
+        string? text = Environment.GetEnvironmentVariable("FROSTSTRAP_TEST_EXCEPTION");
+        if (string.IsNullOrWhiteSpace(text))
+            return;
+
+        int dash = text.IndexOf('-', StringComparison.Ordinal);
+        string title = (dash < 0 ? text : text[..dash]).Trim();
+        string? description = dash < 0 ? null : text[(dash + 1)..].Trim();
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            try
+            {
+                if (!string.IsNullOrEmpty(description))
+                    throw new InvalidOperationException(description);
+            }
+            catch (InvalidOperationException inner)
+            {
+                throw new InvalidOperationException(title, inner);
+            }
+
+            throw new InvalidOperationException(title);
+        }, DispatcherPriority.Background);
+    }
+#endif
 
     private static async Task WaitForColdStartActivationAsync()
     {

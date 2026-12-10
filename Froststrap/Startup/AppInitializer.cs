@@ -33,7 +33,7 @@ internal static class AppInitializer
 
     public static void RunMacSecurityDiagnostics()
     {
-        if (!RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
+        if (!OperatingSystem.IsMacOS())
             return;
 
         try

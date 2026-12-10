@@ -102,7 +102,7 @@ namespace Froststrap.Integrations.AccountManager
             catch (Exception ex)
             {
                 App.Logger.Error(ex);
-                return [];
+                throw;
             }
         }
 

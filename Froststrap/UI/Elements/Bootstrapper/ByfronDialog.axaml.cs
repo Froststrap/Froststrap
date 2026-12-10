@@ -13,6 +13,8 @@ namespace Froststrap.UI.Elements.Bootstrapper
 {
     internal sealed partial class ByfronDialog : AvaloniaDialogBase
     {
+        protected override bool UseSystemRoundedCorners => false;
+
         private readonly ByfronDialogViewModel _viewModel;
 
         public ByfronDialog()

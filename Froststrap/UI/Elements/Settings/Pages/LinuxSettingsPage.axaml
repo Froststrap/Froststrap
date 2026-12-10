@@ -9,72 +9,76 @@ SPDX-License-Identifier: MPL-2.0
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Froststrap.UI.Elements.Controls"
-    xmlns:resources="using:Froststrap.Localisation"
+    xmlns:l="using:Froststrap.UI.Localisation"
     xmlns:vm="using:Froststrap.UI.ViewModels.Settings"
     xmlns:gv="using:Froststrap.UI.ViewModels"
     x:DataType="vm:LinuxSettingsViewModel">
-    <ScrollViewer VerticalScrollBarVisibility="Hidden">
+    <ScrollViewer
+        Grid.Row="1"
+        VerticalScrollBarVisibility="Hidden"
+        IsScrollInertiaEnabled="True"
+    >
         <StackPanel Margin="14,10">
             <controls:SectionHeader
-                Title="{x:Static resources:Strings.Common_Sober}"
+                Title="{l:Tr Common_Sober}"
                 IsVisible="{Binding SoberEnabled}"
                 Margin="0,4,0,4" />
 
             <controls:ToggleOption
-                Header="{x:Static resources:Strings.Menu_LinuxSettings_AllowGamepadPermission_Title}"
-                Description="{x:Static resources:Strings.Menu_LinuxSettings_AllowGamepadPermission_Description}"
+                Header="{l:Tr Menu_LinuxSettings_AllowGamepadPermission_Title}"
+                Description="{l:Tr Menu_LinuxSettings_AllowGamepadPermission_Description}"
                 IsVisible="{Binding SoberEnabled}"
                 IsChecked="{Binding SoberAllowGamepadPermission}" />
 
             <controls:ToggleOption
-                Header="{x:Static resources:Strings.Menu_LinuxSettings_EnableGameMode_Title}"
-                Description="{x:Static resources:Strings.Menu_LinuxSettings_EnableGameMode_Description}"
+                Header="{l:Tr Menu_LinuxSettings_EnableGameMode_Title}"
+                Description="{l:Tr Menu_LinuxSettings_EnableGameMode_Description}"
                 IsVisible="{Binding SoberEnabled}"
                 IsChecked="{Binding SoberEnableGamemode}" />
 
             <controls:ToggleOption
-                Header="{x:Static resources:Strings.Menu_LinuxSettings_EnableHiDpi_Title}"
-                Description="{x:Static resources:Strings.Menu_LinuxSettings_EnableHiDpi_Description}"
+                Header="{l:Tr Menu_LinuxSettings_EnableHiDpi_Title}"
+                Description="{l:Tr Menu_LinuxSettings_EnableHiDpi_Description}"
                 IsVisible="{Binding SoberEnabled}"
                 IsChecked="{Binding SoberEnableHiDpi}" />
 
             <controls:ToggleOption
-                Header="{x:Static resources:Strings.Menu_LinuxSettings_TouchInputMode_Title}"
-                Description="{x:Static resources:Strings.Menu_LinuxSettings_TouchInputMode_Description}"
+                Header="{l:Tr Menu_LinuxSettings_TouchInputMode_Title}"
+                Description="{l:Tr Menu_LinuxSettings_TouchInputMode_Description}"
                 IsVisible="{Binding SoberEnabled}"
                 IsChecked="{Binding SoberTouchMode}" />
 
             <controls:ToggleOption
-                Header="{x:Static resources:Strings.Menu_LinuxSettings_UseConsoleExperience_Title}"
-                Description="{x:Static resources:Strings.Menu_LinuxSettings_UseConsoleExperience_Description}"
+                Header="{l:Tr Menu_LinuxSettings_UseConsoleExperience_Title}"
+                Description="{l:Tr Menu_LinuxSettings_UseConsoleExperience_Description}"
                 IsVisible="{Binding SoberEnabled}"
                 IsChecked="{Binding SoberUseConsoleExperience}" />
 
             <controls:ToggleOption
-                Header="{x:Static resources:Strings.Menu_LinuxSettings_ForceLegacyOpenGL_Title}"
-                Description="{x:Static resources:Strings.Menu_LinuxSettings_ForceLegacyOpenGL_Description}"
+                Header="{l:Tr Menu_LinuxSettings_ForceLegacyOpenGL_Title}"
+                Description="{l:Tr Menu_LinuxSettings_ForceLegacyOpenGL_Description}"
                 IsVisible="{Binding SoberEnabled}"
                 IsChecked="{Binding SoberUseOpengl}" />
 
             <controls:SectionHeader
-                Title="{x:Static resources:Strings.Common_Studio}"
+                Title="{l:Tr Common_Studio}"
                 IsVisible="{x:Static gv:GlobalViewModel.IsLinux}" />
 
             <controls:CardAction
                 Icon="Settings"
-                Header="{x:Static resources:Strings.Menu_LinuxSettings_AdvancedWineSettings}"
+                Header="{l:Tr Menu_LinuxSettings_AdvancedWineSettings}"
                 Command="{Binding OpenWineCfgCommand}"
                 IsVisible="{Binding IsWineAvailable}" />
 
             <controls:ToggleOption
-                Header="{x:Static resources:Strings.Menu_LinuxSettings_WebPages_Title}"
-                Description="{x:Static resources:Strings.Menu_LinuxSettings_WebPages_Description}"
+                Header="{l:Tr Menu_LinuxSettings_WebPages_Title}"
+                Description="{l:Tr Menu_LinuxSettings_WebPages_Description}"
                 IsVisible="{x:Static gv:GlobalViewModel.IsLinux}"
                 IsChecked="{Binding EnableWebView2}" />
 
             <controls:OptionControl
-                Header="{x:Static resources:Strings.Menu_LinuxSettings_GraphicsRenderer_Title}"
-                Description="{x:Static resources:Strings.Menu_LinuxSettings_GraphicsRenderer_Description}"
+                Header="{l:Tr Menu_LinuxSettings_GraphicsRenderer_Title}"
+                Description="{l:Tr Menu_LinuxSettings_GraphicsRenderer_Description}"
                 IsVisible="{x:Static gv:GlobalViewModel.IsLinux}">
                 <ComboBox
                     ItemsSource="{Binding StudioRendererOptions, Mode=OneTime}"
@@ -83,8 +87,8 @@ SPDX-License-Identifier: MPL-2.0
             </controls:OptionControl>
 
             <controls:CardExpander
-                Header="{x:Static resources:Strings.Menu_LinuxSettings_VirtualDesktops_Title}"
-                Description="{x:Static resources:Strings.Menu_LinuxSettings_VirtualDesktops_Description}"
+                Header="{l:Tr Menu_LinuxSettings_VirtualDesktops_Title}"
+                Description="{l:Tr Menu_LinuxSettings_VirtualDesktops_Description}"
                 IsExpanded="{Binding VirtualDesktopEnabled, Mode=OneWay}"
                 IsVisible="{x:Static gv:GlobalViewModel.IsLinux}"
                 Classes="NoUserExpansion">
@@ -92,42 +96,42 @@ SPDX-License-Identifier: MPL-2.0
                     <ToggleSwitch IsChecked="{Binding VirtualDesktopEnabled, Mode=TwoWay}" />
                 </controls:CardExpander.HeaderContent>
                 <TextBox
-                    PlaceholderText="{x:Static resources:Strings.Menu_LinuxSettings_ResolutionPlaceholder}"
+                    PlaceholderText="{l:Tr Menu_LinuxSettings_ResolutionPlaceholder}"
                     Text="{Binding VirtualDesktopResolution, Mode=TwoWay}"
                     IsEnabled="{Binding VirtualDesktopEnabled}" />
             </controls:CardExpander>
 
             <controls:OptionControl
-                Header="{x:Static resources:Strings.Menu_LinuxSettings_LauncherCommand_Title}"
-                Description="{x:Static resources:Strings.Menu_LinuxSettings_LauncherCommand_Description}"
+                Header="{l:Tr Menu_LinuxSettings_LauncherCommand_Title}"
+                Description="{l:Tr Menu_LinuxSettings_LauncherCommand_Description}"
                 IsVisible="{x:Static gv:GlobalViewModel.IsLinux}">
                 <TextBox
-                    PlaceholderText="{x:Static resources:Strings.Menu_LinuxSettings_LauncherPlaceholder}"
+                    PlaceholderText="{l:Tr Menu_LinuxSettings_LauncherPlaceholder}"
                     Text="{Binding StudioLauncher, Mode=TwoWay}"
                     MinWidth="200" />
             </controls:OptionControl>
 
             <controls:ToggleOption
-                Header="{x:Static resources:Strings.Menu_LinuxSettings_GameMode_Title}"
-                Description="{x:Static resources:Strings.Menu_LinuxSettings_GameMode_Description}"
+                Header="{l:Tr Menu_LinuxSettings_GameMode_Title}"
+                Description="{l:Tr Menu_LinuxSettings_GameMode_Description}"
                 IsVisible="{x:Static gv:GlobalViewModel.IsLinux}"
                 IsChecked="{Binding StudioGameMode}" />
 
             <controls:ToggleOption
-                Header="{x:Static resources:Strings.Menu_LinuxSettings_DebugMode_Title}"
-                Description="{x:Static resources:Strings.Menu_LinuxSettings_DebugMode_Description}"
+                Header="{l:Tr Menu_LinuxSettings_DebugMode_Title}"
+                Description="{l:Tr Menu_LinuxSettings_DebugMode_Description}"
                 IsVisible="{x:Static gv:GlobalViewModel.IsLinux}"
                 IsChecked="{Binding StudioDebug}" />
 
             <controls:CardExpander
-                Header="{x:Static resources:Strings.Menu_LinuxSettings_EnvironmentVariables_Title}"
-                Description="{x:Static resources:Strings.Menu_LinuxSettings_EnvironmentVariables_Description}"
+                Header="{l:Tr Menu_LinuxSettings_EnvironmentVariables_Title}"
+                Description="{l:Tr Menu_LinuxSettings_EnvironmentVariables_Description}"
                 IsExpanded="{Binding HasStudioEnvEntries, Mode=OneWay}"
                 IsVisible="{x:Static gv:GlobalViewModel.IsLinux}"
                 Classes="NoUserExpansion">
                 <controls:CardExpander.HeaderContent>
                     <Button
-                        Content="{x:Static resources:Strings.Menu_LinuxSettings_AddVariable}"
+                        Content="{l:Tr Menu_LinuxSettings_AddVariable}"
                         Command="{Binding AddStudioEnvCommand}" />
                 </controls:CardExpander.HeaderContent>
 
@@ -137,12 +141,12 @@ SPDX-License-Identifier: MPL-2.0
                             <controls:Card Margin="0,4" Padding="16,12" MinHeight="0">
                                 <Grid ColumnDefinitions="200,*,Auto" ColumnSpacing="8">
                                     <TextBox
-                                        PlaceholderText="{x:Static resources:Strings.Menu_LinuxSettings_Variable}"
+                                        PlaceholderText="{l:Tr Menu_LinuxSettings_Variable}"
                                         Text="{Binding Key, UpdateSourceTrigger=PropertyChanged}"
                                         VerticalContentAlignment="Center" />
                                     <TextBox
                                         Grid.Column="1"
-                                        PlaceholderText="{x:Static resources:Strings.Common_Value}"
+                                        PlaceholderText="{l:Tr Common_Value}"
                                         Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
                                         VerticalContentAlignment="Center" />
                                     <controls:IconButton
@@ -155,7 +159,7 @@ SPDX-License-Identifier: MPL-2.0
                                         Padding="0"
                                         VerticalAlignment="Center"
                                         Classes="Danger"
-                                        ToolTip.Tip="{x:Static resources:Strings.Common_Remove}" />
+                                        ToolTip.Tip="{l:Tr Common_Remove}" />
                                 </Grid>
                             </controls:Card>
                         </DataTemplate>

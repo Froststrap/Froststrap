@@ -15,7 +15,7 @@ namespace Froststrap.UI.Elements.Settings.Pages.Mods
         public ModsPage()
         {
             InitializeComponent();
-            AttachedToVisualTree += (_, _) => { if (!MainWindow.IsStagingPages) App.FrostRPC?.SetPage("Mods"); };
+            MainWindow.OnShown(this, () => App.FrostRPC?.SetPage("Mods"));
         }
 
         private void Page_DragEnter(object? sender, DragEventArgs e)

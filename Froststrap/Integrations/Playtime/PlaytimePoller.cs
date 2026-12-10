@@ -17,16 +17,24 @@ internal sealed class PlaytimePoller : IDisposable
     private readonly PlaytimeDb _db;
     private readonly PlaytimeStateMachine _stateMachine;
     private readonly AccManager _accountManager;
+    private readonly Froststrap.Services.PlaytimeCloudEventQueue? _cloudEventQueue;
     private readonly CancellationTokenSource _cts = new();
     private Task? _pollTask;
     private int _currentBackoffSeconds = BaseIntervalSeconds;
     private bool _disposed;
 
-    public PlaytimePoller(PlaytimeDb db, PlaytimeStateMachine stateMachine, AccManager accountManager)
+    public PlaytimePoller(PlaytimeDb db, PlaytimeStateMachine stateMachine, AccManager accountManager, Froststrap.Services.PlaytimeCloudEventQueue? cloudEventQueue = null)
     {
         _db = db;
         _stateMachine = stateMachine;
         _accountManager = accountManager;
+        _cloudEventQueue = cloudEventQueue;
+    }
+
+    public async Task RestoreOpenSessionsAsync(CancellationToken ct = default)
+    {
+        foreach (var session in await _db.GetOpenSessionsAsync(ct))
+            _stateMachine.RegisterSessionOpened(session.UserId, session.Id, session.UniverseId, session.PlaceId, session.LastSeenAt);
     }
 
     public void Start()
@@ -62,7 +70,7 @@ internal sealed class PlaytimePoller : IDisposable
         {
             if (action.Type == PlaytimeStateMachine.ActionType.EndSession && action.SessionId != null)
             {
-                await _db.EndSessionAsync(action.SessionId, ct: CancellationToken.None);
+                await _db.EndSessionAsync(action.SessionId, action.EndedAt, ct: CancellationToken.None);
             }
         }
     }
@@ -114,9 +122,8 @@ internal sealed class PlaytimePoller : IDisposable
             return;
 
         var userIds = accounts.Select(a => a.UserId).ToArray();
-        var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-
         var presences = await RobloxApiService.GetUserPresencesWithCookieAsync(cookie, userIds);
+        long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
         var presenceByUserId = presences.ToDictionary(p => p.UserId);
 
@@ -132,7 +139,13 @@ internal sealed class PlaytimePoller : IDisposable
             {
                 await ApplyActionAsync(action, ct);
             }
+
+            if (presence?.UserPresenceType != 2 && !_stateMachine.HasOpenSession(account.UserId))
+                await _db.ConfirmUnconfirmedSessionsAsync(account.UserId, ct);
         }
+
+        if (_cloudEventQueue != null)
+            await _cloudEventQueue.EvaluateAsync(ct: ct);
     }
 
     private async Task ApplyActionAsync(PlaytimeStateMachine.Action action, CancellationToken ct)
@@ -151,7 +164,7 @@ internal sealed class PlaytimePoller : IDisposable
 
             case PlaytimeStateMachine.ActionType.EndSession:
                 if (action.SessionId != null)
-                    await _db.EndSessionAsync(action.SessionId, ct: ct);
+                    await _db.EndSessionAsync(action.SessionId, action.EndedAt, ct: ct, presenceConfirmed: true);
                 break;
         }
     }

@@ -4,9 +4,12 @@
 
 //! publish module
 
-use std::{fs, env, sync::OnceLock};
 use crate::integrate::velopack;
-use crate::{arch, args, path, utils::{log, process}};
+use crate::{
+    arch, args, path,
+    utils::{log, process},
+};
+use std::{env, fs, sync::OnceLock};
 
 #[cfg(target_os = "linux")]
 #[path = "linux.rs"]
@@ -33,7 +36,7 @@ fn version() -> String {
 }
 
 fn version_for_run() -> String {
-    let csproj = path::git_root().join("Froststrap/Froststrap.csproj");
+    let csproj = path::proj_root().join("Froststrap/Froststrap.csproj");
     let contents = fs::read_to_string(&csproj).expect("failed to read Froststrap.csproj");
 
     let version = contents
@@ -41,7 +44,12 @@ fn version_for_run() -> String {
         .find_map(|line| {
             let line = line.trim();
             line.starts_with("<AppVersion")
-                .then(|| line.split_once('>')?.1.split_once("</AppVersion>").map(|(v, _)| v.trim().to_string()))
+                .then(|| {
+                    line.split_once('>')?
+                        .1
+                        .split_once("</AppVersion>")
+                        .map(|(v, _)| v.trim().to_string())
+                })
                 .flatten()
         })
         .filter(|v| !v.is_empty())
@@ -59,7 +67,7 @@ pub fn main() {
     super::restore::main();
     let a = args::get();
 
-    let path: String = path::git_root()
+    let path: String = path::proj_root()
         .join("Froststrap/Froststrap.csproj")
         .into_string()
         .unwrap();
@@ -68,7 +76,7 @@ pub fn main() {
     let output_path = path::dotnet_publish_artifacts().into_string().unwrap();
     let rust_target_triple = arch::rust_triple();
     let rid = arch::dotnet_rid();
-    
+
     log::info!("Executing Publish");
     log::info!("Publishing {} to {}...", path, output_path);
     log::info!("AppVersion: {}", version());

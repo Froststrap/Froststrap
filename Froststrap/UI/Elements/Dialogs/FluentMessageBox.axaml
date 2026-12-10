@@ -8,15 +8,16 @@ SPDX-License-Identifier: MPL-2.0
         xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:base="using:Froststrap.UI.Elements.Base"
+        xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
         xmlns:md="using:Froststrap.UI.Elements.Controls"
         Title="Froststrap"
-        Width="320" MaxWidth="480" SizeToContent="WidthAndHeight" CanResize="False"
+        MinWidth="340" MaxWidth="520" SizeToContent="WidthAndHeight" CanResize="False"
         WindowStartupLocation="CenterScreen">
 
-    <Grid RowDefinitions="*,Auto">
-        <Grid Grid.Row="0" Margin="20" ColumnDefinitions="Auto,*">
-            <Image x:Name="IconImage" Grid.Column="0" Width="32" Height="32"
-                   Margin="0,0,15,0" VerticalAlignment="Top" />
+    <StackPanel x:Name="RootPanel" Spacing="20">
+        <Grid ColumnDefinitions="Auto,*">
+            <ic:Lucide x:Name="IconImage" Grid.Column="0" Width="32" Height="32"
+                       Margin="0,0,14,0" VerticalAlignment="Top" StrokeThickness="2" />
 
             <md:MarkdownTextBlock x:Name="MessageMarkdownTextBlock" Grid.Column="1"
                                      VerticalAlignment="Center"
@@ -24,12 +25,16 @@ SPDX-License-Identifier: MPL-2.0
                                      Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
         </Grid>
 
-        <Border Grid.Row="1" Padding="15" Background="{DynamicResource ControlFillColorDefaultBrush}">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button x:Name="ButtonOne" MinWidth="80" Content="Button 1" IsVisible="False" />
-                <Button x:Name="ButtonTwo" MinWidth="80" Margin="12,0,0,0" Content="Button 2" IsVisible="False" />
-                <Button x:Name="ButtonThree" MinWidth="80" Margin="12,0,0,0" Content="Button 3" IsVisible="False" />
-            </StackPanel>
-        </Border>
-    </Grid>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <StackPanel.Styles>
+                <Style Selector="Button">
+                    <Setter Property="Height" Value="36" />
+                    <Setter Property="VerticalContentAlignment" Value="Center" />
+                </Style>
+            </StackPanel.Styles>
+            <Button x:Name="ButtonOne" MinWidth="88" Classes="accent" Content="Button 1" IsVisible="False" />
+            <Button x:Name="ButtonTwo" MinWidth="88" Content="Button 2" IsVisible="False" />
+            <Button x:Name="ButtonThree" MinWidth="88" Content="Button 3" IsVisible="False" />
+        </StackPanel>
+    </StackPanel>
 </base:AvaloniaWindow>

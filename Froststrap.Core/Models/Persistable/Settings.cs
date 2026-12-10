@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 using Froststrap.Enums.AppStoragePresets;
+using Froststrap.Services;
 using System.Collections.ObjectModel;
 
 namespace Froststrap.Models.Persistable
@@ -18,6 +19,8 @@ namespace Froststrap.Models.Persistable
         public bool ShowGameHistoryMenu { get; set; } = true;
         public bool PlaytimeCounter { get; set; } = true;
         public bool EnablePlaytimeTracking { get; set; } = true;
+        public CloudEnvironment CloudApiEnvironment { get; set; } = CloudEnvironment.Staging;
+        public Dictionary<string, string> CloudActiveAccountIds { get; set; } = [];
         public TrayDoubleClickAction DoubleClickAction { get; set; } = TrayDoubleClickAction.ServerInfo;
         public bool UseDisableAppPatch { get; set; }
         public bool AutoChangeTitle { get; set; } = true;

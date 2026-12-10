@@ -35,7 +35,8 @@ internal sealed class PlaytimeStateMachine
         long UserId,
         long UniverseId,
         long PlaceId,
-        string? SessionId
+        string? SessionId,
+        long? EndedAt = null
     );
 
     public PlaytimeStateMachine()
@@ -85,7 +86,7 @@ internal sealed class PlaytimeStateMachine
             else if (state.SessionId != null)
             {
                 // Different universe - end old, open new
-                actions.Add(new Action(ActionType.EndSession, userId, state.UniverseId, state.PlaceId, state.SessionId));
+                actions.Add(new Action(ActionType.EndSession, userId, state.UniverseId, state.PlaceId, state.SessionId, state.LastSeenAt));
                 state.SessionId = null;
                 state.UniverseId = currentUniverseId;
                 state.PlaceId = currentPlaceId;
@@ -122,7 +123,7 @@ internal sealed class PlaytimeStateMachine
             if (state.ConsecutiveNotInGame >= 2)
             {
                 // End session at last_seen_at (NOT detection time)
-                actions.Add(new Action(ActionType.EndSession, userId, state.UniverseId, state.PlaceId, state.SessionId));
+                actions.Add(new Action(ActionType.EndSession, userId, state.UniverseId, state.PlaceId, state.SessionId, state.LastSeenAt));
                 state.SessionId = null;
                 state.ConsecutiveNotInGame = 0;
             }
@@ -149,10 +150,13 @@ internal sealed class PlaytimeStateMachine
     {
         if (_states.TryGetValue(userId, out var state) && state.SessionId != null)
         {
-            actions.Add(new Action(ActionType.EndSession, userId, state.UniverseId, state.PlaceId, state.SessionId));
+            actions.Add(new Action(ActionType.EndSession, userId, state.UniverseId, state.PlaceId, state.SessionId, state.LastSeenAt));
             state.SessionId = null;
         }
     }
+
+    public bool HasOpenSession(long userId)
+        => _states.TryGetValue(userId, out var state) && state.SessionId != null;
 
     public void RemoveAccount(long userId)
     {

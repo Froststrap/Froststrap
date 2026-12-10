@@ -8,7 +8,7 @@ SPDX-License-Identifier: MPL-2.0
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Froststrap.UI.ViewModels.Onboarding"
              xmlns:gv="using:Froststrap.UI.ViewModels"
-             xmlns:resources="using:Froststrap.Localisation"
+             xmlns:l="using:Froststrap.UI.Localisation"
              xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
              xmlns:controls="using:Froststrap.UI.Elements.Controls"
              x:Class="Froststrap.UI.Elements.Onboarding.Pages.Page5"
@@ -30,53 +30,49 @@ SPDX-License-Identifier: MPL-2.0
                         </Transitions>
                     </ic:Lucide.Transitions>
                 </ic:Lucide>
-                <TextBlock Text="{x:Static resources:Strings.Common_Shortcuts}"
+                <TextBlock Text="{l:Tr Common_Shortcuts}"
                            FontSize="20"
                            FontWeight="SemiBold"
                            HorizontalAlignment="Center"
                            Margin="0,10,0,0" />
             </StackPanel>
             <StackPanel>
-                <TextBlock Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{x:Static resources:Strings.Menu_Shortcuts_General_Description}" TextAlignment="Center" HorizontalAlignment="Center" Margin="0,0,0,8" />
+                <TextBlock Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{l:Tr Menu_Shortcuts_General_Description}" TextAlignment="Center" HorizontalAlignment="Center" Margin="0,0,0,8" />
 
-                <Grid x:Name="ShortcutsGrid" ColumnDefinitions="*, *">
+                <UniformGrid Rows="1" ColumnSpacing="6" Margin="0,0,4,0">
                     <controls:ToggleOption
                         x:Name="DesktopOption"
-                        Grid.Column="0"
-                        Margin="0,0,4,0"
-                        Header="{x:Static resources:Strings.Common_Shortcuts_Desktop}"
+                        Header="{l:Tr Common_Shortcuts_Desktop}"
                         IsChecked="{Binding DesktopIconTask.NewState}" />
 
                     <controls:ToggleOption
                         x:Name="StartMenuOption"
-                        Grid.Column="1"
-                        Margin="2,0,4,0"
                         IsVisible="{x:Static gv:GlobalViewModel.IsWindows}"
-                        Header="{x:Static resources:Strings.Common_Shortcuts_StartMenu}"
+                        Header="{l:Tr Common_Shortcuts_StartMenu}"
                         IsChecked="{Binding StartMenuIconTask.NewState}" />
-                </Grid>
+                </UniformGrid>
 
                 <Border Height="8" />
 
-                <TextBlock Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{x:Static resources:Strings.Menu_Shortcuts_Function_Description}" TextAlignment="Center" HorizontalAlignment="Center" Margin="0,0,0,8" />
+                <TextBlock Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{l:Tr Menu_Shortcuts_Function_Description}" TextAlignment="Center" HorizontalAlignment="Center" Margin="0,0,0,8" />
 
                 <Grid ColumnDefinitions="*,*,*">
                     <controls:ToggleOption
                         Grid.Column="0"
                         Margin="0,0,4,0"
-                        Header="{x:Static resources:Strings.LaunchMenu_LaunchRoblox}"
+                        Header="{l:Tr LaunchMenu_LaunchRoblox}"
                         IsChecked="{Binding PlayerIconTask.NewState}" />
 
                     <controls:ToggleOption
                         Grid.Column="1"
                         Margin="4,0,4,0"
-                        Header="{x:Static resources:Strings.LaunchMenu_LaunchRobloxStudio}"
+                        Header="{l:Tr LaunchMenu_LaunchRobloxStudio}"
                         IsChecked="{Binding StudioIconTask.NewState}" />
 
                     <controls:ToggleOption
                         Grid.Column="2"
                         Margin="4,0,4,0"
-                        Header="{x:Static resources:Strings.Menu_Title}"
+                        Header="{l:Tr Menu_Title}"
                         IsChecked="{Binding SettingsIconTask.NewState}" />
                 </Grid>
             </StackPanel>

@@ -52,10 +52,7 @@ namespace Froststrap
         }
 
         internal static JsonTypeInfo<T> TypeInfo<T>(JsonSerializerOptions? options = null)
-            => Prepare(options ?? Options).GetTypeInfo(typeof(T)) as JsonTypeInfo<T>
-                ?? throw new InvalidOperationException(
-                    $"No source-generated JSON metadata is registered for {typeof(T)}. " +
-                    "Add it to JsonContext.cs.");
+            => Prepare(options ?? Options).GetTypeInfo<T>();
 
         internal static string Serialize<T>(T value, JsonSerializerOptions? options = null)
             => JsonSerializer.Serialize(value, TypeInfo<T>(options));

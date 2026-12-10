@@ -107,7 +107,7 @@ where
 {
     let mut cmd = Command::new(file_name);
     cmd.args(args);
-    cmd.current_dir(crate::path::git_root());
+    cmd.current_dir(crate::path::proj_root());
     ProcessBuilder { cmd, stream: false }
 }
 
@@ -166,6 +166,11 @@ impl ProcessBuilder {
 
     pub fn env(mut self, k: impl AsRef<OsStr>, v: impl AsRef<OsStr>) -> Self {
         self.cmd.env(k, v);
+        self
+    }
+
+    pub fn current_dir(mut self, dir: impl AsRef<std::path::Path>) -> Self {
+        self.cmd.current_dir(dir);
         self
     }
 

@@ -4,7 +4,6 @@
 
 using NLog;
 using Avalonia;
-using Avalonia.Media;
 using Froststrap;
 using Froststrap.Backend;
 using Froststrap.Startup;
@@ -14,7 +13,7 @@ namespace Froststrap;
 
 sealed class Program
 {
-    private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
+    private static readonly FroststrapLogger Logger = FroststrapLogger.For(typeof(Program).FullName!);
 
     internal static readonly Stopwatch StartupTimer = Stopwatch.StartNew();
 
@@ -66,12 +65,11 @@ sealed class Program
 
     public static AppBuilder BuildAvaloniaApp()
         => AppBuilder.Configure<App>()
-            .UsePlatformDetect()
-            .WithInterFont()
-            .With(new FontManagerOptions { DefaultFamilyName = "fonts:Inter#Inter" })
+            .UsePlatform()
+            .UseInterFont()
 #if DEBUG
             .WithDeveloperTools()
 #endif
-            .LogToTrace()
+            .LogToNLog(Avalonia.Logging.LogEventLevel.Warning)
             .ConfigurePlatformRendering();
 }

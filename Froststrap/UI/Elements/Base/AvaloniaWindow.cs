@@ -17,6 +17,7 @@ using FluentAvalonia.Styling;
 using Froststrap.UI.Utility;
 using SkiaSharp;
 using System.Runtime.CompilerServices;
+using Froststrap.UI.ViewModels;
 
 namespace Froststrap.UI.Elements.Base
 {
@@ -100,7 +101,7 @@ namespace Froststrap.UI.Elements.Base
 
             WindowDecorations = WindowDecorations.Full;
             ExtendClientAreaToDecorationsHint = true;
-            ExtendClientAreaTitleBarHeightHint = OperatingSystem.IsMacOS() ? -1 : 40;
+            ExtendClientAreaTitleBarHeightHint = GlobalViewModel.IsMacOS ? -1 : GlobalViewModel.TitlebarHeight;
             MacOSTitleBar.SetTrafficLightOffset(this, new Point(20, 19));
             TextOptions.SetTextRenderingMode(this, TextRenderingMode.Antialias);
             if (ApplyTopPadding) _contentHost?.Margin = new Thickness(0, 36, 0, 0);
@@ -554,12 +555,13 @@ namespace Froststrap.UI.Elements.Base
 
             var selectedBackdrop = App.Settings.Prop.SelectedBackdrop;
 
-            if (OperatingSystem.IsMacOS())
+            if (GlobalViewModel.IsMacOS)
                 ApplyBlurLightFills(selectedBackdrop == WindowsBackdrops.Blur);
 
             foreach (var window in desktop.Windows)
             {
-                if (window is null)
+                // bootstrapper dialogs set their own backdrop and background (Fluent Aero, custom themes)
+                if (window is null or Bootstrapper.Base.AvaloniaDialogBase)
                     continue;
 
                 var state = BackdropStates.GetValue(window, static _ => new BackdropState());
@@ -603,16 +605,32 @@ namespace Froststrap.UI.Elements.Base
             ApplyLocale();
         }
 
+        public static void ApplyLocaleToAll()
+        {
+            if (Application.Current is not { } app)
+                return;
+
+            if (Locale.CurrentCulture.Name.StartsWith("th", StringComparison.Ordinal))
+                app.Resources["ContentFontFamily"] = new Avalonia.Media.FontFamily("Noto Sans Thai");
+            else
+                app.Resources.Remove("ContentFontFamily");
+
+            if (app.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop)
+                return;
+
+            foreach (var window in desktop.Windows)
+            {
+                if (window is AvaloniaWindow avaloniaWindow)
+                    avaloniaWindow.ApplyLocale();
+            }
+        }
+
         private void ApplyLocale()
         {
-            if (Locale.RightToLeft)
-            {
-                FlowDirection = FlowDirection.RightToLeft;
-            }
-            else if (Locale.CurrentCulture.Name.StartsWith("th", StringComparison.Ordinal))
-            {
+            FlowDirection = Locale.RightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+
+            if (Locale.CurrentCulture.Name.StartsWith("th", StringComparison.Ordinal))
                 Application.Current?.Resources["ContentFontFamily"] = new Avalonia.Media.FontFamily("Noto Sans Thai");
-            }
         }
 
         protected override void OnClosed(EventArgs e)

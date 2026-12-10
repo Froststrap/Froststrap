@@ -9,7 +9,7 @@ namespace Froststrap
 {
     internal sealed class LaunchSettings
     {
-        private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
+        private static readonly FroststrapLogger Logger = FroststrapLogger.For(typeof(LaunchSettings).FullName!);
 
         public LaunchFlag SettingsFlag { get; } = new();
         public LaunchFlag NoLaunchFlag { get; } = new();

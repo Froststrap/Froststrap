@@ -13,11 +13,11 @@ SPDX-License-Identifier: MPL-2.0
     xmlns:ui="using:FluentAvalonia.UI.Controls"
     xmlns:controls="using:Froststrap.UI.Elements.Controls"
     xmlns:dialogsVm="using:Froststrap.UI.ViewModels.Dialogs"
-    xmlns:resources="using:Froststrap.Localisation"
+    xmlns:l="using:Froststrap.UI.Localisation"
     xmlns:utility="using:Froststrap.UI.Utility"
     x:Name="RootDialog"
     x:DataType="dialogsVm:PrivateServerJoinDialogViewModel"
-    Title="{x:Static resources:Strings.Menu_QuickPlay_PrivateServers}"
+    Title="{l:Tr Menu_QuickPlay_PrivateServers}"
     Width="600"
     Height="500"
     MinWidth="450"
@@ -36,7 +36,7 @@ SPDX-License-Identifier: MPL-2.0
 				<Grid ColumnDefinitions="*, Auto">
 					<StackPanel Orientation="Horizontal" Spacing="10">
 						<ic:Lucide Icon="LockKeyholeOpen" Height="18" Width="18" />
-						<TextBlock Text="{x:Static resources:Strings.Menu_QuickPlay_PrivateServers}"
+						<TextBlock Text="{l:Tr Menu_QuickPlay_PrivateServers}"
                                    FontWeight="Bold" VerticalAlignment="Center"/>
 					</StackPanel>
 					<Button Grid.Column="1" Click="OnCloseClicked" Background="Transparent" BorderThickness="0">
@@ -50,7 +50,7 @@ SPDX-License-Identifier: MPL-2.0
 					<StackPanel Spacing="16" HorizontalAlignment="Center" VerticalAlignment="Center">
 						<ui:FAProgressRing IsActive="{Binding IsLoading}" Width="40" Height="40"
                                            Foreground="{DynamicResource SystemAccentColor}"/>
-						<TextBlock Text="{x:Static resources:Strings.Menu_QuickPlay_LoadingPrivateServers}" FontSize="12" Opacity="0.7"/>
+						<TextBlock Text="{l:Tr Menu_QuickPlay_LoadingPrivateServers}" FontSize="12" Opacity="0.7"/>
 					</StackPanel>
 				</Grid>
 				<Grid IsVisible="{Binding !IsLoading}">
@@ -76,7 +76,7 @@ SPDX-License-Identifier: MPL-2.0
 													<Run Text="/" />
 													<Run Text="{Binding MaxPlayers}" />
 													<Run Text=" " />
-													<Run Text="{x:Static resources:Strings.Menu_QuickPlay_Players}" />
+													<Run Text="{l:Tr Menu_QuickPlay_Players}" />
 												</TextBlock>
 											</StackPanel>
 											<controls:IconButton Grid.Column="2"
@@ -93,7 +93,7 @@ SPDX-License-Identifier: MPL-2.0
 					</ScrollViewer>
 					<StackPanel IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
 						<ic:Lucide Icon="LockKeyhole" Height="36" Width="36" Opacity="0.5" />
-						<TextBlock Text="{x:Static resources:Strings.Menu_QuickPlay_NoPrivateServersFound}" FontSize="13" Opacity="0.7"/>
+						<TextBlock Text="{l:Tr Menu_QuickPlay_NoPrivateServersFound}" FontSize="13" Opacity="0.7"/>
 					</StackPanel>
 				</Grid>
 			</Grid>

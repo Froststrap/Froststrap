@@ -6,8 +6,13 @@ namespace Froststrap.Enums
 {
     internal enum ChannelChangeMode
     {
+        [EnumName(FromTranslation = "Menu.Channel.ChangeAction.Automatic")]
         Automatic,
+
+        [EnumName(FromTranslation = "Menu.Channel.ChangeAction.Prompt")]
         Prompt,
+
+        [EnumName(FromTranslation = "Menu.Channel.ChangeAction.Ignore")]
         Ignore
     }
 }

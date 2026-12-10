@@ -9,13 +9,13 @@ pub mod bundle;
 
 pub mod action;
 pub mod arch;
+pub mod args;
 pub mod integrate;
 pub mod path;
 pub mod utils;
-pub mod args;
 
-use utils::log;
 use integrate::git;
+use utils::log;
 
 pub fn main() {
     args::init();
@@ -25,9 +25,15 @@ pub fn main() {
     println!(); // separator
 
     let git = git::info();
-    log::info!("Git commit: {}", git.commit);
-    log::info!("Git branch: {}", git.branch);
-    log::info!("Git local dir: {}", git.dir);
+    if let Some(c) = &git.commit {
+        log::info!("Git commit: {}", c);
+    }
+    if let Some(b) = &git.branch {
+        log::info!("Git branch: {}", b);
+    }
+    if let Some(d) = &git.dir {
+        log::info!("Project directory: {}", d);
+    }
 
     println!(); // separator
 

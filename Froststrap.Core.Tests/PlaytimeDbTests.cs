@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 using Froststrap.Services;
+using Microsoft.Data.Sqlite;
 using Xunit;
 using FluentAssertions;
 
@@ -31,7 +32,7 @@ public sealed class PlaytimeDbTests : IDisposable
     }
 
     [Fact]
-    public async Task Migration_FromEmptyDb_CreatesSchemaV1()
+    public async Task Migration_FromEmptyDb_CreatesSchemaV2()
     {
         // Act - just constructing and using the DB should trigger migration
         var session = await _db.OpenSessionAsync(123, 456, 789, "job-1");
@@ -47,6 +48,61 @@ public sealed class PlaytimeDbTests : IDisposable
         session.EndedAt.Should().BeNull();
         session.LastSeenAt.Should().Be(session.StartedAt);
         session.Deleted.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Migration_FromSchemaV1_PreservesExistingSessions()
+    {
+        await using (var connection = new SqliteConnection($"Data Source={_testDbPath};Pooling=False;"))
+        {
+            await connection.OpenAsync();
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                CREATE TABLE sessions (
+                    id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, universe_id INTEGER NOT NULL,
+                    place_id INTEGER NOT NULL, job_id TEXT, started_at INTEGER NOT NULL,
+                    ended_at INTEGER, last_seen_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+                    synced_at INTEGER, deleted INTEGER NOT NULL DEFAULT 0
+                );
+                CREATE INDEX idx_sessions_user_universe_started ON sessions(user_id, universe_id, started_at);
+                CREATE TABLE games (universe_id INTEGER PRIMARY KEY, name TEXT, icon_url TEXT, fetched_at INTEGER);
+                INSERT INTO sessions(id, user_id, universe_id, place_id, started_at, last_seen_at, updated_at)
+                VALUES('legacy-session', 123, 456, 789, 1000, 1100, 1100);
+                PRAGMA user_version = 1;
+                """;
+            await command.ExecuteNonQueryAsync();
+        }
+
+        var accounts = await _db.GetCloudAccountsAsync();
+        accounts.Should().BeEmpty();
+        var sessions = await _db.GetSessionsAsync(123, 456);
+        sessions.Should().ContainSingle(session => session.Id == "legacy-session");
+    }
+
+    [Fact]
+    public async Task CloudPersistence_SurvivesRestartAndKeepsSessionProgress()
+    {
+        var session = await _db.OpenSessionAsync(123, 456, 789);
+        var now = session.StartedAt + 600;
+        await _db.EndSessionAsync(session.Id, now, presenceConfirmed: true);
+        await _db.SaveCloudAccountAsync(new CloudAccountRecord(
+            "staging", "cloud-account", "cloud-device", "123", "Gaming PC", "linux", "2.1.0", now));
+        var cloudEvent = new CloudOutboxEvent(
+            "stable-event-id", "staging", "cloud-account", 123, 456, 600, now - 600, now, now);
+        await _db.QueueCloudEventsAsync([cloudEvent], [new CloudSessionExportProgress(session.Id, 600, "staging", "cloud-account")]);
+        await _db.SetCloudSyncStateAsync(new CloudSyncStateRecord("staging", "cloud-account", now, now, "idle", null));
+        await _db.ReplaceCloudTotalsAsync("staging", "cloud-account", [
+            new CloudTotalRecord("staging", "cloud-account", 456, 600, now - 600, now, now, now)
+        ]);
+
+        _db.Dispose();
+        using var reopened = new PlaytimeDb(Path.GetDirectoryName(_testDbPath));
+        var accounts = await reopened.GetCloudAccountsAsync();
+        accounts.Should().ContainSingle(account => account.AccountId == "cloud-account" && account.DeviceId == "cloud-device");
+        (await reopened.GetExportedSecondsAsync(session.Id)).Should().Be(600);
+        (await reopened.GetDueCloudEventsAsync("staging", "cloud-account", now)).Should().ContainSingle(item => item.EventId == "stable-event-id");
+        (await reopened.GetCloudSyncStateAsync("staging", "cloud-account"))!.LastSuccessfulSyncAt.Should().Be(now);
+        (await reopened.GetCloudTotalsAsync("staging", "cloud-account")).Should().ContainSingle(item => item.TotalSeconds == 600);
     }
 
     [Fact]

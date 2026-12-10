@@ -9,7 +9,7 @@ SPDX-License-Identifier: MPL-2.0
                      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                      xmlns:base="using:Froststrap.UI.Elements.Base"
                      xmlns:controls="using:Froststrap.UI.Elements.Controls"
-                     xmlns:resources="using:Froststrap.Localisation"
+                     xmlns:l="using:Froststrap.UI.Localisation"
                      xmlns:models="using:Froststrap.UI.ViewModels"
                      xmlns:vm="using:Froststrap.UI.ViewModels.Dialogs"
                      xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
@@ -24,7 +24,7 @@ SPDX-License-Identifier: MPL-2.0
     <Grid>
         <StackPanel Margin="32,0,32,32">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="16" Margin="0,8,0,24">
-                <Image Width="64" Height="64" Source="avares://Froststrap/Resources/IconFroststrap.png"
+                <Image Width="64" Height="64" Source="avares://Froststrap/Resources/BootstrapperIcons/Froststrap.png"
                        RenderOptions.BitmapInterpolationMode="HighQuality"/>
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock Name="LaunchTitle" Text="Froststrap" FontSize="28" FontWeight="Bold" />
@@ -55,7 +55,7 @@ SPDX-License-Identifier: MPL-2.0
                                 <ic:Lucide Icon="Gamepad2" />
                             </MenuItem.Icon>
                         </MenuItem>
-                        <MenuItem Header="{x:Static resources:Strings.Common_Studio}"
+                        <MenuItem Header="{l:Tr Common_Studio}"
                                   Command="{Binding SetLaunchModeCommand}"
                                   CommandParameter="{x:Static enums:LaunchMode.Studio}">
                             <MenuItem.Icon>
@@ -70,7 +70,7 @@ SPDX-License-Identifier: MPL-2.0
                 <controls:IconButton
                     Grid.Column="0"
                     Icon="Settings"
-                    Content="{x:Static resources:Strings.Common_Settings}"
+                    Content="{l:Tr Common_Settings}"
                     CornerRadius="8"
                     BorderThickness="0"
                     Height="56"

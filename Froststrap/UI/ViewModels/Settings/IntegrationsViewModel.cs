@@ -15,6 +15,7 @@ namespace Froststrap.UI.ViewModels.Settings;
 
 internal sealed class IntegrationsViewModel : NotifyPropertyChangedViewModel
 {
+    public CloudSettingsViewModel Cloud { get; } = new();
     public ICommand AddIntegrationCommand { get; } = new RelayCommand(AddIntegration);
 
     public ICommand DeleteIntegrationCommand { get; } = new RelayCommand<CustomIntegration>(integration =>
@@ -149,7 +150,7 @@ internal sealed class IntegrationsViewModel : NotifyPropertyChangedViewModel
 
     private async void OpenGameHistory()
     {
-        var activityWatcher = new ActivityWatcher(App.Clients.Player);
+        var activityWatcher = new Integrations.ActivityWatcher.Watcher(App.Clients.Player);
 
         var serverHistoryWindow = new Elements.ContextMenu.ServerHistory(activityWatcher);
         serverHistoryWindow.Show();
