@@ -40,7 +40,9 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware
     {
         ["integrations"] = LucideIconNames.Plus,
         ["bootstrapper"] = LucideIconNames.Play,
-        ["linuxsettings"] = LucideIconNames.Settings,
+        ["sobersettings"] = LucideIconNames.Settings,
+        ["rosemarysettings"] = LucideIconNames.Flower2,
+        ["studiosettings"] = LucideIconNames.Hammer,
         ["mods"] = LucideIconNames.BookOpen,
         ["fastflags"] = LucideIconNames.Flag,
         ["appearance"] = LucideIconNames.Palette,
@@ -139,7 +141,9 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware
 
     public IRelayCommand NavigateToIntegrationsCommand { get; }
     public IRelayCommand NavigateToBootstrapperCommand { get; }
-    public IRelayCommand NavigateToLinuxSettingsCommand { get; }
+    public IRelayCommand NavigateToSoberSettingsCommand { get; }
+    public IRelayCommand NavigateToRosemarySettingsCommand { get; }
+    public IRelayCommand NavigateToStudioSettingsCommand { get; }
     public IRelayCommand NavigateToMyModsCommand { get; }
     public IRelayCommand NavigateToFastFlagsCommand { get; }
     public IRelayCommand NavigateToFastFlagEditorCommand { get; }
@@ -183,7 +187,9 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware
         {
             ["integrations"] = () => new IntegrationsViewModel(),
             ["bootstrapper"] = () => new BootstrapperViewModel(),
-            ["linuxsettings"] = () => new LinuxSettingsViewModel(),
+            ["sobersettings"] = () => new SoberSettingsViewModel(),
+            ["rosemarysettings"] = () => new RosemarySettingsViewModel(),
+            ["studiosettings"] = () => new StudioSettingsViewModel(),
             ["mods"] = () => new ModsPresetsViewModel(),
             ["fastflags"] = () => new FastFlagsViewModel(new DefaultFastFlagsService(), new DefaultSettingsService(), new FastFlagsDialogService(this)),
             ["appearance"] = () => new AppearanceViewModel(),
@@ -200,7 +206,9 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware
 
         NavigateToIntegrationsCommand = new RelayCommand(() => Navigate("integrations", () => Strings.Menu_Integrations_Title, () => Strings.Menu_Integrations_Description, _pageFactories["integrations"]));
         NavigateToBootstrapperCommand = new RelayCommand(() => Navigate("bootstrapper", () => Strings.Menu_Bootstrapper_Title, () => Strings.Menu_Bootstrapper_Description, _pageFactories["bootstrapper"]));
-        NavigateToLinuxSettingsCommand = new RelayCommand(() => Navigate("linuxsettings", () => Strings.Menu_LinuxSettings_Title, null, _pageFactories["linuxsettings"]));
+        NavigateToSoberSettingsCommand = new RelayCommand(() => Navigate("sobersettings", () => Strings.Menu_SoberSettings_Title, null, _pageFactories["sobersettings"]));
+        NavigateToRosemarySettingsCommand = new RelayCommand(() => Navigate("rosemarysettings", () => Strings.Menu_RosemarySettings_Title, null, _pageFactories["rosemarysettings"]));
+        NavigateToStudioSettingsCommand = new RelayCommand(() => Navigate("studiosettings", () => Strings.Menu_StudioSettings_Title, () => Strings.Menu_StudioSettings_Description, _pageFactories["studiosettings"]));
         NavigateToPresetModsCommand = new RelayCommand(() => Navigate("mods", () => Strings.Menu_PresetMods_Title, () => Strings.Menu_PresetMods_Description, _pageFactories["mods"]));
         NavigateToFastFlagsCommand = new RelayCommand(() => Navigate("fastflags", () => Strings.Menu_FastFlags_Title, () => Strings.Menu_FastFlags_Description, _pageFactories["fastflags"]));
         NavigateToAppearanceCommand = new RelayCommand(() => Navigate("appearance", () => Strings.Menu_Appearance_Title, () => Strings.Menu_Appearance_Description, _pageFactories["appearance"]));
@@ -349,9 +357,19 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware
             case "Froststrap.UI.ViewModels.Settings.BootstrapperViewModel":
                 NavigateToBootstrapperCommand.Execute(null);
                 break;
+            // the old combined page, saved by earlier versions as the last page
             case "Froststrap.UI.ViewModels.Settings.LinuxSettingsViewModel":
-                if (GlobalViewModel.HasClientSettingsPage)
-                    NavigateToLinuxSettingsCommand.Execute(null);
+            case "Froststrap.UI.ViewModels.Settings.SoberSettingsViewModel":
+                if (GlobalViewModel.HasSoberSettingsPage)
+                    NavigateToSoberSettingsCommand.Execute(null);
+                break;
+            case "Froststrap.UI.ViewModels.Settings.RosemarySettingsViewModel":
+                if (GlobalViewModel.HasRosemarySettingsPage)
+                    NavigateToRosemarySettingsCommand.Execute(null);
+                break;
+            case "Froststrap.UI.ViewModels.Settings.StudioSettingsViewModel":
+                if (GlobalViewModel.HasStudioSettingsPage)
+                    NavigateToStudioSettingsCommand.Execute(null);
                 break;
             case "Froststrap.UI.ViewModels.Settings.Mods.ModsViewModel":
                 NavigateToMyModsCommand.Execute(null);

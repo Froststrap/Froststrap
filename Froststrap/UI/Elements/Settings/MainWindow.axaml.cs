@@ -162,8 +162,12 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
         // the mod generator isn't prewarmed: its glyph previews cost ~30MB and are only built while it's on screen anyway
         List<string> pages = ["integrations", "appearance", "fastflags", "mods", "shortcuts"];
 
-        if (UI.ViewModels.GlobalViewModel.HasClientSettingsPage)
-            pages.Add("linuxsettings");
+        if (UI.ViewModels.GlobalViewModel.HasSoberSettingsPage)
+            pages.Add("sobersettings");
+        if (UI.ViewModels.GlobalViewModel.HasRosemarySettingsPage)
+            pages.Add("rosemarysettings");
+        if (UI.ViewModels.GlobalViewModel.HasStudioSettingsPage)
+            pages.Add("studiosettings");
 
         if (BootstrapperViewModel.HasFreshRegionCache())
             pages.Insert(1, "bootstrapper");
@@ -375,7 +379,9 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
         {
             "integrations" => () => _viewModel?.NavigateToIntegrationsCommand.Execute(null),
             "bootstrapper" => () => _viewModel?.NavigateToBootstrapperCommand.Execute(null),
-            "linuxsettings" => () => _viewModel?.NavigateToLinuxSettingsCommand.Execute(null),
+            "sobersettings" => () => _viewModel?.NavigateToSoberSettingsCommand.Execute(null),
+            "rosemarysettings" => () => _viewModel?.NavigateToRosemarySettingsCommand.Execute(null),
+            "studiosettings" => () => _viewModel?.NavigateToStudioSettingsCommand.Execute(null),
             "mods" => () => _viewModel?.NavigateToPresetModsCommand.Execute(null),
             "fastflags" => () => _viewModel?.NavigateToFastFlagsCommand.Execute(null),
             "appearance" => () => _viewModel?.NavigateToAppearanceCommand.Execute(null),
@@ -391,7 +397,9 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
     {
         ["integrations"] = (() => Strings.Menu_Integrations_Title, LucideIconNames.Plus),
         ["bootstrapper"] = (() => Strings.Menu_Bootstrapper_Title, LucideIconNames.Play),
-        ["linuxsettings"] = (() => Strings.Menu_LinuxSettings_Title, LucideIconNames.Settings),
+        ["sobersettings"] = (() => Strings.Menu_SoberSettings_Title, LucideIconNames.Settings),
+        ["rosemarysettings"] = (() => Strings.Menu_RosemarySettings_Title, LucideIconNames.Flower2),
+        ["studiosettings"] = (() => Strings.Menu_StudioSettings_Title, LucideIconNames.Hammer),
         ["mods"] = (() => Strings.Menu_PresetMods_Title, LucideIconNames.BookOpen),
         ["fastflags"] = (() => Strings.Menu_FastFlags_Title, LucideIconNames.Flag),
         ["appearance"] = (() => Strings.Menu_Appearance_Title, LucideIconNames.Palette),
@@ -567,7 +575,9 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
     {
         IntegrationsViewModel => new IntegrationsPage(),
         BootstrapperViewModel => new BootstrapperPage(),
-        LinuxSettingsViewModel => new LinuxSettingsPage(),
+        SoberSettingsViewModel => new SoberSettingsPage(),
+        RosemarySettingsViewModel => new RosemarySettingsPage(),
+        StudioSettingsViewModel => new StudioSettingsPage(),
         ModsPresetsViewModel => new ModsPresetsPage(),
         FastFlagsViewModel => new FastFlagsPage(),
         AppearanceViewModel => new AppearancePage(),
@@ -787,8 +797,12 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
             "shortcuts"
         };
 
-        if (UI.ViewModels.GlobalViewModel.HasClientSettingsPage)
-            allPageTags.Add("linuxsettings");
+        if (UI.ViewModels.GlobalViewModel.HasSoberSettingsPage)
+            allPageTags.Add("sobersettings");
+        if (UI.ViewModels.GlobalViewModel.HasRosemarySettingsPage)
+            allPageTags.Add("rosemarysettings");
+        if (UI.ViewModels.GlobalViewModel.HasStudioSettingsPage)
+            allPageTags.Add("studiosettings");
 
         if (!_viewModel.GBSEnabled)
             allPageTags.Remove("globalsettings");
@@ -818,7 +832,9 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
                     {
                         "integrations" => new IntegrationsViewModel(),
                         "bootstrapper" => new BootstrapperViewModel(),
-                        "linuxsettings" => new LinuxSettingsViewModel(),
+                        "sobersettings" => new SoberSettingsViewModel(),
+                        "rosemarysettings" => new RosemarySettingsViewModel(),
+                        "studiosettings" => new StudioSettingsViewModel(),
                         "mods" => new ModsPresetsViewModel(),
                         "fastflags" => new FastFlagsViewModel(),
                         "appearance" => new AppearanceViewModel(),

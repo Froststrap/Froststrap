@@ -206,9 +206,21 @@ SPDX-License-Identifier: MPL-2.0
                     </ui:FANavigationViewItem.Icon>
                 </ui:FANavigationViewItem>
 
-                <ui:FANavigationViewItem Name="linux" IsVisible="{x:Static gv:GlobalViewModel.HasClientSettingsPage}" Content="{l:Tr Menu_LinuxSettings_Title}" Tag="linuxsettings">
+                <ui:FANavigationViewItem Name="sober" IsVisible="{x:Static gv:GlobalViewModel.HasSoberSettingsPage}" Content="{l:Tr Menu_SoberSettings_Title}" Tag="sobersettings">
                     <ui:FANavigationViewItem.Icon>
                         <ic:Lucide Icon="Settings" />
+                    </ui:FANavigationViewItem.Icon>
+                </ui:FANavigationViewItem>
+
+                <ui:FANavigationViewItem Name="rosemary" IsVisible="{x:Static gv:GlobalViewModel.HasRosemarySettingsPage}" Content="{l:Tr Menu_RosemarySettings_Title}" Tag="rosemarysettings">
+                    <ui:FANavigationViewItem.Icon>
+                        <ic:Lucide Icon="Flower2" />
+                    </ui:FANavigationViewItem.Icon>
+                </ui:FANavigationViewItem>
+
+                <ui:FANavigationViewItem Name="studio" IsVisible="{x:Static gv:GlobalViewModel.HasStudioSettingsPage}" Content="{l:Tr Menu_StudioSettings_Title}" Tag="studiosettings">
+                    <ui:FANavigationViewItem.Icon>
+                        <ic:Lucide Icon="Hammer" />
                     </ui:FANavigationViewItem.Icon>
                 </ui:FANavigationViewItem>
 

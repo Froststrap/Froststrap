@@ -1,0 +1,59 @@
+﻿<!--
+SPDX-FileCopyrightText: 2026 Froststrap
+
+SPDX-License-Identifier: MPL-2.0
+-->
+
+<UserControl
+    x:Class="Froststrap.UI.Elements.Settings.Pages.SoberSettingsPage"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Froststrap.UI.Elements.Controls"
+    xmlns:l="using:Froststrap.UI.Localisation"
+    xmlns:vm="using:Froststrap.UI.ViewModels.Settings"
+    xmlns:gv="using:Froststrap.UI.ViewModels"
+    x:DataType="vm:SoberSettingsViewModel">
+    <ScrollViewer
+        Grid.Row="1"
+        VerticalScrollBarVisibility="Hidden"
+        IsScrollInertiaEnabled="True"
+    >
+        <StackPanel Margin="14,10">
+            <controls:ToggleOption
+                Header="{l:Tr Menu_LinuxSettings_AllowGamepadPermission_Title}"
+                Description="{l:Tr Menu_LinuxSettings_AllowGamepadPermission_Description}"
+                IsVisible="{Binding SoberEnabled}"
+                IsChecked="{Binding SoberAllowGamepadPermission}" />
+
+            <controls:ToggleOption
+                Header="{l:Tr Menu_LinuxSettings_EnableGameMode_Title}"
+                Description="{l:Tr Menu_LinuxSettings_EnableGameMode_Description}"
+                IsVisible="{Binding SoberEnabled}"
+                IsChecked="{Binding SoberEnableGamemode}" />
+
+            <controls:ToggleOption
+                Header="{l:Tr Menu_LinuxSettings_EnableHiDpi_Title}"
+                Description="{l:Tr Menu_LinuxSettings_EnableHiDpi_Description}"
+                IsVisible="{Binding SoberEnabled}"
+                IsChecked="{Binding SoberEnableHiDpi}" />
+
+            <controls:ToggleOption
+                Header="{l:Tr Menu_LinuxSettings_TouchInputMode_Title}"
+                Description="{l:Tr Menu_LinuxSettings_TouchInputMode_Description}"
+                IsVisible="{Binding SoberEnabled}"
+                IsChecked="{Binding SoberTouchMode}" />
+
+            <controls:ToggleOption
+                Header="{l:Tr Menu_LinuxSettings_UseConsoleExperience_Title}"
+                Description="{l:Tr Menu_LinuxSettings_UseConsoleExperience_Description}"
+                IsVisible="{Binding SoberEnabled}"
+                IsChecked="{Binding SoberUseConsoleExperience}" />
+
+            <controls:ToggleOption
+                Header="{l:Tr Menu_LinuxSettings_ForceLegacyOpenGL_Title}"
+                Description="{l:Tr Menu_LinuxSettings_ForceLegacyOpenGL_Description}"
+                IsVisible="{Binding SoberEnabled}"
+                IsChecked="{Binding SoberUseOpengl}" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

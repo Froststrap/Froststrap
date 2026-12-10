@@ -23,6 +23,9 @@ internal static class GlobalViewModel
     public static bool IsLinux { get; } = OperatingSystem.IsLinux();
 
     public static bool IsWindowsOrLinux => IsWindows || IsLinux;
+
+    /// <summary>Hosts that use the Linux client setup (FreeBSD is detected as <see cref="HostPlatform.Linux"/>).</summary>
+    public static bool IsLinuxOrFreeBSD { get; } = OperatingSystem.IsLinux() || OperatingSystem.IsFreeBSD();
     public static bool IsWindowsOrMacOS => IsWindows || IsMacOS;
 
     public static bool PlayerUsesDeploymentApi => App.Clients.Player.Capabilities.RequiresDeploymentApi;
@@ -68,7 +71,14 @@ internal static class GlobalViewModel
         };
     }
 
-    public static bool HasClientSettingsPage => App.Clients.Player.SettingsSync is not null || App.Clients.Studio.RuntimeEnvironment is not null;
+    /// <summary>The Player is Sober, whose own settings Froststrap edits.</summary>
+    public static bool HasSoberSettingsPage => App.Clients.Player.SettingsSync is not null;
+
+    /// <summary>Rosemary is a player runtime for Linux and FreeBSD.</summary>
+    public static bool HasRosemarySettingsPage => IsLinuxOrFreeBSD;
+
+    /// <summary>Studio runs through a compatibility runtime (Wine).</summary>
+    public static bool HasStudioSettingsPage => App.Clients.Studio.RuntimeEnvironment is not null;
 
     public static ICommand OpenWebpageCommand => new RelayCommand<string>(OpenWebpage);
 

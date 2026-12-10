@@ -6,12 +6,12 @@ using Avalonia.Controls;
 
 namespace Froststrap.UI.Elements.Settings.Pages;
 
-internal sealed partial class LinuxSettingsPage : UserControl
+internal sealed partial class RosemarySettingsPage : UserControl
 {
-    public LinuxSettingsPage()
+    public RosemarySettingsPage()
     {
         InitializeComponent();
 
-        MainWindow.OnShown(this, () => App.FrostRPC?.SetPage("Sober Settings"));
+        MainWindow.OnShown(this, () => App.FrostRPC?.SetPage("Rosemary Settings"));
     }
 }
