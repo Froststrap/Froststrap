@@ -765,7 +765,7 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
                 if (App.RemoteData.Prop?.BannedVersionHashes?.Contains(hash) == true)
                     return (false, "This version is banned.");
 
-                DateTime? timestamp = await Deployment.GetVersionTimestamp(hash);
+                DateTime? timestamp = await Deployment.GetVersionTimestamp(hash, binaryType);
                 if (!timestamp.HasValue)
                     return (false, "Could not verify version date.");
 
