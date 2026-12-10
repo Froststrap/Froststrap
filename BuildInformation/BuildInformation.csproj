@@ -15,6 +15,7 @@ SPDX-License-Identifier: MPL-2.0
   </PropertyGroup>
 
   <PropertyGroup>
+    <IsRidAgnostic>false</IsRidAgnostic>
     <!-- Use the explicit RID if one was passed; otherwise fall back to the SDK's host RID -->
     <EffectiveRid Condition="'$(RuntimeIdentifier)' != ''">$(RuntimeIdentifier)</EffectiveRid>
     <EffectiveRid Condition="'$(EffectiveRid)' == ''">$(NETCoreSdkRuntimeIdentifier)</EffectiveRid>
