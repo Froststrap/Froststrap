@@ -95,8 +95,7 @@ SPDX-License-Identifier: MPL-2.0
                                     Command="{Binding OpenPlaytimeStatsCommand}"
                                     Content="{x:Static resources:Strings.Menu_Integrations_PlaytimeStats_ViewButton}"
                                     Icon="Activity"
-                                    HorizontalAlignment="Stretch"
-                                    ToolTip.Tip="{Binding PlaytimeStatsButtonHint, FallbackValue=''}" />
+                                    HorizontalAlignment="Stretch" />
                             </controls:OptionControl>
                         </StackPanel>
                     </controls:CardExpander>

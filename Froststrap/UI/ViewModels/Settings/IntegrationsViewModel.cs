@@ -95,12 +95,6 @@ internal sealed class IntegrationsViewModel : NotifyPropertyChangedViewModel
 
     public static bool IsPlaytimeStatsButtonEnabled => App.Settings.Prop.EnablePlaytimeTracking && App.Settings.Prop.AllowCookieAccess && AccountManager.Shared?.ActiveAccount != null;
 
-    public static string PlaytimeStatsButtonHint =>
-        !App.Settings.Prop.AllowCookieAccess ? Strings.Menu_Integrations_PlaytimeStats_NoAccount :
-        !App.Settings.Prop.EnablePlaytimeTracking ? Strings.Menu_Integrations_PlaytimeStats_TrackingOff :
-        AccountManager.Shared?.ActiveAccount == null ? Strings.Menu_Integrations_PlaytimeStats_NoAccount :
-        string.Empty;
-
     private async void OpenPlaytimeStats()
     {
         if (Froststrap.UI.Elements.Settings.MainWindow.Instance is not { } window)
