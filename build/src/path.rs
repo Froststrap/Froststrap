@@ -14,8 +14,15 @@ const XTASK_DIR: &str = env!("CARGO_MANIFEST_DIR");
 pub fn proj_root() -> PathBuf {
     static ROOT: OnceLock<PathBuf> = OnceLock::new();
 
-    ROOT.get_or_init(|| PathBuf::from(git::info().dir.as_deref().unwrap_or_default()))
-        .clone()
+    ROOT.get_or_init(|| {
+        git::info()
+            .dir
+            .as_deref()
+            .filter(|d| !d.is_empty())
+            .map(PathBuf::from)
+            .unwrap_or_else(|| std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")))
+    })
+    .clone()
 }
 
 pub fn xtask_root() -> &'static Path {
