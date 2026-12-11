@@ -10,7 +10,7 @@ internal sealed record CloudSyncResult(int AcknowledgedEvents, long Acknowledged
 
 internal sealed class CloudSyncEngine : IDisposable
 {
-    private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan PollInterval = TimeSpan.FromMinutes(2);
     private static readonly TimeSpan TotalsRefreshInterval = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan BaseRetryDelay = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan MaxRetryDelay = TimeSpan.FromHours(6);
