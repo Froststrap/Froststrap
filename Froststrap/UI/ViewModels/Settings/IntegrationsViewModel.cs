@@ -120,10 +120,14 @@ internal sealed class IntegrationsViewModel : NotifyPropertyChangedViewModel
         set => App.Settings.Prop.ShowServerUptime = value;
     }
 
-    public static bool PlaytimeCounterEnabled
+    public bool PlaytimeCounterEnabled
     {
         get => App.Settings.Prop.PlaytimeCounter;
-        set => App.Settings.Prop.PlaytimeCounter = value;
+        set
+        {
+            App.Settings.Prop.PlaytimeCounter = value;
+            OnPropertyChanged(nameof(PlaytimeCounterEnabled));
+        }
     }
 
     public static bool AutoRejoinEnabled
