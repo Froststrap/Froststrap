@@ -219,6 +219,9 @@ fn build_vpk() -> PathBuf {
 /// ~0.96 MB. Windows keeps the prebuilt std: with build-std + LTO, recent nightlies fail to link
 /// `core::os::windows::__fastfail` (referenced by `compiler_builtins` and `std::process::abort`),
 /// and the prebuilt std is also what the Windows 7 shims are verified against.
+///
+/// On Windows the CRT is linked statically. `velopack_wix.dll` runs as an MSI custom action
+/// before the VC++ runtime prerequisite is installed, so it can't depend on `VCRUNTIME140.dll`.
 fn build_update_binaries(src: &Path, vendor: &Path) {
     let triple = arch::rust_triple();
     let mut args = vec![
@@ -241,8 +244,11 @@ fn build_update_binaries(src: &Path, vendor: &Path) {
             "build-std-features=optimize_for_size",
         ]);
     }
-    process("cargo", &args)
-        .current_dir(src)
+    let mut cargo = process("cargo", &args).current_dir(src);
+    if consts::OS == "windows" {
+        cargo = cargo.env("RUSTFLAGS", "-C target-feature=+crt-static");
+    }
+    cargo
         .stream()
         .exec_checked("cargo build (velopack update binaries)");
 

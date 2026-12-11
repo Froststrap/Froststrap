@@ -136,6 +136,12 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
         {
             SetUpdateStatus(() => Strings.Menu_Deployment_CheckForUpdates_Checking);
 
+            if (!UpdaterManager.IsSupported)
+            {
+                SetUpdateStatus(() => Strings.Menu_Deployment_CheckForUpdates_NotSupported);
+                return;
+            }
+
             var updater = new UpdaterManager(PreReleaseUpdatesEnabled);
 
             if (!updater.IsInstalled)
@@ -765,7 +771,7 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
                 if (App.RemoteData.Prop?.BannedVersionHashes?.Contains(hash) == true)
                     return (false, "This version is banned.");
 
-                DateTime? timestamp = await Deployment.GetVersionTimestamp(hash);
+                DateTime? timestamp = await Deployment.GetVersionTimestamp(hash, binaryType);
                 if (!timestamp.HasValue)
                     return (false, "Could not verify version date.");
 

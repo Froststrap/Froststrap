@@ -4,6 +4,7 @@
 
 //! publish module
 
+#[cfg(not(target_os = "freebsd"))]
 use crate::integrate::velopack;
 use crate::{
     arch, args, path,
@@ -101,7 +102,7 @@ pub fn main() {
 
     delete_pdbs(&path::dotnet_publish_artifacts()).unwrap();
 
-    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    #[cfg(target_os = "linux")]
     os_specific::main();
     #[cfg(target_os = "macos")]
     let (app_path, entitlements_path) = os_specific::main();
@@ -109,8 +110,10 @@ pub fn main() {
     if !a.no_installers {
         #[cfg(target_os = "macos")]
         velopack::pack(version(), &app_path, Some(&entitlements_path));
-        #[cfg(not(target_os = "macos"))]
+        #[cfg(any(target_os = "windows", target_os = "linux"))]
         velopack::pack(version(), &path::dotnet_publish_artifacts(), None);
+        #[cfg(target_os = "freebsd")]
+        log::info!("Skipping Velopack packaging, Velopack does not support FreeBSD");
     }
 
     log::info!("Build complete!");

@@ -807,13 +807,14 @@ internal sealed partial class App : Application
             }
         });
 
-        if (UpdaterManager.TestUpdateFailureRequested && UpdaterManager.LastFailure is null)
+        if (UpdaterManager.IsSupported && UpdaterManager.TestUpdateFailureRequested && UpdaterManager.LastFailure is null)
             new UpdaterManager().TripTestUpdateFailure();
 
         _ = Task.Run(async () =>
         {
             if (
                 Settings.Prop.UpdateChecks == UpdateCheck.Disabled
+                || !UpdaterManager.IsSupported
                 || UpdaterManager.IsCiBuild
                 || LaunchSettings.BypassUpdateCheck
             ) return;
