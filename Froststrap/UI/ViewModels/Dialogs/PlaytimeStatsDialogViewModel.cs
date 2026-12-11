@@ -443,7 +443,14 @@ internal sealed partial class PlaytimeStatsDialogViewModel : NotifyPropertyChang
 
     private static Axis HoursAxis() => new()
     {
-        Labeler = value => $"{value:0.##}h",
+        // Show minutes when values are small (< 2 hrs), hours otherwise.
+        Labeler = value =>
+        {
+            var minutes = value * 60;
+            return minutes < 120
+                ? $"{minutes:0.##}m"
+                : $"{value:0.##}h";
+        },
         SeparatorsPaint = new SolidColorPaint(SKColors.Gray.WithAlpha(50)),
         TicksPaint = new SolidColorPaint(SKColors.Gray),
         TextSize = 11,
@@ -546,7 +553,7 @@ internal sealed partial class PlaytimeStatsDialogViewModel : NotifyPropertyChang
         foreach (var rune in text.Replace('\r', ' ').Replace('\n', ' ').EnumerateRunes())
         {
             if (ChartTypeface.ContainsGlyph(rune.Value))
-                sb.Append(rune.Value);
+                sb.Append((char)rune.Value);
         }
 
         var result = EmptyBracketsRegex().Replace(sb.ToString(), ""); // brackets left empty
