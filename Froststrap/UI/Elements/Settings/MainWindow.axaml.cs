@@ -293,6 +293,8 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
             Position = NotificationPosition.TopRight,
             MaxItems = 3
         };
+
+        BackgroundMusic.Start();
     }
 
     public void StartIndexingAllPagesIfNeeded()
@@ -1050,6 +1052,7 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
 
     private void MainWindow_Closed(object? sender, EventArgs e)
     {
+        BackgroundMusic.Stop();
         Dispose();
 
         if (_remoteDataHandler != null)
