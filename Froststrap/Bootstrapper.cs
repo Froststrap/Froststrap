@@ -547,11 +547,19 @@ internal sealed class Bootstrapper : IDisposable
         if (_join.TrySkipMatchmaking())
             return true;
 
-        if (_cancelTokenSource.IsCancellationRequested)
+        if (_disposed || _cancelTokenSource.IsCancellationRequested)
             return false;
 
         App.Logger.Info("Cancelling launch...");
-        _cancelTokenSource.Cancel();
+
+        try
+        {
+            _cancelTokenSource.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            return false;
+        }
 
         Dialog?.CancelEnabled = false;
 
