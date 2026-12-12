@@ -38,6 +38,8 @@ pub fn rust_triple() -> &'static str {
         ("aarch64", "windows") => "aarch64-pc-windows-msvc",
         ("x86_64", "linux") => "x86_64-unknown-linux-gnu",
         ("aarch64", "linux") => "aarch64-unknown-linux-gnu",
+        ("x86_64", "freebsd") => "x86_64-unknown-freebsd",
+        ("aarch64", "freebsd") => "aarch64-unknown-freebsd",
         _ => {
             log::error!(
                 "Unsupported target architecture '{}' for the current operating system.",
@@ -53,6 +55,7 @@ pub fn dotnet_rid() -> String {
         "linux" => "linux",
         "windows" => "win",
         "macos" => "osx",
+        "freebsd" => "freebsd",
         other => {
             log::error!("Unsupported operating system '{other}' for publishing.");
             std::process::exit(1);
@@ -67,6 +70,7 @@ pub fn nfpm_arch() -> &'static str {
     nfpm_arch_name(normalized_arch())
 }
 
+#[cfg(not(target_os = "freebsd"))]
 pub fn velopack_channel() -> String {
     let arch = target_arch();
     match (consts::OS, arch) {

@@ -1,3 +1,4 @@
+
 <!--
 SPDX-FileCopyrightText: 2026 Froststrap
 
@@ -6,8 +7,8 @@ SPDX-License-Identifier: MPL-2.0
 
 <Project>
   <PropertyGroup>
-    <PublishAot>true</PublishAot>
-    <PublishTrimmed>true</PublishTrimmed>
+    <PublishAot Condition="!$([MSBuild]::IsOSPlatform('FreeBSD'))">true</PublishAot>
+    <PublishTrimmed Condition="!$([MSBuild]::IsOSPlatform('FreeBSD'))">true</PublishTrimmed>
     <TrimMode>full</TrimMode>
     <TrimmerSingleWarn>false</TrimmerSingleWarn>
     <DebuggerSupport>false</DebuggerSupport>
@@ -22,7 +23,8 @@ SPDX-License-Identifier: MPL-2.0
     <PublishDocumentationFile>false</PublishDocumentationFile>
   </PropertyGroup>
 
-  <PropertyGroup Condition="'$(RuntimeIdentifier)' == ''">
+  <!-- Automatically select a RID except on FreeBSD -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' == '' and !$([MSBuild]::IsOSPlatform('FreeBSD'))">
     <RuntimeIdentifier>$(NETCoreSdkPortableRuntimeIdentifier)</RuntimeIdentifier>
   </PropertyGroup>
 
@@ -33,7 +35,7 @@ SPDX-License-Identifier: MPL-2.0
   </PropertyGroup>
 
   <!-- Non-AOT fallback -->
-  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != '' and !$([MSBuild]::IsOSPlatform('FreeBSD'))">
     <PublishSingleFile Condition="'$(PublishAot)' != 'true'">true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract Condition="'$(PublishAot)' != 'true'">true</IncludeNativeLibrariesForSelfExtract>
     <PublishReadyToRun Condition="'$(PublishAot)' != 'true'">true</PublishReadyToRun>

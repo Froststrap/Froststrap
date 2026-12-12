@@ -11,7 +11,7 @@ SPDX-License-Identifier: MPL-2.0
   <Import Project="BuildMetadata.props" />
 
   <PropertyGroup>
-    <AppVersion Condition="'$(AppVersion)' == ''">2.0.9-rc.2</AppVersion>
+    <AppVersion Condition="'$(AppVersion)' == ''">2.0.9</AppVersion>
     <InfAppVersion Condition="'$(InfAppVersion)' == ''">$(AppVersion)</InfAppVersion>
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
@@ -63,8 +63,8 @@ SPDX-License-Identifier: MPL-2.0
     <PackageReference Include="Avalonia.Skia" Version="12.2.1" />
     <PackageReference Include="Avalonia.HarfBuzz" Version="12.2.1" />
     <PackageReference Include="Avalonia.Win32" Version="12.2.1" Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
-    <PackageReference Include="Avalonia.X11" Version="12.2.1" Condition="$([MSBuild]::IsOSPlatform('Linux'))" />
-    <PackageReference Include="Avalonia.Wayland" Version="12.2.1" Condition="$([MSBuild]::IsOSPlatform('Linux'))" />
+    <PackageReference Include="Avalonia.X11" Version="12.2.1" Condition="$([MSBuild]::IsOSPlatform('Linux')) or $([MSBuild]::IsOSPlatform('FreeBSD'))" />
+    <PackageReference Include="Avalonia.Wayland" Version="12.2.1" Condition="$([MSBuild]::IsOSPlatform('Linux')) or $([MSBuild]::IsOSPlatform('FreeBSD'))" />
     <PackageReference Include="Avalonia.Native" Version="12.2.1" Condition="$([MSBuild]::IsOSPlatform('OSX'))" />
   </ItemGroup>
 

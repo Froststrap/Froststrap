@@ -16,7 +16,7 @@ crate-type = ["cdylib"]
 log.workspace = true
 logger.workspace = true
 
-[target.'cfg(target_os = "linux")'.dependencies]
+[target.'cfg(any(target_os = "linux", target_os = "freebsd"))'.dependencies]
 dbus.workspace = true
 
 [target.'cfg(target_os = "windows")'.dependencies]
