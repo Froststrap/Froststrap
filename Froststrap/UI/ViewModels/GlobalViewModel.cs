@@ -7,6 +7,7 @@ using System.Windows.Input;
 using Avalonia;
 using CommunityToolkit.Mvvm.Input;
 using Froststrap.Clients.Model;
+using Froststrap.Clients.Runtime;
 
 namespace Froststrap.UI.ViewModels;
 
@@ -74,8 +75,9 @@ internal static class GlobalViewModel
     /// <summary>The Player is Sober, whose own settings Froststrap edits.</summary>
     public static bool HasSoberSettingsPage => App.Clients.Player.SettingsSync is not null;
 
-    /// <summary>Rosemary is a player runtime for Linux and FreeBSD.</summary>
-    public static bool HasRosemarySettingsPage => IsLinuxOrFreeBSD;
+    /// <summary>Rosemary is a player runtime for Linux and FreeBSD; only shown while it's the selected Linux player runtime.</summary>
+    public static bool HasRosemarySettingsPage =>
+        IsLinuxOrFreeBSD && ClientEnvironment.EffectivePlayerRuntime == LinuxPlayerRuntime.Rosemary;
 
     /// <summary>Studio runs through a compatibility runtime (Wine).</summary>
     public static bool HasStudioSettingsPage => App.Clients.Studio.RuntimeEnvironment is not null;
