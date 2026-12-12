@@ -270,6 +270,9 @@ jobs:
           cargo xtask vpk
           echo "${{ github.workspace }}/.build/vpk/bin" >> "$GITHUB_PATH"
 
+      - name: Test account vault
+        run: dotnet test Froststrap.Tests -c Release
+
       - name: Fetch previous release (for deltas)
         if: startsWith(github.ref, 'refs/tags/v')
         continue-on-error: true
