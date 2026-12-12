@@ -2,9 +2,13 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-using System.Collections.ObjectModel;
+using System.Windows.Input;
+using CommunityToolkit.Mvvm.Input;
 
 using Froststrap.Clients.Runtimes;
+using Froststrap.UI.Elements.Dialogs;
+using Froststrap.UI.Elements.Settings;
+using Froststrap.UI.ViewModels.Dialogs;
 
 namespace Froststrap.UI.ViewModels.Settings;
 
@@ -15,19 +19,13 @@ internal sealed class RosemarySettingsViewModel : NotifyPropertyChangedViewModel
     {
         EnvironmentVariables = new EnvEntryList(App.Settings.Prop.RosemaryEnvironmentVariables);
 
-        RosemaryVersionOptions.Add(Strings.Common_Latest);
-        if (SelectedRosemaryVersion != Strings.Common_Latest)
-            RosemaryVersionOptions.Add(SelectedRosemaryVersion);
-
-        _ = LoadRosemaryVersionsAsync();
+        OpenVersionManagementCommand = new RelayCommand(OpenVersionManagement);
     }
 
     /// <summary>False when another runtime is picked on the Deployment page, so the page can say these settings are unused.</summary>
     public static bool RosemarySelected => Clients.Runtime.ClientEnvironment.EffectivePlayerRuntime == LinuxPlayerRuntime.Rosemary;
 
     public EnvEntryList EnvironmentVariables { get; }
-
-    public ObservableCollection<string> RosemaryVersionOptions { get; } = [];
 
     public string SelectedRosemaryVersion
     {
@@ -40,6 +38,21 @@ internal sealed class RosemarySettingsViewModel : NotifyPropertyChangedViewModel
             App.Settings.Save();
             OnPropertyChanged();
         }
+    }
+
+    public ICommand OpenVersionManagementCommand { get; }
+
+    private void OpenVersionManagement()
+    {
+        if (MainWindow.Instance is not { } owner)
+            return;
+
+        var dialog = new RosemaryVersionDialog
+        {
+            DataContext = new RosemaryVersionDialogViewModel()
+        };
+
+        _ = dialog.ShowDialog(owner);
     }
 
     /// <summary>ROSEMARY_SWAP_INTERVAL=-1 disables vsync; absent means the runtime default. On by default.</summary>
@@ -76,32 +89,5 @@ internal sealed class RosemarySettingsViewModel : NotifyPropertyChangedViewModel
             App.Settings.Save();
             OnPropertyChanged();
         }
-    }
-
-    private async Task LoadRosemaryVersionsAsync()
-    {
-        List<string> tags;
-
-        try
-        {
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-            tags = await RosemaryClient.GetStableVersionsAsync(timeout.Token);
-        }
-        catch (Exception ex)
-        {
-            App.Logger.Warn($"Could not load Rosemary versions: {ex.Message}");
-            return;
-        }
-
-        string selected = SelectedRosemaryVersion;
-
-        foreach (string tag in tags)
-        {
-            if (!RosemaryVersionOptions.Contains(tag))
-                RosemaryVersionOptions.Add(tag);
-        }
-
-        if (!RosemaryVersionOptions.Contains(selected))
-            RosemaryVersionOptions.Add(selected);
     }
 }

@@ -4,6 +4,7 @@
 
 using System.Formats.Tar;
 using System.IO.Compression;
+using System.Net;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using Froststrap.Clients.Contracts;
@@ -58,21 +59,46 @@ internal sealed class RosemaryClient(
 
     private static string AssetSuffix => IsFreeBSD ? $"-{ArchName}-freebsd.tar.gz" : $"-{ArchName}.AppImage";
 
-    /// <summary>The managed FreeBSD install: the tarball is unpacked here as a whole.</summary>
-    private readonly string _managedDirectory = Path.Combine(environment.DataRoot, "Rosemary", "freebsd");
+    private string RosemaryRoot => Path.Combine(environment.DataRoot, "Rosemary");
 
-    private readonly string _managedPath = IsFreeBSD
-        ? Path.Combine(environment.DataRoot, "Rosemary", "freebsd", "Rosemary", "bin", "rosemary")
-        : Path.Combine(environment.DataRoot, "Rosemary", "rosemary.AppImage");
+    /// <summary>Directory a specific tag is installed into. Empty tag means "latest", which keeps the
+    /// historical flat path so existing installs are not invalidated.</summary>
+    private string VersionDirectory(string tag) =>
+        IsFreeBSD
+            ? Path.Combine(RosemaryRoot, "freebsd", string.IsNullOrEmpty(tag) ? string.Empty : tag)
+            : Path.Combine(RosemaryRoot, string.IsNullOrEmpty(tag) ? string.Empty : tag);
 
-    private string? _executable;
+    /// <summary>Executable path for a specific tag.</summary>
+    public string VersionAppImage(string tag)
+    {
+        var dir = VersionDirectory(tag);
+        return IsFreeBSD
+            ? Path.Combine(dir, "Rosemary", "bin", "rosemary")
+            : Path.Combine(dir, "rosemary.AppImage");
+    }
 
-    private RosemaryLauncher? _rosemaryLauncher;
+    /// <summary>Whether a given tag has a binary installed on disk.</summary>
+    public bool IsVersionInstalled(string tag) => File.Exists(VersionAppImage(tag));
 
-    private static string? OverridePath =>
-        Environment.GetEnvironmentVariable("FROSTSTRAP_ROSEMARY_PATH") is { Length: > 0 } path ? Path.GetFullPath(path) : null;
+    public override IClientLauncher Launcher => _rosemaryLauncher ??= new RosemaryLauncher(ResolveExecutable);
 
-    public override IClientLauncher Launcher => _rosemaryLauncher ??= new RosemaryLauncher(() => _executable ?? OverridePath ?? FindExisting());
+    private string? ResolveExecutable()
+    {
+        if (OverridePath is { } overridePath && File.Exists(overridePath))
+            return overridePath;
+
+        string tag = App.Settings.Prop.RosemaryVersionTag?.Trim() ?? string.Empty;
+
+        var selected = VersionAppImage(tag);
+        if (File.Exists(selected))
+            return selected;
+
+        var latest = VersionAppImage("");
+        if (File.Exists(latest))
+            return latest;
+
+        return FindOnPath();
+    }
 
     public override string LaunchLabel => Strings.Common_Rosemary;
 
@@ -94,7 +120,8 @@ internal sealed class RosemaryClient(
             return new InstallResult { Success = true };
         }
 
-        _executable = File.Exists(_managedPath) ? await UpdateManagedAsync(reporter) : FindOnPath() ?? await UpdateManagedAsync(reporter);
+        string tag = App.Settings.Prop.RosemaryVersionTag?.Trim() ?? string.Empty;
+        _executable = await DownloadVersionAsync(tag, reporter);
 
         return _executable is null
             ? new InstallResult { Error = Strings.Rosemary_DownloadFailed }
@@ -107,25 +134,10 @@ internal sealed class RosemaryClient(
         return Task.CompletedTask;
     }
 
-    private string? FindExisting() => File.Exists(_managedPath) ? _managedPath : FindOnPath();
-
-    private static string? FindOnPath()
+    /// <summary>Downloads and verifies a specific tag (or latest when empty) into its versioned
+    /// directory. Returns the executable path on success, null on failure.</summary>
+    public async Task<string?> DownloadVersionAsync(string tag, IInstallReporter? reporter = null)
     {
-        foreach (string directory in (Environment.GetEnvironmentVariable("PATH") ?? string.Empty).Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
-        {
-            string candidate = Path.Combine(directory, "rosemary");
-
-            if (File.Exists(candidate))
-                return candidate;
-        }
-
-        return null;
-    }
-
-    private async Task<string?> UpdateManagedAsync(IInstallReporter reporter)
-    {
-        string? existing = File.Exists(_managedPath) ? _managedPath : null;
-        string tag = App.Settings.Prop.RosemaryVersionTag?.Trim() ?? string.Empty;
         string releaseUrl = tag.Length == 0
             ? $"{ReleasesApiUrl}/latest"
             : $"{ReleasesApiUrl}/tags/{Uri.EscapeDataString(tag)}";
@@ -138,18 +150,12 @@ internal sealed class RosemaryClient(
         }
         catch (Exception ex)
         {
-            App.Logger.Warn($"Could not check for Rosemary updates: {ex.Message}");
-            return existing;
+            App.Logger.Warn($"Could not check for Rosemary {tag}: {ex.Message}");
+            return null;
         }
 
         if (release is null)
-            return existing;
-
-        if (existing is not null && string.Equals(App.State.Prop.RosemaryVersion, release.TagName, StringComparison.Ordinal))
-        {
-            App.Logger.Info($"Rosemary {release.TagName} is up to date");
-            return existing;
-        }
+            return null;
 
         var download = release.Assets?.FirstOrDefault(asset => asset.Name.EndsWith(AssetSuffix, StringComparison.Ordinal));
         var checksums = (IsFreeBSD ? release.Assets?.FirstOrDefault(asset => asset.Name == $"{ChecksumsAssetName}.{ArchName}-freebsd") : null)
@@ -157,18 +163,26 @@ internal sealed class RosemaryClient(
 
         if (download is null || checksums is null)
         {
-            App.Logger.Warn($"Rosemary {release.TagName} has no *{AssetSuffix} or {ChecksumsAssetName}");
-            return existing;
+            App.Logger.Warn($"Rosemary {tag} has no *{AssetSuffix} or {ChecksumsAssetName}");
+            return null;
         }
 
-        string temporary = (IsFreeBSD ? _managedDirectory : _managedPath) + ".tmp";
+        string target = VersionAppImage(tag);
+
+        if (File.Exists(target))
+            return target;
+
+        string temporary = target + ".tmp";
 
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(temporary)!);
 
-            reporter.SetStatus(Strings.Bootstrapper_Status_DownloadingRosemary);
-            await reporter.DownloadAsync(download.BrowserDownloadUrl, temporary);
+            reporter?.SetStatus(Strings.Bootstrapper_Status_DownloadingRosemary);
+            if (reporter is { })
+                await reporter.DownloadAsync(download.BrowserDownloadUrl, temporary);
+            else
+                await DownloadDirectAsync(download.BrowserDownloadUrl, temporary);
 
             string expected = ExpectedHash(await App.HttpClient.GetStringAsync(new Uri(checksums.BrowserDownloadUrl)), download.Name)
                 ?? throw new InvalidOperationException($"{checksums.Name} has no entry for {download.Name}");
@@ -181,40 +195,75 @@ internal sealed class RosemaryClient(
                 throw new ChecksumFailedException($"{download.Name} does not match {checksums.Name} (expected {expected}, got {actual})");
 
             if (IsFreeBSD)
-                await ExtractManagedAsync(temporary);
+                await ExtractManagedIntoAsync(temporary, VersionDirectory(tag));
             else
             {
                 File.SetUnixFileMode(temporary, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
                     | UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
-                File.Move(temporary, _managedPath, true);
+                File.Move(temporary, target, true);
             }
 
-            if (!File.Exists(_managedPath))
-                throw new FileNotFoundException($"{download.Name} has no Rosemary/bin/rosemary", _managedPath);
+            if (!File.Exists(target))
+                throw new FileNotFoundException($"{download.Name} has no Rosemary/bin/rosemary", target);
 
-            App.State.Prop.RosemaryVersion = release.TagName;
-            App.State.Save();
+            _executable = target;
 
-            App.Logger.Info($"Installed Rosemary {release.TagName} to {_managedPath}");
-            return _managedPath;
+            App.Logger.Info($"Installed Rosemary {release.TagName} to {target}");
+            return target;
         }
         catch (Exception ex)
         {
             App.Logger.Error(ex, "Failed to download Rosemary");
-            return existing;
+            return null;
         }
         finally
         {
-            reporter.ClearProgress();
+            reporter?.ClearProgress();
 
             if (File.Exists(temporary))
                 File.Delete(temporary);
         }
     }
 
-    private async Task ExtractManagedAsync(string archive)
+    /// <summary>Removes an installed tag's binary from disk.</summary>
+    public bool UninstallVersion(string tag)
     {
-        string staging = _managedDirectory + ".new";
+        var target = VersionAppImage(tag);
+        try
+        {
+            if (File.Exists(target))
+                File.Delete(target);
+
+            var dir = VersionDirectory(tag);
+            if (Directory.Exists(dir) && !Directory.EnumerateFileSystemEntries(dir).Any())
+                Directory.Delete(dir);
+
+            if (ReferenceEquals(_executable, target) || string.Equals(_executable, target, StringComparison.Ordinal))
+                _executable = null;
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            App.Logger.Error(ex, $"Failed to remove Rosemary {tag}");
+            return false;
+        }
+    }
+
+    private static async Task DownloadDirectAsync(string url, string destination)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        using var response = await App.HttpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
+        response.EnsureSuccessStatusCode();
+
+        await using var responseStream = await response.Content.ReadAsStreamAsync();
+        await using var fileStream = File.Create(destination);
+        await responseStream.CopyToAsync(fileStream);
+    }
+
+    private async Task ExtractManagedIntoAsync(string archive, string stagingRoot)
+    {
+        string staging = stagingRoot + ".new";
 
         if (Directory.Exists(staging))
             Directory.Delete(staging, true);
@@ -224,9 +273,9 @@ internal sealed class RosemaryClient(
         await using (var gzip = new GZipStream(file, CompressionMode.Decompress))
             await TarFile.ExtractToDirectoryAsync(gzip, staging, overwriteFiles: true);
 
-        if (Directory.Exists(_managedDirectory))
-            Directory.Delete(_managedDirectory, true);
-        Directory.Move(staging, _managedDirectory);
+        if (Directory.Exists(stagingRoot))
+            Directory.Delete(stagingRoot, true);
+        Directory.Move(staging, stagingRoot);
     }
 
     private static string? ExpectedHash(string checksums, string fileName)
@@ -237,6 +286,25 @@ internal sealed class RosemaryClient(
 
             if (parts.Length == 2 && parts[1].TrimStart('*') == fileName)
                 return parts[0];
+        }
+
+        return null;
+    }
+
+    private string? _executable;
+    private RosemaryLauncher? _rosemaryLauncher;
+
+    private static string? OverridePath =>
+        Environment.GetEnvironmentVariable("FROSTSTRAP_ROSEMARY_PATH") is { Length: > 0 } path ? Path.GetFullPath(path) : null;
+
+    private static string? FindOnPath()
+    {
+        foreach (string directory in (Environment.GetEnvironmentVariable("PATH") ?? string.Empty).Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
+        {
+            string candidate = Path.Combine(directory, "rosemary");
+
+            if (File.Exists(candidate))
+                return candidate;
         }
 
         return null;

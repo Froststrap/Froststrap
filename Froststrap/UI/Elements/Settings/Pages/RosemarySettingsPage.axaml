@@ -26,14 +26,10 @@ SPDX-License-Identifier: MPL-2.0
                 Opacity="0.7"
                 Margin="0,4,0,8" />
 
-            <controls:OptionControl
-                Header="{l:Tr Menu_LinuxSettings_RosemaryVersion_Title}"
-                Description="{l:Tr Menu_LinuxSettings_RosemaryVersion_Description}">
-                <ComboBox
-                    ItemsSource="{Binding RosemaryVersionOptions}"
-                    SelectedItem="{Binding SelectedRosemaryVersion, Mode=TwoWay}"
-                    Width="200" />
-            </controls:OptionControl>
+            <controls:CardAction
+                Icon="GitBranch"
+                Header="{l:Tr Menu_RosemarySettings_OpenVersionManagement}"
+                Command="{Binding OpenVersionManagementCommand}" />
 
             <controls:CardExpander
                 Header="{l:Tr Menu_RosemarySettings_EnvironmentVariables_Title}"

@@ -83,6 +83,8 @@ SPDX-License-Identifier: MPL-2.0
             <converters:EnumToBoolConverter x:Key="EnumToBoolConverter" />
             <converters:NumberAbbreviationConverter x:Key="NumberAbbreviationConverter" />
             <converters:UrlToBitmapConverter x:Key="UrlToBitmapConverter" />
+            <converters:RosemarySelectedBrushConverter x:Key="RosemarySelectedBrushConverter" />
+            <converters:RosemarySelectedOpacityConverter x:Key="RosemarySelectedOpacityConverter" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>
