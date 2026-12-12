@@ -838,7 +838,7 @@
   "Menu_RosemarySettings_OpenVersionManagement": "Open Version Management",
   "Menu_RosemarySettings_SelectVersion": "Select this version",
   "Menu_RosemarySettings_EnvironmentVariables_Title": "Environment Variables",
-  "Menu_RosemarySettings_DisableVSync_Title": "Disable VSync",
+  "Menu_RosemarySettings_DisableVSync_Title": "Disable V-Sync",
   "Menu_RosemarySettings_DisableVSync_Description": "Disables vertical synchronization (ROSEMARY_SWAP_INTERVAL=-1).",
   "Menu_RosemarySettings_ServerDrawnWindowDecoration_Title": "Enable Server drawn Window decoration",
   "Menu_RosemarySettings_ServerDrawnWindowDecoration_Description": "Recommended to turn on only if the compositor draws its own decorations.",
