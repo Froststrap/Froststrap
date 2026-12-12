@@ -37,6 +37,14 @@ SPDX-License-Identifier: MPL-2.0
     <DefineConstants>$(DefineConstants);__linux__;ARCH_X64</DefineConstants>
   </PropertyGroup>
 
+  <PropertyGroup Condition="'$(EffectiveRid)' == 'freebsd-arm64'">
+    <DefineConstants>$(DefineConstants);__FreeBSD__;ARCH_ARM64</DefineConstants>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(EffectiveRid)' == 'freebsd-x64'">
+    <DefineConstants>$(DefineConstants);__FreeBSD__;ARCH_X64</DefineConstants>
+  </PropertyGroup>
+
   <PropertyGroup Condition="'$(EffectiveRid)' == 'win-arm64'">
     <DefineConstants>$(DefineConstants);_WIN32;ARCH_ARM64</DefineConstants>
   </PropertyGroup>

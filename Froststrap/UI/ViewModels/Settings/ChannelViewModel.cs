@@ -136,6 +136,12 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
         {
             SetUpdateStatus(() => Strings.Menu_Deployment_CheckForUpdates_Checking);
 
+            if (!UpdaterManager.IsSupported)
+            {
+                SetUpdateStatus(() => Strings.Menu_Deployment_CheckForUpdates_NotSupported);
+                return;
+            }
+
             var updater = new UpdaterManager(PreReleaseUpdatesEnabled);
 
             if (!updater.IsInstalled)

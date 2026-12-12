@@ -10,6 +10,9 @@ internal static class VelopackSetup
 {
     public static void Run()
     {
+        if (!UpdaterManager.IsSupported)
+            return;
+
         var builder = VelopackApp.Build()
             .SetAutoApplyOnStartup(false)
             .OnUpdateFailed(UpdaterManager.RecordFailedUpdate);

@@ -51,7 +51,7 @@ static class Paths
                     "Library", "Logs", ProjectInfo.Name
                 );
             }
-            if (OperatingSystem.IsLinux())
+            if (UsesXdgDirectories)
             {
                 var xdgState = Environment.GetEnvironmentVariable("XDG_STATE_HOME");
                 var baseDir = string.IsNullOrEmpty(xdgState)
@@ -64,6 +64,8 @@ static class Paths
     }
 
     public static string Base => DataRoot;
+
+    private static bool UsesXdgDirectories => OperatingSystem.IsLinux() || OperatingSystem.IsFreeBSD();
 
     public static bool TryGetCustomThemeDirectory(string? name, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? directory)
         => TryGetChildDirectory(CustomThemes, name, out directory);
@@ -102,7 +104,7 @@ static class Paths
             ConfigRoot = rootPath;
             DataRoot = rootPath;
         }
-        else if (OperatingSystem.IsLinux())
+        else if (UsesXdgDirectories)
         {
             // Respect XDG Base Directory Specification when present
             string xdgConfig = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME") ?? Path.Combine(UserProfile, ".config");

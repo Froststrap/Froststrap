@@ -6,8 +6,8 @@ pub mod data_types;
 pub mod test;
 pub mod util;
 
-#[cfg(target_os = "linux")]
-#[path = "linux/mod.rs"]
+#[cfg(any(target_os = "linux", target_os = "freebsd"))]
+#[path = "dbus/mod.rs"]
 pub mod os;
 #[cfg(target_os = "macos")]
 #[path = "macos/mod.rs"]
