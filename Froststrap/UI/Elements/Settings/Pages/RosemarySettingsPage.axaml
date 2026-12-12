@@ -36,46 +36,61 @@ SPDX-License-Identifier: MPL-2.0
             </controls:OptionControl>
 
             <controls:CardExpander
-                Header="{l:Tr Menu_LinuxSettings_EnvironmentVariables_Title}"
-                Description="{l:Tr Menu_LinuxSettings_RosemaryEnvironmentVariables_Description}"
-                IsExpanded="{Binding EnvironmentVariables.HasEntries, Mode=OneWay}"
+                Header="{l:Tr Menu_RosemarySettings_EnvironmentVariables_Title}"
+                IsExpanded="True"
                 Classes="NoUserExpansion">
-                <controls:CardExpander.HeaderContent>
-                    <Button
-                        Content="{l:Tr Menu_LinuxSettings_AddVariable}"
-                        Command="{Binding EnvironmentVariables.AddCommand}" />
-                </controls:CardExpander.HeaderContent>
+                <StackPanel Spacing="8">
+                    <controls:ToggleOption
+                        Header="{l:Tr Menu_RosemarySettings_DisableVSync_Title}"
+                        Description="{l:Tr Menu_RosemarySettings_DisableVSync_Description}"
+                        IsChecked="{Binding DisableVSync}" />
+                    <controls:ToggleOption
+                        Header="{l:Tr Menu_RosemarySettings_ServerDrawnWindowDecoration_Title}"
+                        Description="{l:Tr Menu_RosemarySettings_ServerDrawnWindowDecoration_Description}"
+                        IsChecked="{Binding ServerDrawnWindowDecoration}" />
+                    <controls:CardExpander
+                        Header="{l:Tr Menu_RosemarySettings_CustomEnvironmentVariables_Title}"
+                        Description="{l:Tr Menu_RosemarySettings_CustomEnvironmentVariables_Description}"
+                        IsExpanded="{Binding EnvironmentVariables.HasEntries, Mode=OneWay}"
+                        Classes="NoUserExpansion">
+                        <controls:CardExpander.HeaderContent>
+                            <Button
+                                Content="{l:Tr Menu_LinuxSettings_AddVariable}"
+                                Command="{Binding EnvironmentVariables.AddCommand}" />
+                        </controls:CardExpander.HeaderContent>
 
-                <ItemsControl ItemsSource="{Binding EnvironmentVariables.Entries}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <controls:Card Margin="0,4" Padding="16,12" MinHeight="0">
-                                <Grid ColumnDefinitions="200,*,Auto" ColumnSpacing="8">
-                                    <TextBox
-                                        PlaceholderText="{l:Tr Menu_LinuxSettings_Variable}"
-                                        Text="{Binding Key, UpdateSourceTrigger=PropertyChanged}"
-                                        VerticalContentAlignment="Center" />
-                                    <TextBox
-                                        Grid.Column="1"
-                                        PlaceholderText="{l:Tr Common_Value}"
-                                        Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
-                                        VerticalContentAlignment="Center" />
-                                    <controls:IconButton
-                                        Grid.Column="2"
-                                        Icon="Trash"
-                                        Command="{Binding RemoveCommand}"
-                                        Width="32"
-                                        Height="32"
-                                        MinHeight="32"
-                                        Padding="0"
-                                        VerticalAlignment="Center"
-                                        Classes="Danger"
-                                        ToolTip.Tip="{l:Tr Common_Remove}" />
-                                </Grid>
-                            </controls:Card>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                        <ItemsControl ItemsSource="{Binding EnvironmentVariables.Entries}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <controls:Card Margin="0,4" Padding="16,12" MinHeight="0">
+                                        <Grid ColumnDefinitions="200,*,Auto" ColumnSpacing="8">
+                                            <TextBox
+                                                PlaceholderText="{l:Tr Menu_LinuxSettings_Variable}"
+                                                Text="{Binding Key, UpdateSourceTrigger=PropertyChanged}"
+                                                VerticalContentAlignment="Center" />
+                                            <TextBox
+                                                Grid.Column="1"
+                                                PlaceholderText="{l:Tr Common_Value}"
+                                                Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
+                                                VerticalContentAlignment="Center" />
+                                            <controls:IconButton
+                                                Grid.Column="2"
+                                                Icon="Trash"
+                                                Command="{Binding RemoveCommand}"
+                                                Width="32"
+                                                Height="32"
+                                                MinHeight="32"
+                                                Padding="0"
+                                                VerticalAlignment="Center"
+                                                Classes="Danger"
+                                                ToolTip.Tip="{l:Tr Common_Remove}" />
+                                        </Grid>
+                                    </controls:Card>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </controls:CardExpander>
+                </StackPanel>
             </controls:CardExpander>
         </StackPanel>
     </ScrollViewer>

@@ -42,6 +42,42 @@ internal sealed class RosemarySettingsViewModel : NotifyPropertyChangedViewModel
         }
     }
 
+    /// <summary>ROSEMARY_SWAP_INTERVAL=-1 disables vsync; absent means the runtime default. On by default.</summary>
+    public bool DisableVSync
+    {
+        get
+        {
+            var vars = App.Settings.Prop.RosemaryEnvironmentVariables;
+            return !vars.TryGetValue("ROSEMARY_SWAP_INTERVAL", out var value) || value == "-1";
+        }
+        set
+        {
+            var vars = App.Settings.Prop.RosemaryEnvironmentVariables;
+            if (value)
+                vars["ROSEMARY_SWAP_INTERVAL"] = "-1";
+            else
+                vars.Remove("ROSEMARY_SWAP_INTERVAL");
+            App.Settings.Save();
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>ROSEMARY_DECORATIONS=server makes the compositor draw its own window decorations. Off by default.</summary>
+    public bool ServerDrawnWindowDecoration
+    {
+        get => App.Settings.Prop.RosemaryEnvironmentVariables.TryGetValue("ROSEMARY_DECORATIONS", out var value) && value == "server";
+        set
+        {
+            var vars = App.Settings.Prop.RosemaryEnvironmentVariables;
+            if (value)
+                vars["ROSEMARY_DECORATIONS"] = "server";
+            else
+                vars.Remove("ROSEMARY_DECORATIONS");
+            App.Settings.Save();
+            OnPropertyChanged();
+        }
+    }
+
     private async Task LoadRosemaryVersionsAsync()
     {
         List<string> tags;

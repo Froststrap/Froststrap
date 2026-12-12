@@ -27,7 +27,11 @@ internal sealed class RosemaryLauncher(Func<string?> rosemaryPath) : IClientLaun
             startInfo.Environment[variable.Key] = variable.Value;
 
         startInfo.Environment["ROSEMARY_PREFIX"] = "off";
-        startInfo.Environment["ROSEMARY_DECORATIONS"] = "server";
+        // ROSEMARY_DECORATIONS is only set when the user enables "Enable Server drawn Window decoration"
+        // on the Rosemary settings page; the value is written to RosemaryEnvironmentVariables there.
+        if (App.Settings.Prop.RosemaryEnvironmentVariables.TryGetValue(
+                "ROSEMARY_DECORATIONS", out var decorations))
+            startInfo.Environment["ROSEMARY_DECORATIONS"] = decorations;
         startInfo.Environment["ROSEMARY_MENU"] = "none";
         startInfo.Environment["ROSEMARY_SCREEN_REFRESH_RATE"] = "9999";
 
