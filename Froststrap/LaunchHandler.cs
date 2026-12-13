@@ -376,20 +376,31 @@ internal static class LaunchHandler
                 var result = await Frontend.ShowMessageBox(
                     Strings.Bootstrapper_ConfirmLaunch,
                     MessageBoxImage.Warning,
-                    MessageBoxButton.OKCancel,
+                    MessageBoxButton.YesNoCancel,
                     MessageBoxResult.Cancel,
-                    buttonLabels: [Strings.Bootstrapper_CloseRoblox, Strings.Common_Cancel]);
+                    buttonLabels: [Strings.Bootstrapper_CloseRoblox, Strings.Bootstrapper_LaunchNewInstance, Strings.Common_Cancel]);
 
-                if (result != MessageBoxResult.OK)
+                switch (result)
                 {
-                    App.Logger.Info("Launch cancelled, Roblox is still running");
-                    Volatile.Write(ref launchInProgress, 0);
-                    EndLaunch();
-                    return;
+                    case MessageBoxResult.Yes:
+                        await CloseRunningPlayerAsync();
+                        break;
+
+                    case MessageBoxResult.No:
+                        App.Logger.Info("Launching a new instance alongside the running Roblox");
+                        break;
+
+                    default:
+                        App.Logger.Info("Launch cancelled, Roblox is still running");
+                        Volatile.Write(ref launchInProgress, 0);
+                        EndLaunch();
+                        return;
                 }
             }
-
-            await CloseRunningPlayerAsync();
+            else
+            {
+                await CloseRunningPlayerAsync();
+            }
         }
 
         // start bootstrapper and show the bootstrapper modal if we're not running silently
