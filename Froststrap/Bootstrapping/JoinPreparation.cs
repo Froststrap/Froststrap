@@ -97,8 +97,7 @@ internal sealed class JoinPreparation(GameJoinData joinData, Func<IBootstrapperD
         {
             Dialog?.CancelButtonText = Strings.Common_Cancel;
             _matchmakingInProgress = false;
-            _matchmakingCts?.Dispose();
-            _matchmakingCts = null;
+            Interlocked.Exchange(ref _matchmakingCts, null)?.Dispose();
         }
 
         if (!matchmakingCancelled && !string.IsNullOrEmpty(serverid) && joinData.PlaceId is not null)
@@ -117,7 +116,15 @@ internal sealed class JoinPreparation(GameJoinData joinData, Func<IBootstrapperD
         {
             App.Logger.Info("Skipping Better MatchMaking.");
             _skipMatchmaking = true;
-            _matchmakingCts?.Cancel();
+
+            try
+            {
+                _matchmakingCts?.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+
             reporter.SetStatus(Strings.Bootstrapper_Status_SkippingMatchmaking);
             return true;
         }
@@ -125,5 +132,5 @@ internal sealed class JoinPreparation(GameJoinData joinData, Func<IBootstrapperD
         return false;
     }
 
-    public void Dispose() => _matchmakingCts?.Dispose();
+    public void Dispose() => Interlocked.Exchange(ref _matchmakingCts, null)?.Dispose();
 }
