@@ -63,7 +63,7 @@ jobs:
         continue-on-error: true
         run: |
           PRE=""; [[ "$GITHUB_REF_NAME" == *-* ]] && PRE="--pre"
-          vpk download github --repoUrl $PACKAGES_REPO --token ${{ secrets.PACKAGE_TOKEN }} --channel windows-x64 --outputDir .build/velopack $PRE
+          vpk download github --repoUrl $PACKAGES_REPO --token ${{ secrets.PACKAGE_TOKEN }} --channel windows-x86_64 --outputDir .build/velopack $PRE
 
       - name: Publish
         run: cargo xtask --configuration $CONFIGURATION publish
@@ -79,7 +79,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
           PRE=""; [[ "$GITHUB_REF_NAME" == *-* ]] && PRE="--pre"
-          vpk upload github --repoUrl $PACKAGES_REPO --token ${{ secrets.PACKAGE_TOKEN }} --channel windows-x64 --outputDir .build/velopack --tag "$GITHUB_REF_NAME" --releaseName "$GITHUB_REF_NAME" --merge $PRE
+          vpk upload github --repoUrl $PACKAGES_REPO --token ${{ secrets.PACKAGE_TOKEN }} --channel windows-x86_64 --channelAlias windows-x64 --outputDir .build/velopack --tag "$GITHUB_REF_NAME" --releaseName "$GITHUB_REF_NAME" --merge $PRE
 
       - uses: actions/upload-artifact@v7
         with:
@@ -92,8 +92,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { arch: arm64, rust-target: aarch64-apple-darwin }
-          - { arch: x64, rust-target: x86_64-apple-darwin }
+          - { arch: arm64, channel-arch: aarch64, rust-target: aarch64-apple-darwin }
+          - { arch: x64, channel-arch: x86_64, rust-target: x86_64-apple-darwin }
     steps:
       - uses: actions/checkout@v7
         with: { submodules: true }
@@ -171,7 +171,7 @@ jobs:
         continue-on-error: true
         run: |
           PRE=""; [[ "$GITHUB_REF_NAME" == *-* ]] && PRE="--pre"
-          vpk download github --repoUrl $PACKAGES_REPO --token ${{ secrets.PACKAGE_TOKEN }} --channel macos-${{ matrix.arch }} --outputDir .build/velopack $PRE
+          vpk download github --repoUrl $PACKAGES_REPO --token ${{ secrets.PACKAGE_TOKEN }} --channel macos-${{ matrix.channel-arch }} --outputDir .build/velopack $PRE
 
       - name: Publish
         env:
@@ -187,7 +187,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
           PRE=""; [[ "$GITHUB_REF_NAME" == *-* ]] && PRE="--pre"
-          vpk upload github --repoUrl $PACKAGES_REPO --token ${{ secrets.PACKAGE_TOKEN }} --channel macos-${{ matrix.arch }} --outputDir .build/velopack --tag "$GITHUB_REF_NAME" --releaseName "$GITHUB_REF_NAME" --merge $PRE
+          vpk upload github --repoUrl $PACKAGES_REPO --token ${{ secrets.PACKAGE_TOKEN }} --channel macos-${{ matrix.channel-arch }} --channelAlias macos-${{ matrix.arch }} --outputDir .build/velopack --tag "$GITHUB_REF_NAME" --releaseName "$GITHUB_REF_NAME" --merge $PRE
 
       - uses: actions/upload-artifact@v7
         with:
@@ -275,7 +275,7 @@ jobs:
         continue-on-error: true
         run: |
           PRE=""; [[ "$GITHUB_REF_NAME" == *-* ]] && PRE="--pre"
-          vpk download github --repoUrl $PACKAGES_REPO --token ${{ secrets.PACKAGE_TOKEN }} --channel linux-x64 --outputDir .build/velopack $PRE
+          vpk download github --repoUrl $PACKAGES_REPO --token ${{ secrets.PACKAGE_TOKEN }} --channel linux-x86_64 --outputDir .build/velopack $PRE
 
       - name: Publish
         run: cargo xtask --configuration $CONFIGURATION publish
@@ -298,7 +298,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
           PRE=""; [[ "$GITHUB_REF_NAME" == *-* ]] && PRE="--pre"
-          vpk upload github --repoUrl $PACKAGES_REPO --token ${{ secrets.PACKAGE_TOKEN }} --channel linux-x64 --outputDir .build/velopack --tag "$GITHUB_REF_NAME" --releaseName "$GITHUB_REF_NAME" --merge $PRE
+          vpk upload github --repoUrl $PACKAGES_REPO --token ${{ secrets.PACKAGE_TOKEN }} --channel linux-x86_64 --channelAlias linux-x64 --outputDir .build/velopack --tag "$GITHUB_REF_NAME" --releaseName "$GITHUB_REF_NAME" --merge $PRE
 
       - uses: actions/upload-artifact@v7
         with:

@@ -65,18 +65,17 @@ pub fn dotnet_rid() -> String {
     format!("{os}-{}", target_arch())
 }
 
-/// Arch spelling expected by nFPM in its `arch:` field.
 pub fn nfpm_arch() -> &'static str {
     nfpm_arch_name(normalized_arch())
 }
 
 #[cfg(not(target_os = "freebsd"))]
 pub fn velopack_channel() -> String {
-    let arch = target_arch();
+    let arch = normalized_arch();
     match (consts::OS, arch) {
-        ("windows", "x64") => "windows-x64".to_string(),
-        ("macos", a @ ("x64" | "arm64")) => format!("macos-{a}"),
-        ("linux", "x64") => "linux-x64".to_string(),
+        ("windows", "x86_64") => "windows-x86_64".to_string(),
+        ("macos", a @ ("x86_64" | "aarch64")) => format!("macos-{a}"),
+        ("linux", "x86_64") => "linux-x86_64".to_string(),
         _ => {
             log::error!(
                 "Velopack does not support channel for {} {arch}.",
@@ -85,6 +84,16 @@ pub fn velopack_channel() -> String {
             std::process::exit(1);
         }
     }
+}
+
+#[cfg(not(target_os = "freebsd"))]
+pub fn legacy_velopack_channel() -> String {
+    let os = match consts::OS {
+        "macos" => "macos",
+        "linux" => "linux",
+        _ => "windows",
+    };
+    format!("{os}-{}", target_arch())
 }
 
 /// Maps the many spellings of an arch to a better name.

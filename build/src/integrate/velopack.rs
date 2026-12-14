@@ -19,6 +19,7 @@ const VPK_EXE: &str = if cfg!(windows) { "vpk.exe" } else { "vpk" };
 pub fn pack(version: String, pack_dir: &Path, entitlements: Option<&Path>) {
     let output_dir = path::velopack();
     let channel = arch::velopack_channel();
+    let legacy_channel = arch::legacy_velopack_channel();
     let main_exe = if consts::OS == "windows" {
         "froststrap.exe"
     } else {
@@ -33,18 +34,20 @@ pub fn pack(version: String, pack_dir: &Path, entitlements: Option<&Path>) {
         "pack",
         "--packId", "Froststrap",
         "--packTitle", "Froststrap",
+        "--outputName", "froststrap",
         "--packAuthors", "Froststrap",
         "--packVersion", &version,
         "--packDir", &pack_dir.display().to_string(),
         "--outputDir", &output_dir.display().to_string(),
         "--mainExe", main_exe,
         "--channel", &channel,
+        "--channelAlias", &legacy_channel,
     ]
     .map(String::from)
     .into();
     args.extend(platform_args(pack_dir, entitlements));
 
-    log::info!("Packing with vpk on channel {channel}");
+    log::info!("Packing with vpk on channel {channel} (also feeding {legacy_channel})");
     let (program, mut vpk_args) = vpk();
     vpk_args.extend(args);
     process(&program, vpk_args).exec_checked("vpk pack");

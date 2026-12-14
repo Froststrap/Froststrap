@@ -81,8 +81,8 @@ fn build_nfpm(output_dir: PathBuf, version: String, desktop: PathBuf, icon: Path
 
     for p in ["deb", "rpm", "archlinux"] {
         let out_name = match p {
-            "archlinux" => format!("Froststrap-linux-{}-{}.pkg.tar.zst", arch::target_arch(), p),
-            _ => format!("Froststrap-linux-{}.{}", arch::target_arch(), p),
+            "archlinux" => format!("froststrap-linux-{}-{}.pkg.tar.zst", arch::normalized_arch(), p),
+            _ => format!("froststrap-linux-{}.{}", arch::normalized_arch(), p),
         };
 
         log::info!("Building .{} via nFPM", p);
