@@ -143,8 +143,8 @@ namespace Froststrap.UI.Elements.Bootstrapper
 
             if (path.StartsWith("file://", StringComparison.Ordinal))
             {
-                if (!Uri.TryCreate(path, UriKind.Absolute, out Uri? fileUri) || !fileUri.IsFile)
-                    throw new CustomThemeException("CustomTheme.Errors.PathOutsideTheme", sourcePath);
+                if (!Uri.TryCreate(path, UriKind.Absolute, out Uri? fileUri) || !fileUri.IsFile || fileUri.IsUnc)
+                    throw new CustomThemeException("CustomTheme.Errors.NetworkPath", sourcePath);
 
                 path = fileUri.LocalPath;
             }
@@ -153,14 +153,89 @@ namespace Froststrap.UI.Elements.Bootstrapper
                 path = path["theme://".Length..];
             }
 
-            path = Environment.ExpandEnvironmentVariables(path.Replace('\\', Path.DirectorySeparatorChar));
+            path = Environment.ExpandEnvironmentVariables(path);
 
-            string themeRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(dialog.ThemeDir)) + Path.DirectorySeparatorChar;
-            string fullPath = Path.GetFullPath(Path.Combine(themeRoot, path));
-            if (!(fullPath + Path.DirectorySeparatorChar).StartsWith(themeRoot, Paths.Comparison))
-                throw new CustomThemeException("CustomTheme.Errors.PathOutsideTheme", sourcePath);
+            if (IsUncPath(path))
+                throw new CustomThemeException("CustomTheme.Errors.NetworkPath", sourcePath);
+
+            path = path.Replace('\\', Path.DirectorySeparatorChar);
+
+            string fullPath = Path.GetFullPath(Path.Combine(dialog.ThemeDir, path));
+
+            if (IsUncPath(fullPath) || IsOnNetworkDrive(ResolveLinks(fullPath)))
+                throw new CustomThemeException("CustomTheme.Errors.NetworkPath", sourcePath);
 
             return fullPath;
+        }
+
+        private static bool IsUncPath(string path) =>
+            path.StartsWith(@"\\", StringComparison.Ordinal)
+            || path.StartsWith("//", StringComparison.Ordinal)
+            || path.StartsWith(@"\??\UNC\", StringComparison.OrdinalIgnoreCase);
+
+        private static string ResolveLinks(string fullPath)
+        {
+            string? root = Path.GetPathRoot(fullPath);
+            if (string.IsNullOrEmpty(root))
+                return fullPath;
+
+            string resolved = root;
+            string[] parts = fullPath[root.Length..].Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries);
+
+            for (int i = 0; i < parts.Length; i++)
+            {
+                string next = Path.Combine(resolved, parts[i]);
+
+                FileSystemInfo info = Directory.Exists(next) ? new DirectoryInfo(next) : new FileInfo(next);
+                if (!info.Exists)
+                    return Path.Combine([next, .. parts[(i + 1)..]]);
+
+                if (info.LinkTarget is not null)
+                {
+                    FileSystemInfo? target = info.ResolveLinkTarget(returnFinalTarget: true);
+                    if (target is not null)
+                    {
+                        if (IsUncPath(target.FullName))
+                            return target.FullName;
+
+                        next = target.FullName;
+                    }
+                }
+
+                resolved = next;
+            }
+
+            return resolved;
+        }
+
+        private static bool IsOnNetworkDrive(string fullPath)
+        {
+            if (IsUncPath(fullPath))
+                return true;
+
+            DriveInfo? drive = null;
+
+            try
+            {
+                foreach (DriveInfo candidate in DriveInfo.GetDrives())
+                {
+                    string root = candidate.RootDirectory.FullName;
+                    string rootWithSeparator = Path.EndsInDirectorySeparator(root) ? root : root + Path.DirectorySeparatorChar;
+
+                    bool contains = string.Equals(Path.TrimEndingDirectorySeparator(fullPath), Path.TrimEndingDirectorySeparator(root), Paths.Comparison)
+                        || fullPath.StartsWith(rootWithSeparator, Paths.Comparison);
+
+                    if (contains && (drive is null || root.Length > drive.RootDirectory.FullName.Length))
+                        drive = candidate;
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                App.Logger.Warn($"Couldn't list drives to check a theme path, blocking it: {ex.Message}");
+                return true;
+            }
+
+            return drive is null || drive.DriveType == DriveType.Network;
         }
 
         private static GetImageSourceDataResult GetImageSourceData(CustomDialog dialog, string name, XElement xmlElement)
