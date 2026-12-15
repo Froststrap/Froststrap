@@ -397,10 +397,7 @@ internal static class LaunchHandler
                         return;
                 }
             }
-            else
-            {
-                await CloseRunningPlayerAsync();
-            }
+            else App.Logger.Info("Roblox is already running- launching a new instance");
         }
 
         // start bootstrapper and show the bootstrapper modal if we're not running silently

@@ -465,7 +465,7 @@
   "Menu_Bootstrapper_Cleaner_Logs_Title": "Logs Menu",
   "Menu_Bootstrapper_CloseCrashHandler_Description": "Automatically closes the RobloxCrashHandler.exe process on launch to free up some system resources.",
   "Menu_Bootstrapper_CloseCrashHandler_Title": "Close Crash Handler",
-  "Menu_Bootstrapper_ConfirmLaunches_Description": "Prevents closing your existing game when accidentally launching another Roblox instance.",
+  "Menu_Bootstrapper_ConfirmLaunches_Description": "Asks whether to close Roblox or launch a new instance alongside it when Roblox is already running. When off, a new instance is launched alongside it.",
   "Menu_Bootstrapper_ConfirmLaunches_Title": "Instance Launch Confirmation",
   "Menu_Bootstrapper_Description": "Configure what Froststrap should do when launching Roblox.",
   "Menu_Bootstrapper_EnableRobloxBackgroundApp_Description": "Lets Roblox start up with Windows and stay in the notification area after you close it.",
