@@ -1,17 +1,12 @@
 {
   flake-utils,
   nixpkgs,
-  nixpkgs-unstable, 
   ...
 }@inputs:
 flake-utils.lib.eachDefaultSystem (
   system:
   let
     pkgs = import nixpkgs {
-      inherit system;
-    };
-
-    pkgs-unstable = import nixpkgs-unstable {
       inherit system;
     };
   in
@@ -22,11 +17,7 @@ flake-utils.lib.eachDefaultSystem (
           mkComposedShell
           ;
 
-        dotnetFrag =
-          (pkgs.callPackage ./dotnetDevShell.nix {
-            fontconfig = pkgs-unstable.fontconfig;
-          })
-            inputs;
+        dotnetFrag = (pkgs.callPackage ./dotnetDevShell.nix { }) inputs;
         extraFrag = (pkgs.callPackage ./extra.nix { }) inputs;
         lintFrag = pkgs.callPackage ./lint.nix { };
         lspFrag = (pkgs.callPackage ./lsp.nix { }) inputs;
@@ -41,18 +32,9 @@ flake-utils.lib.eachDefaultSystem (
       // mkComposedShell [ dotnetFrag rustFrag lspFrag extraFrag lintFrag ] { nameOverride = "default"; };
 
     packages =
-      let
-        fontconfig = pkgs-unstable.fontconfig;
-      in
       rec {
-        froststrap =
-          (pkgs.callPackage ./package.nix {
-            inherit fontconfig;
-          })
-            inputs;
-        froststrap-bin = pkgs.callPackage ./binary.nix {
-          inherit fontconfig;
-        };
+        froststrap-bin = pkgs.callPackage ./binary.nix { };
+        froststrap = (pkgs.callPackage ./package.nix { }) inputs;
         default = froststrap;
       };
 
