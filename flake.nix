@@ -53,11 +53,11 @@
               mkComposedShell
               ;
 
-            dotnetFrag = (
-              pkgs.callPackage ./nix/dotnetDevShell.nix {
+            dotnetFrag =
+              (pkgs.callPackage ./nix/dotnetDevShell.nix {
                 fontconfig = pkgs-unstable.fontconfig;
-              } inputs
-            );
+              })
+                inputs;
             extraFrag = (pkgs.callPackage ./nix/extra.nix { }) inputs;
             lintFrag = pkgs.callPackage ./nix/lint.nix { };
             lspFrag = (pkgs.callPackage ./nix/lsp.nix { }) inputs;
@@ -87,7 +87,7 @@
             default = froststrap;
           };
 
-        formatter = (pkgs.callPackage ./nix/formatter.nix { }) inputs;
+        formatter = pkgs.nixfmt-tree;
       }
     )
     // {
