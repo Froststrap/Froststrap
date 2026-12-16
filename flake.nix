@@ -23,7 +23,6 @@
     };
     flake-utils.url = "github:numtide/flake-utils";
     nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
-    treefmt-nix.url = "github:numtide/treefmt-nix";
     self.submodules = true;
   };
 

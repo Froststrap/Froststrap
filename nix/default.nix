@@ -31,12 +31,11 @@ flake-utils.lib.eachDefaultSystem (
       // mkComposedShell [ dotnetFrag rustFrag ] { nameOverride = "minimal"; }
       // mkComposedShell [ dotnetFrag rustFrag lspFrag extraFrag lintFrag ] { nameOverride = "default"; };
 
-    packages =
-      rec {
-        froststrap-bin = pkgs.callPackage ./binary.nix { };
-        froststrap = (pkgs.callPackage ./package.nix { }) inputs;
-        default = froststrap;
-      };
+    packages = rec {
+      froststrap-bin = pkgs.callPackage ./binary.nix { };
+      froststrap = (pkgs.callPackage ./package.nix { }) inputs;
+      default = froststrap;
+    };
 
     formatter = pkgs.nixfmt-tree;
   }
