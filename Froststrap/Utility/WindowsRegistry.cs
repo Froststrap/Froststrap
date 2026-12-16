@@ -16,12 +16,6 @@ static class WindowsRegistry
 
     private const string UninstallKey = $@"{UninstallRoot}\MSI:{ProjectInfo.Name}";
 
-    [Obsolete("LegacyUninstallKey is obsolete and is currently only used new version migration."
-            +"Delete all references after v2.0.9 release",
-            DiagnosticId = "FS0001"
-    )]
-    private const string LegacyUninstallKey = $@"{UninstallRoot}\{ProjectInfo.Name}";
-
     public static readonly List<RegistryKey> Roots = [Registry.CurrentUser, Registry.LocalMachine];
 
     public static void RegisterProtocol(string key, string name, string handler, string handlerParam = "%1")
@@ -191,41 +185,14 @@ static class WindowsRegistry
         {
             using var uninstallKey = OpenUninstallKey(UninstallKey);
 
-            if (uninstallKey is not null)
-            {
-                uninstallKey.SetValue("DisplayVersion", version);
-                RemoveLegacyUninstallEntry();
+            if (uninstallKey is null)
                 return;
-            }
 
-            using var legacyKey = OpenUninstallKey(LegacyUninstallKey);
-            legacyKey?.SetValue("DisplayVersion", version);
+            uninstallKey.SetValue("DisplayVersion", version);
         }
         catch (Exception ex)
         {
             App.Logger.Error(ex, "Failed to reconcile uninstall registry entry");
-        }
-    }
-
-    private static void RemoveLegacyUninstallEntry()
-    {
-        foreach (var root in Roots)
-        {
-            try
-            {
-                using (var legacyKey = root.OpenSubKey(LegacyUninstallKey))
-                {
-                    if (legacyKey is null)
-                        continue;
-                }
-
-                root.DeleteSubKeyTree(LegacyUninstallKey, throwOnMissingSubKey: false);
-                App.Logger.Info($"Removed stale legacy uninstall registry entry from {root.Name}");
-            }
-            catch (Exception ex)
-            {
-                App.Logger.Debug(ex, $"Failed to remove legacy uninstall registry entry from {root.Name}");
-            }
         }
     }
 
@@ -242,9 +209,6 @@ static class WindowsRegistry
             return null;
         }
     }
-
-    private static RegistryKey? OpenActiveUninstallKey()
-        => OpenUninstallKey(UninstallKey) ?? OpenUninstallKey(LegacyUninstallKey);
 
     public static void UpdateEstimatedSize()
     {
@@ -269,7 +233,7 @@ static class WindowsRegistry
 
                 int totalKB = (int)Math.Min(totalBytes / 1024, int.MaxValue);
 
-                using var uninstallKey = OpenActiveUninstallKey();
+                using var uninstallKey = OpenUninstallKey(UninstallKey);
                 if (uninstallKey is null)
                 {
                     App.Logger.Debug("No uninstall registry entry to update EstimatedSize on");
