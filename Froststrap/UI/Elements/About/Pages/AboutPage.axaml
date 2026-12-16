@@ -25,25 +25,14 @@ SPDX-License-Identifier: MPL-2.0
                        Source="avares://Froststrap/Resources/BootstrapperIcons/Froststrap.png" RenderOptions.BitmapInterpolationMode="HighQuality" />
 
                 <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center">
-                    <TextBlock Text="Froststrap" FontSize="30" FontWeight="Bold" />
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Froststrap" FontSize="30" FontWeight="Bold" />
+                        <TextBlock Text="{Binding Version}" Margin="6,4" VerticalAlignment="Bottom" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                    </StackPanel>
                     <TextBlock Text="{l:Tr Menu_About_Description}"
                                Foreground="{DynamicResource TextFillColorTertiaryBrush}"  />
                 </StackPanel>
             </Grid>
-
-            <StackPanel>
-                <TextBlock Text="{l:Tr Menu_About_BuildInfo}" FontWeight="Bold" FontSize="20" />
-
-                <Grid Margin="0,8,0,0" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto">
-                    <TextBlock Grid.Row="0" Grid.Column="0" Margin="0,4,16,4" FontSize="14" Text="{l:Tr Common_Timestamp}" />
-                    <TextBlock Grid.Row="0" Grid.Column="1" VerticalAlignment="Center"
-                               Text="{Binding BuildTimestamp}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
-
-                    <TextBlock Grid.Row="1" Grid.Column="0" Margin="0,4,16,4" FontSize="14" Text="{l:Tr Common_Version}" />
-                    <TextBlock Grid.Row="1" Grid.Column="1" VerticalAlignment="Center"
-                               Text="{Binding Version}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
-                </Grid>
-            </StackPanel>
 
             <TextBlock Text="{l:Tr Menu_About_Contributors}" FontWeight="Bold" FontSize="20" Margin="0,16,0,0" />
 

@@ -8,7 +8,6 @@ SPDX-License-Identifier: MPL-2.0
   <Import Project="Analyzers.props" />
   <Import Project="Platform.props" />
   <Import Project="Publish.props" />
-  <Import Project="BuildMetadata.props" />
 
   <PropertyGroup>
     <AppVersion Condition="'$(AppVersion)' == ''">2.0.12</AppVersion>
