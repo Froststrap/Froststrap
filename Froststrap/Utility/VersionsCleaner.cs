@@ -66,7 +66,19 @@ internal static class VersionsCleaner
             return;
         }
 
-        foreach (string dir in Directory.GetDirectories(Paths.Versions))
+        string[] dirs;
+        try
+        {
+            dirs = Directory.GetDirectories(Paths.Versions);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // e.g. the folder was removed after the Exists check, or it's a broken link/junction
+            App.Logger.Warn($"Could not read the Versions directory, skipping cleanup: {ex.Message}");
+            return;
+        }
+
+        foreach (string dir in dirs)
         {
             string dirName = Path.GetFileName(dir);
 
