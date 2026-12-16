@@ -112,11 +112,11 @@ SPDX-License-Identifier: MPL-2.0
 						<ItemsControl.ItemTemplate>
 							<DataTemplate x:DataType="models:ServerInfo">
 								<Border Padding="12" Margin="0,2" Background="#33000000" CornerRadius="8">
-									<Grid ColumnDefinitions="*,Auto,Auto">
-										<StackPanel Grid.Column="0" MinWidth="150" VerticalAlignment="Center" Spacing="4">
+									<Grid ColumnDefinitions="Auto,*,Auto,Auto">
+										<StackPanel Grid.Column="0" MinWidth="150" MaxWidth="260" VerticalAlignment="Center" Spacing="4">
 											<StackPanel Orientation="Horizontal" Spacing="8">
 												<ic:Lucide Icon="Globe" Height="14" Width="14" VerticalAlignment="Center" />
-												<TextBlock Text="{Binding Region}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+												<TextBlock Text="{Binding Region}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
 												<Border Margin="4,0,0,0" Padding="6,3" CornerRadius="4" VerticalAlignment="Center"
                                                         Background="{DynamicResource AccentButtonBackground}"
                                                         IsVisible="{Binding IsLatest}">
@@ -128,6 +128,12 @@ SPDX-License-Identifier: MPL-2.0
 											</StackPanel>
 
 											<StackPanel Orientation="Horizontal" Spacing="12">
+												<StackPanel Orientation="Horizontal" Spacing="4"
+                                                            IsVisible="{Binding HasPlayerData}">
+													<ic:Lucide Icon="Users" Height="12" Width="12" Opacity="0.5"/>
+													<TextBlock Text="{Binding PlayerCount}" FontSize="11" Opacity="0.7"/>
+												</StackPanel>
+
 												<StackPanel Orientation="Horizontal" Spacing="4"
                                                             IsVisible="{Binding #RootDialog.DataContext.IsCurrentGameApi}">
 													<ic:Lucide Icon="Timer" Height="12" Width="12" Opacity="0.5"/>
@@ -141,7 +147,44 @@ SPDX-License-Identifier: MPL-2.0
 												</StackPanel>
 											</StackPanel>
 										</StackPanel>
-										<TextBlock Grid.Column="1"
+
+										<Border Grid.Column="1"
+                                                HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                Background="#33000000"
+                                                CornerRadius="22" Padding="8,4" Margin="4,0,16,0"
+                                                IsVisible="{Binding HasPlayerAvatars}">
+											<StackPanel Orientation="Horizontal">
+												<ItemsControl ItemsSource="{Binding PlayerAvatarThumbnails}">
+													<ItemsControl.ItemsPanel>
+														<ItemsPanelTemplate>
+															<StackPanel Orientation="Horizontal"/>
+														</ItemsPanelTemplate>
+													</ItemsControl.ItemsPanel>
+													<ItemsControl.ItemTemplate>
+														<DataTemplate>
+															<Border Width="32" Height="32" Margin="0,0,4,0"
+                                                                    ClipToBounds="True" CornerRadius="16">
+																<Image Source="{Binding}" Stretch="UniformToFill"
+                                                                       RenderOptions.BitmapInterpolationMode="LowQuality"/>
+															</Border>
+														</DataTemplate>
+													</ItemsControl.ItemTemplate>
+												</ItemsControl>
+
+												<Border Width="32" Height="32" CornerRadius="16"
+                                                        Background="#33000000"
+                                                        BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                                        BorderThickness="1"
+                                                        IsVisible="{Binding HasExtraPlayers}">
+													<TextBlock Text="{Binding ExtraPlayersText}"
+                                                               VerticalAlignment="Center" HorizontalAlignment="Center"
+                                                               FontSize="11" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
+												</Border>
+											</StackPanel>
+										</Border>
+
+										<TextBlock Grid.Column="2"
                                                    Text="{Binding JobId}"
                                                    VerticalAlignment="Center"
                                                    Margin="12,0"
@@ -150,7 +193,7 @@ SPDX-License-Identifier: MPL-2.0
                                                    MaxWidth="240"
                                                    TextTrimming="CharacterEllipsis"
                                                    ToolTip.Tip="{Binding JobId}" />
-										<controls:IconButton Grid.Column="2" Classes="Primary"
+										<controls:IconButton Grid.Column="3" Classes="Primary"
                                                              VerticalAlignment="Center"
                                                              Command="{Binding #RootDialog.DataContext.RejoinServerCommand}"
                                                              CommandParameter="{Binding}"
