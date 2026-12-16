@@ -15,6 +15,9 @@ namespace Froststrap.Integrations
 
         private IPInfoResponse? _ipinfoCache;
         private DateTime _ipinfoCachedAtUtc;
+        private string? _dialogCookie;
+        private bool _dialogSourceResolved;
+        private bool _useRoValraDialogSource;
 
         private const string DatacenterUrl = "https://apis.rovalra.com/v1/datacenters/list";
         private const string RegionServersUrl = "https://apis.rovalra.com/v1/servers/region";
@@ -256,6 +259,173 @@ namespace Froststrap.Integrations
             return allRegions
                 ? FetchNewestServersAsync(placeId, cursor, limit, cancellationToken)
                 : FetchServersByRegionAsync(placeId, region!, cursor, limit, cancellationToken);
+        }
+
+        public void ResetDialogServerSource()
+        {
+            _dialogCookie = null;
+            _dialogSourceResolved = false;
+            _useRoValraDialogSource = false;
+        }
+
+        public async Task<(List<ServerInstance> Servers, string? NextCursor)> FetchDialogServersAsync(
+            long placeId, string? region, string? cursor = null, int limit = 100, CancellationToken cancellationToken = default)
+        {
+            if (!_dialogSourceResolved)
+            {
+                _dialogCookie = await ResolveCookieAsync();
+                _dialogSourceResolved = true;
+            }
+
+            if (!_useRoValraDialogSource)
+            {
+                var (result, succeeded) = await FetchRobloxServersPageAsync(
+                    placeId, _dialogCookie, cursor, limit, cancellationToken);
+
+                if (!succeeded && !string.IsNullOrWhiteSpace(_dialogCookie))
+                {
+                    (result, succeeded) = await FetchRobloxServersPageAsync(
+                        placeId, null, cursor, limit, cancellationToken);
+                    if (succeeded)
+                        _dialogCookie = null;
+                }
+
+                if (succeeded && result?.Servers is { } servers)
+                {
+                    await EnrichServerRegionsAsync(placeId, servers, cancellationToken);
+
+                    bool allRegions = string.IsNullOrEmpty(region)
+                        || region.Equals(Strings.Common_Auto, StringComparison.OrdinalIgnoreCase)
+                        || region.Equals(Strings.Common_All, StringComparison.OrdinalIgnoreCase);
+                    if (!allRegions)
+                        servers = [.. servers.Where(server => server.Region.Equals(region, StringComparison.OrdinalIgnoreCase))];
+
+                    return (servers, result.NextCursor);
+                }
+
+                if (!string.IsNullOrEmpty(cursor))
+                    return ([], null);
+
+                _useRoValraDialogSource = true;
+            }
+
+            int? roValraCursor = int.TryParse(cursor, NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsedCursor)
+                ? parsedCursor
+                : null;
+            var (roValraServers, nextRoValraCursor) = await FetchServersAsync(
+                placeId, region, roValraCursor, limit, cancellationToken);
+            return (roValraServers, nextRoValraCursor?.ToString(CultureInfo.InvariantCulture));
+        }
+
+        private async Task<(FetchResult? Result, bool Succeeded)> FetchRobloxServersPageAsync(
+            long placeId, string? cookie, string? cursor, int limit, CancellationToken cancellationToken)
+        {
+            try
+            {
+                bool authenticated = !string.IsNullOrWhiteSpace(cookie);
+                string apiVersion = authenticated ? "v2" : "v1";
+                string query = $"sortOrder=Desc&limit={limit}&excludeFullGames=true";
+                if (authenticated)
+                    query += "&orderBy=BestLatency";
+                if (!string.IsNullOrEmpty(cursor))
+                    query += $"&cursor={Uri.EscapeDataString(cursor)}";
+
+                var url = new UriBuilder(UrlBuilder.BuildApiUrl(
+                    "games", $"{apiVersion}/games/{placeId}/servers/Public", secure: true))
+                {
+                    Query = query
+                }.Uri;
+
+                using var request = new HttpRequestMessage(HttpMethod.Get, url);
+                if (authenticated)
+                    request.Headers.Add("Cookie", $".ROBLOSECURITY={cookie}");
+
+                using var response = await _client.SendAsync(request, cancellationToken);
+                if (!response.IsSuccessStatusCode)
+                {
+                    App.Logger.Warn($"Failed to fetch Roblox servers for place {placeId}: HTTP {(int)response.StatusCode}");
+                    return (null, false);
+                }
+
+                string content = await response.Content.ReadAsStringAsync(cancellationToken);
+                var result = JsonHelper.Deserialize<FetchResult>(content);
+                return (result, result?.Servers != null);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.Error(ex, $"Failed to fetch Roblox servers for place {placeId}");
+                return (null, false);
+            }
+        }
+
+        private async Task EnrichServerRegionsAsync(
+            long placeId, List<ServerInstance> servers, CancellationToken cancellationToken)
+        {
+            if (servers.Count == 0)
+                return;
+
+            await GetDatacentersAsync(cancellationToken);
+
+            const int batchSize = 50;
+            for (int offset = 0; offset < servers.Count; offset += batchSize)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var chunk = servers.Skip(offset).Take(batchSize).ToList();
+                string ids = string.Join(",", chunk.Select(server => server.Id));
+                var url = new UriBuilder(ServerDetailsUrl)
+                {
+                    Query = $"place_id={placeId}&server_ids={Uri.EscapeDataString(ids)}"
+                }.Uri;
+
+                try
+                {
+                    using var response = await _client.GetAsync(url, cancellationToken);
+                    if (!response.IsSuccessStatusCode)
+                    {
+                        App.Logger.Warn($"Failed to fetch RoValra region details for place {placeId}: HTTP {(int)response.StatusCode}");
+                        continue;
+                    }
+
+                    string content = await response.Content.ReadAsStringAsync(cancellationToken);
+                    var details = JsonHelper.Deserialize<RoValraRegionResponse>(content);
+                    if (details?.Servers == null)
+                        continue;
+
+                    var detailsById = details.Servers
+                        .Where(detail => !string.IsNullOrWhiteSpace(detail.ServerId))
+                        .GroupBy(detail => detail.ServerId!, StringComparer.Ordinal)
+                        .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
+
+                    foreach (var server in chunk)
+                    {
+                        if (!detailsById.TryGetValue(server.Id, out var detail))
+                        {
+                            server.Region = "Unknown";
+                            continue;
+                        }
+
+                        server.DataCenterId = detail.DatacenterId;
+                        server.FirstSeen = detail.FirstSeen == default ? null : detail.FirstSeen;
+                        server.Region = ResolveRegionDisplay(
+                            detail.DatacenterId,
+                            detail.City,
+                            detail.RegionCode,
+                            detail.Country);
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.Error(ex, $"Failed to fetch RoValra region details for place {placeId}");
+                }
+            }
         }
 
         public async Task<string?> GetServerRegionAsync(long placeId, string jobId, CancellationToken cancellationToken = default)

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 using Avalonia.Input;
+using Froststrap.UI.Utility;
 using Froststrap.UI.ViewModels.Diagnostics;
 
 namespace Froststrap.UI.Elements.Diagnostics
@@ -21,12 +22,7 @@ namespace Froststrap.UI.Elements.Diagnostics
             InitializeComponent();
         }
 
-        private void TitleBarGrid_PointerPressed(object? sender, PointerPressedEventArgs e)
-        {
-            if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
-                return;
-
-            BeginMoveDrag(e);
-        }
+        private void TitleBarGrid_PointerPressed(object? sender, PointerPressedEventArgs e) =>
+            TitleBarDrag.HandlePointerPressed(this, e);
     }
 }

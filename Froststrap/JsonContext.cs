@@ -73,6 +73,7 @@ namespace Froststrap
     [JsonSerializable(typeof(PresenceBatchRequest))]
     [JsonSerializable(typeof(JoinGameInstanceRequest))]
     [JsonSerializable(typeof(OmniRecommendationRequest))]
+    [JsonSerializable(typeof(FetchResult))]
     internal partial class JsonContext : JsonSerializerContext
     {
     }

@@ -5,10 +5,12 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Metadata;
 using LucideAvalonia.Enum;
 using WindowState = Avalonia.Controls.WindowState;
+using Froststrap.UI.Utility;
 using Froststrap.UI.ViewModels;
 
 namespace Froststrap.UI.Elements.Controls
@@ -44,6 +46,14 @@ namespace Froststrap.UI.Elements.Controls
         private IconButton? _minBtn;
         private IconButton? _maxBtn;
         private IconButton? _closeBtn;
+
+        public TitleBar()
+        {
+            PointerPressed += OnPointerPressed;
+        }
+
+        private void OnPointerPressed(object? sender, PointerPressedEventArgs e) =>
+            TitleBarDrag.HandlePointerPressed(TopLevel.GetTopLevel(this) as Window, e);
 
         protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
         {

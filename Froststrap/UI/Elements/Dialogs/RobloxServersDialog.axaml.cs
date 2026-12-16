@@ -4,6 +4,7 @@
 
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Froststrap.UI.Utility;
 using Froststrap.UI.ViewModels.Dialogs;
 
 namespace Froststrap.UI.Elements.Dialogs;
@@ -24,11 +25,8 @@ internal sealed partial class RobloxServersDialog : Base.AvaloniaWindow
 
     private void OnCloseClicked(object? sender, RoutedEventArgs e) => Close();
 
-    private void OnHeaderPointerPressed(object? sender, PointerPressedEventArgs e)
-    {
-        if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
-            BeginMoveDrag(e);
-    }
+    private void OnHeaderPointerPressed(object? sender, PointerPressedEventArgs e) =>
+        TitleBarDrag.HandlePointerPressed(this, e);
 
     protected override void OnClosed(EventArgs e)
     {
