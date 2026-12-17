@@ -151,10 +151,10 @@ SPDX-License-Identifier: MPL-2.0
 										<Border Grid.Column="1"
                                                 HorizontalAlignment="Left" VerticalAlignment="Center"
                                                 Background="#33000000"
-                                                CornerRadius="22" Padding="8,4" Margin="4,0,16,0"
+                                                CornerRadius="20" Padding="4" Margin="4,0,16,0"
                                                 IsVisible="{Binding HasPlayerAvatars}">
 											<StackPanel Orientation="Horizontal">
-												<ItemsControl ItemsSource="{Binding PlayerAvatarThumbnails}">
+												<ItemsControl ItemsSource="{Binding PlayerAvatarThumbnails}" Margin="0,0,-4,0">
 													<ItemsControl.ItemsPanel>
 														<ItemsPanelTemplate>
 															<StackPanel Orientation="Horizontal"/>
@@ -171,7 +171,7 @@ SPDX-License-Identifier: MPL-2.0
 													</ItemsControl.ItemTemplate>
 												</ItemsControl>
 
-												<Border Width="32" Height="32" CornerRadius="16"
+												<Border Width="32" Height="32" CornerRadius="16" Margin="4,0,0,0"
                                                         Background="#33000000"
                                                         BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                                                         BorderThickness="1"
