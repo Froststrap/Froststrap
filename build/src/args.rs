@@ -23,7 +23,6 @@ Usage: xtask <ACTION> [OPTIONS]
 Action:
   clean      Delete the output directory
   restore    Run `dotnet restore`
-  build      Run `dotnet build`
   publish    Build a shippable executable
   vpk        Build vpk from backend/velopack into .build/vpk/bin
 

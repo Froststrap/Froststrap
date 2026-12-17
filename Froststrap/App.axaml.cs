@@ -55,9 +55,6 @@ internal sealed partial class App : Application
 
     public static LaunchSettings LaunchSettings { get; internal set; } = null!;
 
-    public static readonly BuildMetadataAttribute BuildMetadata = Assembly.GetExecutingAssembly()
-        .GetCustomAttribute<BuildMetadataAttribute>()!;
-
     public static readonly string Version = (Assembly.GetExecutingAssembly()
         .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
         ?? "unknown+asteo").Split("+")[0];
@@ -555,7 +552,6 @@ internal sealed partial class App : Application
         Logger.Debug($"Starting {ProjectInfo.Name} {Version} ({Paths.Process})");
         Logger.Debug($"OS Description: {BuildInformation.BuildIdentifiers.Description}");
         Logger.Debug($"Compiled for arch: {BuildInformation.BuildInfoExtensions.ToDescription(BuildInformation.BuildIdentifiers.Arch)}");
-        Logger.Debug($"Compiled {BuildMetadata.LocalTimestamp.ToFriendlyString()}");
 
         _clients = ClientCatalog.Build(ClientEnvironment.FromHost());
 
