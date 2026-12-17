@@ -462,6 +462,62 @@ internal static class MacOSTitleBar
         }
     }
 
+    // ── title bar double-click ─────────────────────────────
+
+    public static bool PerformDoubleClickAction(Window window)
+    {
+        if (!GlobalViewModel.IsMacOS)
+            return false;
+
+        IntPtr nsWindow = window.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+        if (nsWindow == IntPtr.Zero)
+            return false;
+
+        try
+        {
+            switch (GetAppleActionOnDoubleClick())
+            {
+                case "None":
+                    return true;
+
+                case "Minimize":
+                    objc_msgSend_arg(nsWindow, sel_registerName("performMiniaturize:"), nsWindow);
+                    return true;
+
+                default:
+                    objc_msgSend_arg(nsWindow, sel_registerName("performZoom:"), nsWindow);
+                    return true;
+            }
+        }
+        catch (Exception ex)
+        {
+            Trace.TraceWarning("macOS title bar double-click failed: {0}", ex.Message);
+            return false;
+        }
+    }
+
+    private static string GetAppleActionOnDoubleClick()
+    {
+        var defaults = objc_msgSend_ret(objc_getClass("NSUserDefaults"), sel_registerName("standardUserDefaults"));
+        if (defaults == IntPtr.Zero)
+            return "Maximize";
+
+        var key = CreateNSString("AppleActionOnDoubleClick");
+        try
+        {
+            var value = objc_msgSend_arg_ret(defaults, sel_registerName("stringForKey:"), key);
+            if (value == IntPtr.Zero)
+                return "Maximize";
+
+            var utf8 = objc_msgSend_ret(value, sel_registerName("UTF8String"));
+            return utf8 == IntPtr.Zero ? "Maximize" : Marshal.PtrToStringUTF8(utf8) ?? "Maximize";
+        }
+        finally
+        {
+            objc_msgSend_ret(key, sel_registerName("release"));
+        }
+    }
+
     // ── ObjC helpers ───────────────────────────────────────
 
     private static IntPtr CreateNSString(string str)

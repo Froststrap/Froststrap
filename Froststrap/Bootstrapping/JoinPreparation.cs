@@ -10,6 +10,7 @@ internal sealed class JoinPreparation(GameJoinData joinData, Func<IBootstrapperD
 {
     private bool _matchmakingInProgress;
     private volatile bool _skipMatchmaking;
+    private readonly object _matchmakingLock = new();
     private CancellationTokenSource? _matchmakingCts;
 
     private IBootstrapperDialog? Dialog => dialog();
@@ -57,7 +58,12 @@ internal sealed class JoinPreparation(GameJoinData joinData, Func<IBootstrapperD
 
         _matchmakingInProgress = true;
         _skipMatchmaking = false;
-        _matchmakingCts = new CancellationTokenSource();
+
+        var matchmakingCts = new CancellationTokenSource();
+        lock (_matchmakingLock)
+        {
+            _matchmakingCts = matchmakingCts;
+        }
 
         Dialog?.CancelButtonText = Strings.Bootstrapper_CancelButton_Skip;
 
@@ -75,7 +81,7 @@ internal sealed class JoinPreparation(GameJoinData joinData, Func<IBootstrapperD
                 }
                 else
                 {
-                    serverid = await Integrations.BetterMatchmaking.FindServerAsync((long)joinData.PlaceId, reporter.SetStatus, _matchmakingCts.Token);
+                    serverid = await Integrations.BetterMatchmaking.FindServerAsync((long)joinData.PlaceId, reporter.SetStatus, matchmakingCts.Token);
                 }
             }
         }
@@ -97,8 +103,15 @@ internal sealed class JoinPreparation(GameJoinData joinData, Func<IBootstrapperD
         {
             Dialog?.CancelButtonText = Strings.Common_Cancel;
             _matchmakingInProgress = false;
-            _matchmakingCts?.Dispose();
-            _matchmakingCts = null;
+
+            lock (_matchmakingLock)
+            {
+                if (ReferenceEquals(_matchmakingCts, matchmakingCts))
+                {
+                    _matchmakingCts.Dispose();
+                    _matchmakingCts = null;
+                }
+            }
         }
 
         if (!matchmakingCancelled && !string.IsNullOrEmpty(serverid) && joinData.PlaceId is not null)
@@ -117,7 +130,21 @@ internal sealed class JoinPreparation(GameJoinData joinData, Func<IBootstrapperD
         {
             App.Logger.Info("Skipping Better MatchMaking.");
             _skipMatchmaking = true;
-            _matchmakingCts?.Cancel();
+
+            CancellationTokenSource? cts;
+            lock (_matchmakingLock)
+            {
+                cts = _matchmakingCts;
+            }
+
+            try
+            {
+                cts?.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+
             reporter.SetStatus(Strings.Bootstrapper_Status_SkippingMatchmaking);
             return true;
         }
@@ -125,5 +152,12 @@ internal sealed class JoinPreparation(GameJoinData joinData, Func<IBootstrapperD
         return false;
     }
 
-    public void Dispose() => _matchmakingCts?.Dispose();
+    public void Dispose()
+    {
+        lock (_matchmakingLock)
+        {
+            _matchmakingCts?.Dispose();
+            _matchmakingCts = null;
+        }
+    }
 }

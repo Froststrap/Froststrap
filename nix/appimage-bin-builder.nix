@@ -13,7 +13,7 @@
 }:
 let
   src = fetchurl {
-    url = "https://github.com/Froststrap/Froststrap/releases/download/v${version}/Froststrap-linux-x64.AppImage";
+    url = "https://github.com/Froststrap/Froststrap/releases/download/v${version}/froststrap-linux-x86_64.AppImage";
     inherit sha256;
   };
 

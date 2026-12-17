@@ -8,6 +8,7 @@ using System.Reflection;
 using Avalonia.Controls;
 using FluentAvalonia.UI.Controls;
 using Froststrap.UI.Elements.About.Pages;
+using Froststrap.UI.Utility;
 using Froststrap.UI.ViewModels.About;
 
 namespace Froststrap.UI.Elements.About
@@ -96,13 +97,8 @@ namespace Froststrap.UI.Elements.About
             }
         }
 
-        private void TitleBarGrid_PointerPressed(object sender, PointerPressedEventArgs e)
-        {
-            if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
-                return;
-
-            this.BeginMoveDrag(e);
-        }
+        private void TitleBarGrid_PointerPressed(object sender, PointerPressedEventArgs e) =>
+            TitleBarDrag.HandlePointerPressed(this, e);
 
         private void NavView_ItemInvoked(object? sender, FANavigationViewItemInvokedEventArgs e)
         {

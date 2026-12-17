@@ -5,6 +5,7 @@
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
 using Froststrap.Integrations;
+using Froststrap.Utility;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 
@@ -14,7 +15,9 @@ internal enum ServerSortOrder
 {
     Default,
     Newest,
-    Oldest
+    Oldest,
+    MostPlayers,
+    FewestPlayers
 }
 
 internal sealed class ServerSortOption
@@ -45,7 +48,7 @@ internal sealed class RobloxServersDialogViewModel : NotifyPropertyChangedViewMo
     private bool _regionsLoaded;
     private bool _isCurrentGameApi;
     private bool _disposed;
-    private int? _nextCursor;
+    private string? _nextCursor;
 
     private List<ServerInfo> _allServers = [];
     private ObservableCollection<ServerInfo> _servers = [];
@@ -67,6 +70,27 @@ internal sealed class RobloxServersDialogViewModel : NotifyPropertyChangedViewMo
         GameName = details?.Data?.Name ?? Strings.Menu_QuickPlay_UnknownGame;
         GameThumbnailUrl = details?.Thumbnail?.ImageUrl;
         IsCurrentGameApi = !isTracked;
+
+        SortOptions =
+        [
+            new() { Content = Strings.Common_Default, Order = ServerSortOrder.Default },
+            new() { Content = Strings.Menu_QuickPlay_Sort_Newest, Order = ServerSortOrder.Newest },
+            new() { Content = Strings.Menu_QuickPlay_Sort_Oldest, Order = ServerSortOrder.Oldest }
+        ];
+
+        if (!isTracked)
+        {
+            SortOptions.Insert(1, new ServerSortOption
+            {
+                Content = Strings.Menu_QuickPlay_Sort_MostPlayers,
+                Order = ServerSortOrder.MostPlayers
+            });
+            SortOptions.Insert(2, new ServerSortOption
+            {
+                Content = Strings.Menu_QuickPlay_Sort_FewestPlayers,
+                Order = ServerSortOrder.FewestPlayers
+            });
+        }
 
         _selectedSortOption = SortOptions[0];
 
@@ -113,12 +137,7 @@ internal sealed class RobloxServersDialogViewModel : NotifyPropertyChangedViewMo
         }
     }
 
-    public List<ServerSortOption> SortOptions { get; } =
-    [
-        new() { Content = Strings.Common_Default, Order = ServerSortOrder.Default },
-        new() { Content = Strings.Menu_QuickPlay_Sort_Newest, Order = ServerSortOrder.Newest },
-        new() { Content = Strings.Menu_QuickPlay_Sort_Oldest, Order = ServerSortOrder.Oldest }
-    ];
+    public List<ServerSortOption> SortOptions { get; }
 
     public ServerSortOption? SelectedSortOption
     {
@@ -244,15 +263,19 @@ internal sealed class RobloxServersDialogViewModel : NotifyPropertyChangedViewMo
         try
         {
             _fetcher ??= new RobloxServerFetcher();
+            _fetcher.ResetDialogServerSource();
             await EnsureRegionsAsync(token);
 
-            var (servers, next) = await _fetcher.FetchServersAsync(_placeId, _selectedRegion, null, PageSize, token);
+            var (servers, next) = await _fetcher.FetchDialogServersAsync(
+                _placeId, _selectedRegion, null, PageSize, token);
             if (token.IsCancellationRequested) return;
 
             _nextCursor = next;
-            HasMoreServers = next.HasValue;
+            HasMoreServers = !string.IsNullOrEmpty(next);
 
-            ReplaceServers(MapServers(servers));
+            var mappedServers = MapServers(servers);
+            ReplaceServers(mappedServers);
+            _ = LoadPlayerThumbnailsAsync(mappedServers, token);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
@@ -276,13 +299,16 @@ internal sealed class RobloxServersDialogViewModel : NotifyPropertyChangedViewMo
 
         try
         {
-            var (servers, next) = await _fetcher.FetchServersAsync(_placeId, _selectedRegion, _nextCursor, PageSize, token);
+            var (servers, next) = await _fetcher.FetchDialogServersAsync(
+                _placeId, _selectedRegion, _nextCursor, PageSize, token);
             if (token.IsCancellationRequested) return;
 
             _nextCursor = next;
-            HasMoreServers = next.HasValue;
+            HasMoreServers = !string.IsNullOrEmpty(next);
 
-            AppendServers(MapServers(servers));
+            var mappedServers = MapServers(servers);
+            AppendServers(mappedServers);
+            _ = LoadPlayerThumbnailsAsync(mappedServers, token);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
@@ -328,20 +354,143 @@ internal sealed class RobloxServersDialogViewModel : NotifyPropertyChangedViewMo
             if (string.IsNullOrEmpty(s.Id))
                 continue;
 
-            list.Add(new ServerInfo
+            var mappedServer = new ServerInfo
             {
                 JobId = s.Id,
                 Region = string.IsNullOrEmpty(s.Region) ? "Unknown" : s.Region,
                 JoinedAt = s.FirstSeen ?? default,
+                Playing = s.Playing,
+                MaxPlayers = s.MaxPlayers,
+                HasPlayerData = s.MaxPlayers > 0,
                 Uptime = s.UptimeDisplay
-            });
+            };
+
+            foreach (string playerToken in (s.PlayerTokens ?? []).Take(5))
+            {
+                if (!string.IsNullOrWhiteSpace(playerToken))
+                    mappedServer.PlayerTokens.Add(playerToken);
+            }
+
+            list.Add(mappedServer);
         }
 
         return list;
     }
 
+    private async Task LoadPlayerThumbnailsAsync(List<ServerInfo> servers, CancellationToken token)
+    {
+        var allTokens = servers
+            .SelectMany(server => server.PlayerTokens)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        if (allTokens.Count == 0)
+            return;
+
+        try
+        {
+            const int batchSize = 100;
+            var tokenToUrl = new Dictionary<string, string?>(StringComparer.Ordinal);
+
+            for (int offset = 0; offset < allTokens.Count; offset += batchSize)
+            {
+                token.ThrowIfCancellationRequested();
+                var chunk = allTokens.Skip(offset).Take(batchSize).ToList();
+                var requests = chunk.Select(playerToken => new ThumbnailRequest
+                {
+                    Token = playerToken,
+                    Type = ThumbnailType.AvatarHeadShot,
+                    Size = ThumbnailSize.Medium,
+                    Format = ThumbnailFormat.Png,
+                    IsCircular = true
+                }).ToList();
+                var urls = await Thumbnails.GetThumbnailUrlsAsync(requests, token);
+
+                for (int index = 0; index < chunk.Count && index < urls.Length; index++)
+                    tokenToUrl[chunk[index]] = urls[index];
+            }
+
+            using var semaphore = new SemaphoreSlim(15);
+            var tasks = servers
+                .Where(server => server.PlayerTokens.Count > 0)
+                .Select(async server =>
+                {
+                    await semaphore.WaitAsync(token);
+                    var bitmaps = new List<Avalonia.Media.Imaging.Bitmap>();
+                    bool transferred = false;
+                    try
+                    {
+                        foreach (string playerToken in server.PlayerTokens)
+                        {
+                            token.ThrowIfCancellationRequested();
+                            if (!tokenToUrl.TryGetValue(playerToken, out string? url) || string.IsNullOrEmpty(url))
+                                continue;
+
+                            try
+                            {
+                                byte[] bytes = await App.HttpClient.GetByteArrayAsync(new Uri(url), token);
+                                using var stream = new MemoryStream(bytes);
+                                bitmaps.Add(Avalonia.Media.Imaging.Bitmap.DecodeToWidth(
+                                    stream, 32, Avalonia.Media.Imaging.BitmapInterpolationMode.LowQuality));
+                            }
+                            catch (OperationCanceledException)
+                            {
+                                throw;
+                            }
+                            catch (Exception ex)
+                            {
+                                App.Logger.Warn(ex, $"Failed to load player avatar for server {server.JobId}");
+                            }
+                        }
+
+                        await Dispatcher.UIThread.InvokeAsync(() =>
+                        {
+                            if (_disposed || token.IsCancellationRequested)
+                                return;
+
+                            foreach (var bitmap in bitmaps)
+                                server.PlayerAvatarThumbnails.Add(bitmap);
+
+                            transferred = true;
+                            server.HasPlayerAvatars = bitmaps.Count > 0;
+                            int extraPlayers = Math.Max(0, server.Playing - bitmaps.Count);
+                            server.HasExtraPlayers = extraPlayers > 0;
+                            server.ExtraPlayersText = $"+{extraPlayers}";
+                        });
+                    }
+                    finally
+                    {
+                        if (!transferred)
+                        {
+                            foreach (var bitmap in bitmaps)
+                                bitmap.Dispose();
+                        }
+
+                        semaphore.Release();
+                    }
+                });
+
+            await Task.WhenAll(tasks);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception ex)
+        {
+            App.Logger.Error(ex, "Failed to load server player thumbnails");
+        }
+    }
+
+    private static void DisposeServerBitmaps(IEnumerable<ServerInfo> servers)
+    {
+        foreach (var server in servers)
+        {
+            foreach (var bitmap in server.PlayerAvatarThumbnails)
+                bitmap.Dispose();
+            server.PlayerAvatarThumbnails.Clear();
+        }
+    }
+
     private void ReplaceServers(IEnumerable<ServerInfo> servers)
     {
+        var oldServers = Servers;
         _displayedServerIds.Clear();
         _allServers = [];
 
@@ -352,6 +501,7 @@ internal sealed class RobloxServersDialogViewModel : NotifyPropertyChangedViewMo
         }
 
         ApplySort();
+        Dispatcher.UIThread.Post(() => DisposeServerBitmaps(oldServers), DispatcherPriority.Background);
     }
 
     private void AppendServers(IEnumerable<ServerInfo> servers)
@@ -379,6 +529,8 @@ internal sealed class RobloxServersDialogViewModel : NotifyPropertyChangedViewMo
         {
             ServerSortOrder.Newest => view.OrderByDescending(s => s.JoinedAt),
             ServerSortOrder.Oldest => view.OrderBy(s => s.JoinedAt),
+            ServerSortOrder.MostPlayers => view.OrderByDescending(s => s.Playing),
+            ServerSortOrder.FewestPlayers => view.OrderBy(s => s.Playing),
             _ => view
         };
 
@@ -426,6 +578,8 @@ internal sealed class RobloxServersDialogViewModel : NotifyPropertyChangedViewMo
 
             _fetcher?.Dispose();
             _fetcher = null;
+
+            DisposeServerBitmaps(Servers);
         }
 
         _disposed = true;
