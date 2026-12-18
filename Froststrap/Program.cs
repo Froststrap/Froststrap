@@ -20,8 +20,8 @@ sealed class Program
     [STAThread]
     public static int Main(string[] args)
     {
-        // AppInitializer.InitializeNativeResolvers();
-        // VelopackSetup.Run();
+        AppInitializer.InitializeNativeResolvers();
+        VelopackSetup.Run();
 
         var cli = CliInvocation.Parse(args);
 
