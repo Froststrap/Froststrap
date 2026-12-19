@@ -37,7 +37,6 @@ SPDX-License-Identifier: MPL-2.0
 
                     <Panel Grid.Column="1"
                            Name="PART_DragLayer"
-                           WindowDecorationProperties.ElementRole="TitleBar"
                            Background="Transparent"
                            VerticalAlignment="Stretch"
                            HorizontalAlignment="Stretch" />

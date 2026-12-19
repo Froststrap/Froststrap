@@ -306,18 +306,8 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
         _ = IndexMissingPagesAsync();
     }
 
-    private void TitleBarGrid_PointerPressed(object sender, PointerPressedEventArgs e)
-    {
-        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
-            return;
-
-        // presses inside popups (e.g. the account dropdown) bubble up here too; dragging on
-        // those starts a window move that eats the release, so a ComboBox there never opens
-        if (e.Source is StyledElement source && source.FindLogicalAncestorOfType<Popup>() is not null)
-            return;
-
-        this.BeginMoveDrag(e);
-    }
+    private void TitleBarGrid_PointerPressed(object sender, PointerPressedEventArgs e) =>
+        TitleBarDrag.HandlePointerPressed(this, e);
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {

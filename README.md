@@ -146,13 +146,13 @@ Consider starring the repository to support Froststrap's development.
 [repo-actions]: https://github.com/Froststrap/Froststrap/actions
 [repo-releases]: https://github.com/Froststrap/Froststrap/releases
 [repo-latest]: https://github.com/Froststrap/Froststrap/releases/latest
-[download-windows]: https://github.com/Froststrap/Froststrap/releases/latest/download/Froststrap-windows-x64.msi
-[download-macos-arm64]: https://github.com/Froststrap/Froststrap/releases/latest/download/Froststrap-macos-arm64-Setup.pkg
-[download-macos-x64]: https://github.com/Froststrap/Froststrap/releases/latest/download/Froststrap-macos-x64-Setup.pkg
+[download-windows]: https://github.com/Froststrap/Froststrap/releases/latest/download/froststrap-windows-x86_64.msi
+[download-macos-arm64]: https://github.com/Froststrap/Froststrap/releases/latest/download/froststrap-macos-aarch64-Setup.pkg
+[download-macos-x64]: https://github.com/Froststrap/Froststrap/releases/latest/download/froststrap-macos-x86_64-Setup.pkg
 [download-linux-aur]: https://aur.archlinux.org/packages/froststrap-bin
-[download-linux-appimage]: https://github.com/Froststrap/Froststrap/releases/latest/download/Froststrap-linux-x64.AppImage
-[download-linux-deb]: https://github.com/Froststrap/Froststrap/releases/latest/download/Froststrap-linux-x64.deb
-[download-linux-rpm]: https://github.com/Froststrap/Froststrap/releases/latest/download/Froststrap-linux-x64.rpm
+[download-linux-appimage]: https://github.com/Froststrap/Froststrap/releases/latest/download/froststrap-linux-x86_64.AppImage
+[download-linux-deb]: https://github.com/Froststrap/Froststrap/releases/latest/download/froststrap-linux-x86_64.deb
+[download-linux-rpm]: https://github.com/Froststrap/Froststrap/releases/latest/download/froststrap-linux-x86_64.rpm
 [repo-stargazer]: https://github.com/Froststrap/Froststrap/stargazers
 
 [discord-invite]: https://discord.gg/KdR9vpRcUN

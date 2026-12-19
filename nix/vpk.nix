@@ -17,7 +17,7 @@ let
   hash = null;
 
   dotnet = dotnix.packages.${stdenv.hostPlatform.system};
-  dotnet-runtime = dotnet.combine [ dotnet."10-0".stable.runtime ];
+  dotnet-runtime = dotnet.combine [ dotnet."11-0".stable.runtime ];
 in
 if hash == null then
   null

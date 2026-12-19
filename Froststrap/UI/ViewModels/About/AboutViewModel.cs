@@ -9,9 +9,6 @@ namespace Froststrap.UI.ViewModels.About
     internal sealed class AboutViewModel : NotifyPropertyChangedViewModel
     {
         public static string Version => $"v{App.Version}";
-        public static BuildMetadataAttribute BuildMetadata => App.BuildMetadata;
-
-        public static string BuildTimestamp => BuildMetadata.LocalTimestamp.ToFriendlyString();
 
         public static IReadOnlyList<ContributorItem> CodeContributors { get; } =
         [

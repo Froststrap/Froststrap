@@ -10,3 +10,4 @@ CreateIconFromResourceEx
 DwmSetWindowAttribute
 DWMWINDOWATTRIBUTE
 DWM_WINDOW_CORNER_PREFERENCE
+ReleaseCapture
