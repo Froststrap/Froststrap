@@ -6,12 +6,12 @@ using Avalonia.Controls;
 
 namespace Froststrap.UI.Elements.Settings.Pages;
 
-internal sealed partial class ChannelPage : UserControl
+internal sealed partial class FroststrapSettingsPage : UserControl
 {
-    public ChannelPage()
+    public FroststrapSettingsPage()
     {
         InitializeComponent();
 
-        MainWindow.OnShown(this, () => App.FrostRPC?.SetPage("Deployment"));
+        MainWindow.OnShown(this, () => App.FrostRPC?.SetPage("Froststrap"));
     }
 }

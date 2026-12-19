@@ -14,7 +14,7 @@ using System.Windows.Input;
 
 namespace Froststrap.UI.ViewModels.Settings;
 
-internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDisposable
+internal abstract class ChannelViewModel : NotifyPropertyChangedViewModel, IDisposable
 {
     protected override string[] LocalizedProperties => [nameof(UpdateStatus), nameof(PlayerInfoLoadingText), nameof(StudioInfoLoadingText)];
 
@@ -24,11 +24,16 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
     private CancellationTokenSource? _playerHashCts;
     private bool _disposed;
     private bool _isMoving;
+    private readonly bool _loadPlayer;
 
-    public ChannelViewModel()
+    protected ChannelViewModel(bool loadPlayer, bool loadStudio)
     {
-        _ = LoadChannelDeployInfo(App.Settings.Prop.PlayerChannel, false);
-        _ = LoadChannelDeployInfo(App.Settings.Prop.StudioChannel, true);
+        _loadPlayer = loadPlayer;
+
+        if (loadPlayer)
+            _ = LoadChannelDeployInfo(App.Settings.Prop.PlayerChannel, false);
+        if (loadStudio)
+            _ = LoadChannelDeployInfo(App.Settings.Prop.StudioChannel, true);
 
         BrowsePlayerVersionHashCommand = new AsyncRelayCommand<object?>(BrowsePlayerVersionHashAsync);
         BrowseStudioVersionHashCommand = new AsyncRelayCommand<object?>(BrowseStudioVersionHashAsync);
@@ -483,7 +488,8 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
         OnPropertyChanged(nameof(PlayerUsesDeploymentApi));
         OnPropertyChanged(nameof(IsRobloxInstallationMissing));
         OnPropertyChanged(nameof(ForceRobloxReinstallation));
-        _ = LoadChannelDeployInfo(App.Settings.Prop.PlayerChannel, false);
+        if (_loadPlayer)
+            _ = LoadChannelDeployInfo(App.Settings.Prop.PlayerChannel, false);
     }
 
     public static bool AutomaticallyUpdateSober

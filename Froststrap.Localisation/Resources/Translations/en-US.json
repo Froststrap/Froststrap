@@ -845,6 +845,8 @@
   "Menu_RosemarySettings_ServerDrawnWindowDecoration_Description": "Recommended to turn on only if the compositor draws its own decorations.",
   "Menu_RosemarySettings_CustomEnvironmentVariables_Title": "Custom Environment Variables",
   "Menu_RosemarySettings_CustomEnvironmentVariables_Description": "Additional environment variables passed to Rosemary.",
+  "Menu_PlayerSettings_Title": "Player Settings",
+  "Menu_FroststrapSettings_Title": "Froststrap",
   "Menu_SoberSettings_Title": "Sober Settings",
   "Menu_RosemarySettings_Title": "Rosemary Settings",
   "Menu_RosemarySettings_NotSelected": "Rosemary isn't the selected Linux player runtime, so these settings aren't used. Pick it on the Deployment page.",

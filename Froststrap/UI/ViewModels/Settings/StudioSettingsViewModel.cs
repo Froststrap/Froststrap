@@ -7,14 +7,18 @@ using System.Windows.Input;
 
 namespace Froststrap.UI.ViewModels.Settings;
 
-/// <summary>Settings for running Studio through Wine.</summary>
-internal sealed class StudioSettingsViewModel : NotifyPropertyChangedViewModel
+/// <summary>Studio deployment and runtime settings.</summary>
+internal sealed class StudioSettingsViewModel : ChannelViewModel
 {
-    public StudioSettingsViewModel()
+    public StudioSettingsViewModel() : base(loadPlayer: false, loadStudio: true)
     {
         EnvironmentVariables = new EnvEntryList(App.Settings.Prop.StudioEnvironmentVariables);
         OpenWineCfgCommand = new RelayCommand(OpenWineCfg);
     }
+
+#pragma warning disable CA1822 // instance property so compiled bindings can observe platform availability
+    public bool UsesWineRuntime => App.Clients.Studio.RuntimeEnvironment is not null;
+#pragma warning restore CA1822
 
     public EnvEntryList EnvironmentVariables { get; }
 

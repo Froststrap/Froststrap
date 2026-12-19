@@ -5,6 +5,7 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
+using Froststrap.Clients;
 using Froststrap.Clients.Runtimes;
 using LucideAvalonia.Enum;
 
@@ -112,8 +113,8 @@ internal sealed class RosemaryVersionDialogViewModel : NotifyPropertyChangedView
         _ = LoadAsync();
     }
 
-    private RosemaryClient? Rosemary =>
-        _rosemary ??= App.Clients.Player as RosemaryClient;
+    private RosemaryClient Rosemary =>
+        _rosemary ??= App.Clients.Player as RosemaryClient ?? ClientCatalog.CreateStandaloneRosemaryClient();
 
     private async Task LoadAsync()
     {

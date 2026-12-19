@@ -51,7 +51,7 @@ internal sealed class SoberClient(
 
     private SoberLauncher? _soberLauncher;
 
-    public override ISettingsSync? SettingsSync { get; } = new SoberSettingsSync();
+    public override ISettingsSync? SettingsSync { get; } = SoberSettingsSync.Shared;
 
     public override string LaunchLabel => Strings.Common_Sober;
 

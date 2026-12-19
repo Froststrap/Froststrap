@@ -50,6 +50,14 @@ internal static class ClientCatalog
         return registry;
     }
 
+    public static RosemaryClient CreateStandaloneRosemaryClient() => new(
+        new RosemaryPlayerLayout(),
+        MacPlayerCapabilities(),
+        "Rosemary",
+        ClientEnvironment.FromHost(),
+        new AppClientStateStore(),
+        "PlayerState");
+
     public static IReadOnlyList<string> StaticDirectoryNames { get; } =
         new IClientLayout[] { new WindowsPlayerLayout(), new WindowsStudioLayout(), new MacBundlePlayerLayout(), new MacBundleStudioLayout() }
             .Select(layout => layout.BinaryType!)

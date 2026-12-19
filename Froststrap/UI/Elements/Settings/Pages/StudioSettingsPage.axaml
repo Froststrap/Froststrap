@@ -7,11 +7,14 @@ SPDX-License-Identifier: MPL-2.0
 <UserControl
     x:Class="Froststrap.UI.Elements.Settings.Pages.StudioSettingsPage"
     xmlns="https://github.com/avaloniaui"
+    xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
+    xmlns:ui="using:FluentAvalonia.UI.Controls"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Froststrap.UI.Elements.Controls"
     xmlns:l="using:Froststrap.UI.Localisation"
     xmlns:vm="using:Froststrap.UI.ViewModels.Settings"
     xmlns:gv="using:Froststrap.UI.ViewModels"
+    xmlns:models="using:Froststrap.Models"
     x:DataType="vm:StudioSettingsViewModel">
     <ScrollViewer
         Grid.Row="1"
@@ -19,101 +22,289 @@ SPDX-License-Identifier: MPL-2.0
         IsScrollInertiaEnabled="True"
     >
         <StackPanel Margin="14,10">
-            <controls:CardAction
-                Icon="Settings"
-                Header="{l:Tr Menu_LinuxSettings_AdvancedWineSettings}"
-                Command="{Binding OpenWineCfgCommand}"
-                IsVisible="{Binding IsWineAvailable}" />
+            <controls:SectionHeader
+                Title="{l:Tr Common_Studio}"
+                Description="{l:Tr Menu_Deployment_Studio_Description}"
+                Margin="0,4,0,4" />
 
-            <controls:ToggleOption
-                Header="{l:Tr Menu_LinuxSettings_WebPages_Title}"
-                Description="{l:Tr Menu_LinuxSettings_WebPages_Description}"
-                IsChecked="{Binding EnableWebView2}" />
+            <controls:CardExpander
+                Header="{l:Tr Menu_Deployment_OverrideHash_Title}"
+                Description="{l:Tr Menu_Deployment_OverrideHash_Description}"
+                IsExpanded="{Binding StudioVersionOverrideEnabled, Mode=TwoWay}"
+                Classes="NoUserExpansion">
+                <controls:CardExpander.HeaderContent>
+                    <ToggleSwitch IsChecked="{Binding StudioVersionOverrideEnabled, Mode=TwoWay}" />
+                </controls:CardExpander.HeaderContent>
+                <StackPanel>
+                    <controls:OptionControl
+                        Header="{l:Tr Menu_Deployment_VersionHash_Title}"
+                        Description="{l:Tr Menu_Deployment_VersionHash_Description}">
+                        <StackPanel Spacing="8">
+                            <TextBox
+                                PlaceholderText="version-xxxxxxxxxxxxxxxx"
+                                Text="{Binding StudioVersionOverrideHash, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                IsEnabled="{Binding StudioVersionOverrideEnabled}"
+                                Width="280" />
+
+                            <StackPanel IsVisible="{Binding !IsStudioHashIdle}" Orientation="Horizontal" Spacing="8">
+                                <ui:FAProgressRing
+                                    IsVisible="{Binding IsStudioHashChecking}"
+                                    IsIndeterminate="True"
+                                    Width="18"
+                                    Height="18" />
+
+                                <ic:Lucide
+                                    Icon="Info"
+                                    StrokeBrush="{DynamicResource AccentFillColorDefaultBrush}"
+                                    StrokeThickness="2"
+                                    IsVisible="{Binding IsStudioHashValid}"
+                                    Width="18"
+                                    Height="18" />
+
+                                <ic:Lucide
+                                    Icon="CircleX"
+                                    StrokeBrush="{DynamicResource SystemFillColorCriticalBrush}"
+                                    StrokeThickness="2"
+                                    IsVisible="{Binding IsStudioHashInvalid}"
+                                    Width="18"
+                                    Height="18" />
+
+                                <TextBlock
+                                    Text="{Binding StudioHashValidationMessage}"
+                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                    FontSize="12"
+                                    VerticalAlignment="Center"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                        </StackPanel>
+                    </controls:OptionControl>
+
+                    <controls:OptionControl Header="Available Version Hashes">
+                        <Button
+                            Content="Show Available Versions"
+                            Command="{Binding BrowseStudioVersionHashCommand}"
+                            CommandParameter="{Binding $parent[UserControl]}"
+                            IsEnabled="{Binding StudioVersionOverrideEnabled}" />
+                    </controls:OptionControl>
+                </StackPanel>
+            </controls:CardExpander>
+
+            <controls:CardExpander
+                Header="{l:Tr Menu_Deployment_StudioChannel_Title}"
+                Description="{l:Tr Menu_Deployment_Channel_Description}"
+                IsExpanded="True">
+                <controls:CardExpander.HeaderContent>
+                    <TextBox
+                        Text="{Binding StudioChannel, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                        IsEnabled="{Binding !StudioVersionOverrideEnabled}"
+                        Width="200" />
+                </controls:CardExpander.HeaderContent>
+
+                <StackPanel Spacing="8">
+                    <ContentControl Content="{Binding StudioDeployInfo}" HorizontalContentAlignment="Stretch">
+                        <ContentControl.ContentTemplate>
+                            <DataTemplate x:DataType="models:DeployInfo">
+                                <Grid
+                                    RowDefinitions="Auto,Auto,Auto,Auto"
+                                    ColumnDefinitions="Auto,*"
+                                    ColumnSpacing="16"
+                                    RowSpacing="8">
+                                    <TextBlock
+                                        Grid.Row="0"
+                                        Grid.Column="0"
+                                        Text="{l:Tr Common_Version}"
+                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                        VerticalAlignment="Center" />
+                                    <TextBlock
+                                        Grid.Row="0"
+                                        Grid.Column="1"
+                                        Text="{Binding Version, Mode=OneWay}"
+                                        Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+
+                                    <TextBlock
+                                        Grid.Row="1"
+                                        Grid.Column="0"
+                                        Text="{l:Tr Common_VersionGuid}"
+                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                        VerticalAlignment="Center" />
+                                    <TextBlock
+                                        Grid.Row="1"
+                                        Grid.Column="1"
+                                        Text="{Binding VersionGuid, Mode=OneWay}"
+                                        Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+
+                                    <TextBlock
+                                        Grid.Row="2"
+                                        Grid.Column="0"
+                                        Text="{l:Tr Common_Timestamp}"
+                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                        VerticalAlignment="Center" />
+                                    <TextBlock
+                                        Grid.Row="2"
+                                        Grid.Column="1"
+                                        Text="{Binding Timestamp, Mode=OneWay}"
+                                        Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+
+                                    <StackPanel
+                                        Grid.Row="3"
+                                        Grid.ColumnSpan="2"
+                                        IsVisible="{Binding $parent[UserControl].((vm:StudioSettingsViewModel)DataContext).StudioShowChannelWarning, Mode=OneWay}"
+                                        Orientation="Horizontal"
+                                        Spacing="8">
+                                        <ic:Lucide
+                                            Icon="TriangleAlert"
+                                            StrokeBrush="{DynamicResource SystemFillColorCautionBrush}"
+                                            StrokeThickness="2"
+                                            Width="24"
+                                            Height="24" />
+                                        <TextBlock
+                                            Text="{l:Tr Menu_Deployment_Channel_OutOfDate}"
+                                            VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ContentControl.ContentTemplate>
+                    </ContentControl>
+
+                    <Grid
+                        ColumnDefinitions="Auto,*"
+                        IsVisible="{Binding StudioDeployInfo, Converter={x:Static ObjectConverters.IsNull}}"
+                        ColumnSpacing="16">
+                        <ui:FAProgressRing
+                            Grid.Column="0"
+                            IsVisible="{Binding !StudioShowLoadingError, Mode=OneWay}"
+                            IsIndeterminate="True"
+                            Width="64"
+                            Height="64" />
+
+                        <ic:Lucide
+                            Grid.Column="0"
+                            Icon="CircleX"
+                            StrokeBrush="{DynamicResource SystemFillColorCriticalBrush}"
+                            StrokeThickness="1.5"
+                            IsVisible="{Binding StudioShowLoadingError, Mode=OneWay}"
+                            Width="64"
+                            Height="64" />
+
+                        <TextBlock
+                            Grid.Column="1"
+                            Text="{Binding StudioInfoLoadingText, Mode=OneWay}"
+                            VerticalAlignment="Center"
+                            TextWrapping="Wrap" />
+                    </Grid>
+                </StackPanel>
+            </controls:CardExpander>
 
             <controls:OptionControl
-                Header="{l:Tr Menu_LinuxSettings_GraphicsRenderer_Title}"
-                Description="{l:Tr Menu_LinuxSettings_GraphicsRenderer_Description}">
-                <ComboBox
-                    ItemsSource="{Binding StudioRendererOptions, Mode=OneTime}"
-                    SelectedItem="{Binding SelectedStudioRenderer, Mode=TwoWay}"
+                Header="{l:Tr Menu_Deployment_MultiThread_Title}"
+                Description="{l:Tr Menu_Deployment_MultiThread_Description}">
+                <TextBox
+                    Text="{Binding MaxThreadDownload, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                     Width="200" />
             </controls:OptionControl>
 
-            <controls:CardExpander
-                Header="{l:Tr Menu_LinuxSettings_VirtualDesktops_Title}"
-                Description="{l:Tr Menu_LinuxSettings_VirtualDesktops_Description}"
-                IsExpanded="{Binding VirtualDesktopEnabled, Mode=OneWay}"
-                Classes="NoUserExpansion">
-                <controls:CardExpander.HeaderContent>
-                    <ToggleSwitch IsChecked="{Binding VirtualDesktopEnabled, Mode=TwoWay}" />
-                </controls:CardExpander.HeaderContent>
-                <TextBox
-                    PlaceholderText="{l:Tr Menu_LinuxSettings_ResolutionPlaceholder}"
-                    Text="{Binding VirtualDesktopResolution, Mode=TwoWay}"
-                    IsEnabled="{Binding VirtualDesktopEnabled}" />
-            </controls:CardExpander>
-
-            <controls:OptionControl
-                Header="{l:Tr Menu_LinuxSettings_LauncherCommand_Title}"
-                Description="{l:Tr Menu_LinuxSettings_LauncherCommand_Description}">
-                <TextBox
-                    PlaceholderText="{l:Tr Menu_LinuxSettings_LauncherPlaceholder}"
-                    Text="{Binding StudioLauncher, Mode=TwoWay}"
-                    MinWidth="200" />
-            </controls:OptionControl>
-
             <controls:ToggleOption
-                Header="{l:Tr Menu_LinuxSettings_GameMode_Title}"
-                Description="{l:Tr Menu_LinuxSettings_GameMode_Description}"
-                IsChecked="{Binding StudioGameMode}" />
+                Header="{l:Tr Menu_Channel_StaticDirectory_Title}"
+                Description="{l:Tr Menu_Channel_StaticDirectory_Description}"
+                IsChecked="{Binding StaticDirectory}" />
 
-            <controls:ToggleOption
-                Header="{l:Tr Menu_LinuxSettings_DebugMode_Title}"
-                Description="{l:Tr Menu_LinuxSettings_DebugMode_Description}"
-                IsChecked="{Binding StudioDebug}" />
+            <StackPanel IsVisible="{Binding UsesWineRuntime}">
+                <controls:CardAction
+                    Icon="Settings"
+                    Header="{l:Tr Menu_LinuxSettings_AdvancedWineSettings}"
+                    Command="{Binding OpenWineCfgCommand}"
+                    IsVisible="{Binding IsWineAvailable}" />
 
-            <controls:CardExpander
-                Header="{l:Tr Menu_LinuxSettings_EnvironmentVariables_Title}"
-                Description="{l:Tr Menu_LinuxSettings_EnvironmentVariables_Description}"
-                IsExpanded="{Binding EnvironmentVariables.HasEntries, Mode=OneWay}"
-                Classes="NoUserExpansion">
-                <controls:CardExpander.HeaderContent>
-                    <Button
-                        Content="{l:Tr Menu_LinuxSettings_AddVariable}"
-                        Command="{Binding EnvironmentVariables.AddCommand}" />
-                </controls:CardExpander.HeaderContent>
+                <controls:ToggleOption
+                    Header="{l:Tr Menu_LinuxSettings_WebPages_Title}"
+                    Description="{l:Tr Menu_LinuxSettings_WebPages_Description}"
+                    IsChecked="{Binding EnableWebView2}" />
 
-                <ItemsControl ItemsSource="{Binding EnvironmentVariables.Entries}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <controls:Card Margin="0,4" Padding="16,12" MinHeight="0">
-                                <Grid ColumnDefinitions="200,*,Auto" ColumnSpacing="8">
-                                    <TextBox
-                                        PlaceholderText="{l:Tr Menu_LinuxSettings_Variable}"
-                                        Text="{Binding Key, UpdateSourceTrigger=PropertyChanged}"
-                                        VerticalContentAlignment="Center" />
-                                    <TextBox
-                                        Grid.Column="1"
-                                        PlaceholderText="{l:Tr Common_Value}"
-                                        Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
-                                        VerticalContentAlignment="Center" />
-                                    <controls:IconButton
-                                        Grid.Column="2"
-                                        Icon="Trash"
-                                        Command="{Binding RemoveCommand}"
-                                        Width="32"
-                                        Height="32"
-                                        MinHeight="32"
-                                        Padding="0"
-                                        VerticalAlignment="Center"
-                                        Classes="Danger"
-                                        ToolTip.Tip="{l:Tr Common_Remove}" />
-                                </Grid>
-                            </controls:Card>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </controls:CardExpander>
+                <controls:OptionControl
+                    Header="{l:Tr Menu_LinuxSettings_GraphicsRenderer_Title}"
+                    Description="{l:Tr Menu_LinuxSettings_GraphicsRenderer_Description}">
+                    <ComboBox
+                        ItemsSource="{Binding StudioRendererOptions, Mode=OneTime}"
+                        SelectedItem="{Binding SelectedStudioRenderer, Mode=TwoWay}"
+                        Width="200" />
+                </controls:OptionControl>
+
+                <controls:CardExpander
+                    Header="{l:Tr Menu_LinuxSettings_VirtualDesktops_Title}"
+                    Description="{l:Tr Menu_LinuxSettings_VirtualDesktops_Description}"
+                    IsExpanded="{Binding VirtualDesktopEnabled, Mode=OneWay}"
+                    Classes="NoUserExpansion">
+                    <controls:CardExpander.HeaderContent>
+                        <ToggleSwitch IsChecked="{Binding VirtualDesktopEnabled, Mode=TwoWay}" />
+                    </controls:CardExpander.HeaderContent>
+                    <TextBox
+                        PlaceholderText="{l:Tr Menu_LinuxSettings_ResolutionPlaceholder}"
+                        Text="{Binding VirtualDesktopResolution, Mode=TwoWay}"
+                        IsEnabled="{Binding VirtualDesktopEnabled}" />
+                </controls:CardExpander>
+
+                <controls:OptionControl
+                    Header="{l:Tr Menu_LinuxSettings_LauncherCommand_Title}"
+                    Description="{l:Tr Menu_LinuxSettings_LauncherCommand_Description}">
+                    <TextBox
+                        PlaceholderText="{l:Tr Menu_LinuxSettings_LauncherPlaceholder}"
+                        Text="{Binding StudioLauncher, Mode=TwoWay}"
+                        MinWidth="200" />
+                </controls:OptionControl>
+
+                <controls:ToggleOption
+                    Header="{l:Tr Menu_LinuxSettings_GameMode_Title}"
+                    Description="{l:Tr Menu_LinuxSettings_GameMode_Description}"
+                    IsChecked="{Binding StudioGameMode}" />
+
+                <controls:ToggleOption
+                    Header="{l:Tr Menu_LinuxSettings_DebugMode_Title}"
+                    Description="{l:Tr Menu_LinuxSettings_DebugMode_Description}"
+                    IsChecked="{Binding StudioDebug}" />
+
+                <controls:CardExpander
+                    Header="{l:Tr Menu_LinuxSettings_EnvironmentVariables_Title}"
+                    Description="{l:Tr Menu_LinuxSettings_EnvironmentVariables_Description}"
+                    IsExpanded="{Binding EnvironmentVariables.HasEntries, Mode=OneWay}"
+                    Classes="NoUserExpansion">
+                    <controls:CardExpander.HeaderContent>
+                        <Button
+                            Content="{l:Tr Menu_LinuxSettings_AddVariable}"
+                            Command="{Binding EnvironmentVariables.AddCommand}" />
+                    </controls:CardExpander.HeaderContent>
+
+                    <ItemsControl ItemsSource="{Binding EnvironmentVariables.Entries}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <controls:Card Margin="0,4" Padding="16,12" MinHeight="0">
+                                    <Grid ColumnDefinitions="200,*,Auto" ColumnSpacing="8">
+                                        <TextBox
+                                            PlaceholderText="{l:Tr Menu_LinuxSettings_Variable}"
+                                            Text="{Binding Key, UpdateSourceTrigger=PropertyChanged}"
+                                            VerticalContentAlignment="Center" />
+                                        <TextBox
+                                            Grid.Column="1"
+                                            PlaceholderText="{l:Tr Common_Value}"
+                                            Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
+                                            VerticalContentAlignment="Center" />
+                                        <controls:IconButton
+                                            Grid.Column="2"
+                                            Icon="Trash"
+                                            Command="{Binding RemoveCommand}"
+                                            Width="32"
+                                            Height="32"
+                                            MinHeight="32"
+                                            Padding="0"
+                                            VerticalAlignment="Center"
+                                            Classes="Danger"
+                                            ToolTip.Tip="{l:Tr Common_Remove}" />
+                                    </Grid>
+                                </controls:Card>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </controls:CardExpander>
+            </StackPanel>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

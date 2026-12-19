@@ -1,0 +1,344 @@
+<!--
+SPDX-FileCopyrightText: 2026 Froststrap
+
+SPDX-License-Identifier: MPL-2.0
+-->
+
+<UserControl
+    x:Class="Froststrap.UI.Elements.Settings.Pages.PlayerSettingsPage"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
+    xmlns:ui="using:FluentAvalonia.UI.Controls"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Froststrap.UI.Elements.Controls"
+    xmlns:l="using:Froststrap.UI.Localisation"
+    xmlns:gv="using:Froststrap.UI.ViewModels"
+    xmlns:vm="using:Froststrap.UI.ViewModels.Settings"
+    xmlns:models="using:Froststrap.Models"
+    x:DataType="vm:PlayerSettingsViewModel">
+    <ScrollViewer
+        Grid.Row="1"
+        VerticalScrollBarVisibility="Hidden"
+        IsScrollInertiaEnabled="True"
+    >
+        <StackPanel Margin="14,10">
+            <controls:SectionHeader
+                Title="{l:Tr Common_Player}"
+                Description="{l:Tr Menu_Deployment_Player_Description}"
+                Margin="0,4,0,4" />
+
+            <controls:OptionControl
+                Header="{l:Tr Menu_Deployment_LinuxPlayerRuntime_Title}"
+                Description="{l:Tr Menu_Deployment_LinuxPlayerRuntime_Description}"
+                IsVisible="{x:Static gv:GlobalViewModel.IsLinux}">
+                <ComboBox
+                    Width="200"
+                    ItemsSource="{Binding LinuxPlayerRuntimeOptions, Mode=OneTime}"
+                    SelectedItem="{Binding SelectedLinuxPlayerRuntime, Mode=TwoWay}" />
+            </controls:OptionControl>
+
+            <controls:ToggleOption
+                Header="{l:Tr Menu_Deployment_AutoUpdateSober}"
+                IsVisible="{Binding SoberSupported}"
+                IsChecked="{Binding AutomaticallyUpdateSober}" />
+
+            <controls:ToggleOption
+                Header="{l:Tr Menu_Bootstrapper_ForceRobloxReinstall_Title}"
+                Description="{l:Tr Menu_Bootstrapper_ForceRobloxReinstall_Description}"
+                IsEnabled="{Binding !IsRobloxInstallationMissing}"
+                IsChecked="{Binding ForceRobloxReinstallation}" />
+
+            <controls:ToggleOption
+                Header="{l:Tr Menu_Channel_RobloxUpgrades}"
+                Description="{l:Tr Menu_Channel_RobloxUpgrades_Description}"
+                IsEnabled="{Binding !IsRobloxInstallationMissing}"
+                IsVisible="{Binding PlayerUsesDeploymentApi}"
+                IsChecked="{Binding UpdateRoblox}" />
+
+            <controls:CardExpander
+                Header="{l:Tr Menu_Deployment_PlayerOverrideHash_Title}"
+                Description="{l:Tr Menu_Deployment_PlayerOverrideHash_Description}"
+                IsExpanded="{Binding PlayerVersionOverrideEnabled, Mode=TwoWay}"
+                IsVisible="{Binding PlayerUsesDeploymentApi}"
+                Classes="NoUserExpansion">
+                <controls:CardExpander.HeaderContent>
+                    <ToggleSwitch IsChecked="{Binding PlayerVersionOverrideEnabled, Mode=TwoWay}" />
+                </controls:CardExpander.HeaderContent>
+                <StackPanel>
+                    <controls:OptionControl
+                        Header="{l:Tr Menu_Deployment_VersionHash_Title}"
+                        Description="{l:Tr Menu_Deployment_VersionHash_Description}">
+                        <StackPanel Spacing="8">
+                            <TextBox
+                                PlaceholderText="version-xxxxxxxxxxxxxxxx"
+                                Text="{Binding PlayerVersionOverrideHash, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                IsEnabled="{Binding PlayerVersionOverrideEnabled}"
+                                Width="280" />
+
+                            <StackPanel IsVisible="{Binding !IsPlayerHashIdle}" Orientation="Horizontal" Spacing="8">
+                                <ui:FAProgressRing
+                                    IsVisible="{Binding IsPlayerHashChecking}"
+                                    IsIndeterminate="True"
+                                    Width="18"
+                                    Height="18" />
+
+                                <ic:Lucide
+                                    Icon="Info"
+                                    StrokeBrush="{DynamicResource AccentFillColorDefaultBrush}"
+                                    StrokeThickness="2"
+                                    IsVisible="{Binding IsPlayerHashValid}"
+                                    Width="18"
+                                    Height="18" />
+
+                                <ic:Lucide
+                                    Icon="CircleX"
+                                    StrokeBrush="{DynamicResource SystemFillColorCriticalBrush}"
+                                    StrokeThickness="2"
+                                    IsVisible="{Binding IsPlayerHashInvalid}"
+                                    Width="18"
+                                    Height="18" />
+
+                                <TextBlock
+                                    Text="{Binding PlayerHashValidationMessage}"
+                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                    FontSize="12"
+                                    VerticalAlignment="Center"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                        </StackPanel>
+                    </controls:OptionControl>
+
+                    <controls:OptionControl Header="Available Version Hashes">
+                        <Button
+                            Content="Show Available Versions"
+                            Command="{Binding BrowsePlayerVersionHashCommand}"
+                            CommandParameter="{Binding $parent[UserControl]}"
+                            IsEnabled="{Binding PlayerVersionOverrideEnabled}" />
+                    </controls:OptionControl>
+                </StackPanel>
+            </controls:CardExpander>
+
+            <controls:CardExpander
+                Header="{l:Tr Menu_Deployment_PlayerChannel_Title}"
+                Description="{l:Tr Menu_Deployment_Channel_Description}"
+                IsExpanded="True"
+                IsVisible="{Binding PlayerUsesDeploymentApi}">
+                <controls:CardExpander.HeaderContent>
+                    <TextBox
+                        Text="{Binding PlayerChannel, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                        IsEnabled="{Binding !PlayerVersionOverrideEnabled}"
+                        Width="200" />
+                </controls:CardExpander.HeaderContent>
+
+                <StackPanel Spacing="8">
+                    <ContentControl Content="{Binding PlayerDeployInfo}" HorizontalContentAlignment="Stretch">
+                        <ContentControl.ContentTemplate>
+                            <DataTemplate x:DataType="models:DeployInfo">
+                                <Grid
+                                    RowDefinitions="Auto,Auto,Auto,Auto"
+                                    ColumnDefinitions="Auto,*"
+                                    ColumnSpacing="16"
+                                    RowSpacing="8">
+                                    <TextBlock
+                                        Grid.Row="0"
+                                        Grid.Column="0"
+                                        Text="{l:Tr Common_Version}"
+                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                        VerticalAlignment="Center" />
+                                    <TextBlock
+                                        Grid.Row="0"
+                                        Grid.Column="1"
+                                        Text="{Binding Version, Mode=OneWay}"
+                                        Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+
+                                    <TextBlock
+                                        Grid.Row="1"
+                                        Grid.Column="0"
+                                        Text="{l:Tr Common_VersionGuid}"
+                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                        VerticalAlignment="Center" />
+                                    <TextBlock
+                                        Grid.Row="1"
+                                        Grid.Column="1"
+                                        Text="{Binding VersionGuid, Mode=OneWay}"
+                                        Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+
+                                    <TextBlock
+                                        Grid.Row="2"
+                                        Grid.Column="0"
+                                        Text="{l:Tr Common_Timestamp}"
+                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                        VerticalAlignment="Center" />
+                                    <TextBlock
+                                        Grid.Row="2"
+                                        Grid.Column="1"
+                                        Text="{Binding Timestamp, Mode=OneWay}"
+                                        Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+
+                                    <StackPanel
+                                        Grid.Row="3"
+                                        Grid.ColumnSpan="2"
+                                        IsVisible="{Binding $parent[UserControl].((vm:PlayerSettingsViewModel)DataContext).PlayerShowChannelWarning, Mode=OneWay}"
+                                        Orientation="Horizontal"
+                                        Spacing="8">
+                                        <ic:Lucide
+                                            Icon="TriangleAlert"
+                                            StrokeBrush="{DynamicResource SystemFillColorCautionBrush}"
+                                            StrokeThickness="2"
+                                            Width="24"
+                                            Height="24" />
+                                        <TextBlock
+                                            Text="{l:Tr Menu_Deployment_Channel_OutOfDate}"
+                                            VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ContentControl.ContentTemplate>
+                    </ContentControl>
+
+                    <Grid
+                        ColumnDefinitions="Auto,*"
+                        IsVisible="{Binding PlayerDeployInfo, Converter={x:Static ObjectConverters.IsNull}}"
+                        ColumnSpacing="16">
+                        <ui:FAProgressRing
+                            Grid.Column="0"
+                            IsVisible="{Binding !PlayerShowLoadingError, Mode=OneWay}"
+                            IsIndeterminate="True"
+                            Width="64"
+                            Height="64" />
+
+                        <ic:Lucide
+                            Grid.Column="0"
+                            Icon="CircleX"
+                            StrokeBrush="{DynamicResource SystemFillColorCriticalBrush}"
+                            StrokeThickness="1.5"
+                            IsVisible="{Binding PlayerShowLoadingError, Mode=OneWay}"
+                            Width="64"
+                            Height="64" />
+
+                        <TextBlock
+                            Grid.Column="1"
+                            Text="{Binding PlayerInfoLoadingText, Mode=OneWay}"
+                            VerticalAlignment="Center"
+                            TextWrapping="Wrap" />
+                    </Grid>
+                </StackPanel>
+            </controls:CardExpander>
+
+            <controls:OptionControl
+                Header="{l:Tr Menu_Channel_ChangeAction_Title}"
+                Description="{l:Tr Menu_Channel_ChangeAction_Description}">
+                <ComboBox
+                    ItemsSource="{Binding ChannelChangeModes, Mode=OneTime}"
+                    SelectedItem="{Binding SelectedChannelChangeMode, Mode=TwoWay}"
+                    Classes="enum"
+                    Width="200" />
+            </controls:OptionControl>
+
+            <StackPanel IsVisible="{Binding SoberSupported}">
+                <controls:SectionHeader Title="{l:Tr Common_Sober}" />
+
+                <controls:ToggleOption
+                    Header="{l:Tr Menu_LinuxSettings_AllowGamepadPermission_Title}"
+                    Description="{l:Tr Menu_LinuxSettings_AllowGamepadPermission_Description}"
+                    IsEnabled="{Binding SoberEnabled}"
+                    IsChecked="{Binding SoberAllowGamepadPermission}" />
+
+                <controls:ToggleOption
+                    Header="{l:Tr Menu_LinuxSettings_EnableGameMode_Title}"
+                    Description="{l:Tr Menu_LinuxSettings_EnableGameMode_Description}"
+                    IsEnabled="{Binding SoberEnabled}"
+                    IsChecked="{Binding SoberEnableGamemode}" />
+
+                <controls:ToggleOption
+                    Header="{l:Tr Menu_LinuxSettings_EnableHiDpi_Title}"
+                    Description="{l:Tr Menu_LinuxSettings_EnableHiDpi_Description}"
+                    IsEnabled="{Binding SoberEnabled}"
+                    IsChecked="{Binding SoberEnableHiDpi}" />
+
+                <controls:ToggleOption
+                    Header="{l:Tr Menu_LinuxSettings_TouchInputMode_Title}"
+                    Description="{l:Tr Menu_LinuxSettings_TouchInputMode_Description}"
+                    IsEnabled="{Binding SoberEnabled}"
+                    IsChecked="{Binding SoberTouchMode}" />
+
+                <controls:ToggleOption
+                    Header="{l:Tr Menu_LinuxSettings_UseConsoleExperience_Title}"
+                    Description="{l:Tr Menu_LinuxSettings_UseConsoleExperience_Description}"
+                    IsEnabled="{Binding SoberEnabled}"
+                    IsChecked="{Binding SoberUseConsoleExperience}" />
+
+                <controls:ToggleOption
+                    Header="{l:Tr Menu_LinuxSettings_ForceLegacyOpenGL_Title}"
+                    Description="{l:Tr Menu_LinuxSettings_ForceLegacyOpenGL_Description}"
+                    IsEnabled="{Binding SoberEnabled}"
+                    IsChecked="{Binding SoberUseOpengl}" />
+            </StackPanel>
+
+            <StackPanel IsVisible="{Binding RosemarySupported}">
+                <controls:SectionHeader Title="{l:Tr Common_Rosemary}" />
+
+                <controls:OptionControl
+                    Header="{l:Tr Menu_RosemarySettings_VersionManagement_Title}"
+                    Description="{l:Tr Menu_LinuxSettings_RosemaryVersion_Description}">
+                    <Button
+                        Content="{l:Tr Menu_RosemarySettings_OpenVersionManagement}"
+                        Command="{Binding OpenVersionManagementCommand}" />
+                </controls:OptionControl>
+
+                <controls:ToggleOption
+                    Header="{l:Tr Menu_RosemarySettings_DisableVSync_Title}"
+                    Description="{l:Tr Menu_RosemarySettings_DisableVSync_Description}"
+                    IsChecked="{Binding DisableVSync}" />
+
+                <controls:ToggleOption
+                    Header="{l:Tr Menu_RosemarySettings_ServerDrawnWindowDecoration_Title}"
+                    Description="{l:Tr Menu_RosemarySettings_ServerDrawnWindowDecoration_Description}"
+                    IsChecked="{Binding ServerDrawnWindowDecoration}" />
+
+                <controls:CardExpander
+                    Header="{l:Tr Menu_RosemarySettings_CustomEnvironmentVariables_Title}"
+                    Description="{l:Tr Menu_RosemarySettings_CustomEnvironmentVariables_Description}"
+                    IsExpanded="{Binding EnvironmentVariables.HasEntries, Mode=OneWay}"
+                    Classes="NoUserExpansion">
+                    <controls:CardExpander.HeaderContent>
+                        <Button
+                            Content="{l:Tr Menu_LinuxSettings_AddVariable}"
+                            Command="{Binding EnvironmentVariables.AddCommand}" />
+                    </controls:CardExpander.HeaderContent>
+
+                    <ItemsControl ItemsSource="{Binding EnvironmentVariables.Entries}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <controls:Card Margin="0,4" Padding="16,12" MinHeight="0">
+                                    <Grid ColumnDefinitions="200,*,Auto" ColumnSpacing="8">
+                                        <TextBox
+                                            PlaceholderText="{l:Tr Menu_LinuxSettings_Variable}"
+                                            Text="{Binding Key, UpdateSourceTrigger=PropertyChanged}"
+                                            VerticalContentAlignment="Center" />
+                                        <TextBox
+                                            Grid.Column="1"
+                                            PlaceholderText="{l:Tr Common_Value}"
+                                            Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
+                                            VerticalContentAlignment="Center" />
+                                        <controls:IconButton
+                                            Grid.Column="2"
+                                            Icon="Trash"
+                                            Command="{Binding RemoveCommand}"
+                                            Width="32"
+                                            Height="32"
+                                            MinHeight="32"
+                                            Padding="0"
+                                            VerticalAlignment="Center"
+                                            Classes="Danger"
+                                            ToolTip.Tip="{l:Tr Common_Remove}" />
+                                    </Grid>
+                                </controls:Card>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </controls:CardExpander>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

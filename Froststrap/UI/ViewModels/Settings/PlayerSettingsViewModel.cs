@@ -5,62 +5,73 @@
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
 
-using Froststrap.Clients.Runtimes;
+using Froststrap.Clients.Providers;
+using Froststrap.Clients.Runtime;
 using Froststrap.UI.Elements.Dialogs;
 using Froststrap.UI.Elements.Settings;
 using Froststrap.UI.ViewModels.Dialogs;
 
 namespace Froststrap.UI.ViewModels.Settings;
 
-/// <summary>Settings for the Rosemary player runtime. They only take effect while it's the selected Linux player runtime.</summary>
-internal sealed class RosemarySettingsViewModel : NotifyPropertyChangedViewModel, IDisposable
+/// <summary>Player deployment, Sober and Rosemary settings in one place.</summary>
+internal sealed class PlayerSettingsViewModel : ChannelViewModel
 {
-    private bool _disposed;
-
-    public RosemarySettingsViewModel()
+    public PlayerSettingsViewModel() : base(loadPlayer: true, loadStudio: false)
     {
-        EnvironmentVariables = new EnvEntryList(App.Settings.Prop.RosemaryEnvironmentVariables);
+        if (SoberSupported)
+            SoberSettingsSync.Shared.EnsureLoaded();
 
+        EnvironmentVariables = new EnvEntryList(App.Settings.Prop.RosemaryEnvironmentVariables);
         OpenVersionManagementCommand = new RelayCommand(OpenVersionManagement);
-        App.PlayerRuntimeChanged += OnPlayerRuntimeChanged;
     }
 
-    /// <summary>False when another runtime is picked on the Deployment page, so the page can say these settings are unused.</summary>
-#pragma warning disable CA1822 // instance property so compiled bindings can observe runtime changes
-    public bool RosemarySelected => Clients.Runtime.ClientEnvironment.EffectivePlayerRuntime == LinuxPlayerRuntime.Rosemary;
+#pragma warning disable CA1822 // instance properties so compiled bindings can observe platform availability
+    public bool SoberSupported => ClientEnvironment.SoberSupported;
+
+    public bool RosemarySupported => GlobalViewModel.IsLinuxOrFreeBSD;
 #pragma warning restore CA1822
 
-    private void OnPlayerRuntimeChanged()
-    {
-        if (_disposed)
-            return;
+    public bool SoberEnabled => SoberSupported && SoberSettingsSync.Shared.Loaded;
 
-        OnPropertyChanged(nameof(RosemarySelected));
+    private static SoberSettingsSync Settings => SoberSettingsSync.Shared;
+
+    public static bool SoberAllowGamepadPermission
+    {
+        get => Settings.GetPreset("AllowGamepadPermission") == "true";
+        set => Settings.SetPreset("AllowGamepadPermission", value);
     }
 
-    public void Dispose()
+    public static bool SoberEnableGamemode
     {
-        if (_disposed)
-            return;
+        get => Settings.GetPreset("EnableGamemode") == "true";
+        set => Settings.SetPreset("EnableGamemode", value);
+    }
 
-        _disposed = true;
-        App.PlayerRuntimeChanged -= OnPlayerRuntimeChanged;
+    public static bool SoberEnableHiDpi
+    {
+        get => Settings.GetPreset("EnableHiDpi") == "true";
+        set => Settings.SetPreset("EnableHiDpi", value);
+    }
+
+    public static bool SoberTouchMode
+    {
+        get => Settings.GetPreset("TouchMode") == "on";
+        set => Settings.SetPreset("TouchMode", value ? "on" : "off");
+    }
+
+    public static bool SoberUseConsoleExperience
+    {
+        get => Settings.GetPreset("UseConsoleExperience") == "true";
+        set => Settings.SetPreset("UseConsoleExperience", value);
+    }
+
+    public static bool SoberUseOpengl
+    {
+        get => Settings.GetPreset("UseOpengl") == "true";
+        set => Settings.SetPreset("UseOpengl", value);
     }
 
     public EnvEntryList EnvironmentVariables { get; }
-
-    public string SelectedRosemaryVersion
-    {
-        get => string.IsNullOrWhiteSpace(App.Settings.Prop.RosemaryVersionTag)
-            ? Strings.Common_Latest
-            : App.Settings.Prop.RosemaryVersionTag;
-        set
-        {
-            App.Settings.Prop.RosemaryVersionTag = value == Strings.Common_Latest ? string.Empty : value ?? string.Empty;
-            App.Settings.Save();
-            OnPropertyChanged();
-        }
-    }
 
     public ICommand OpenVersionManagementCommand { get; }
 

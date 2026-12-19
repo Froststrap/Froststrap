@@ -641,7 +641,8 @@ internal sealed partial class App : Application
                 FastFlags.Load();
                 GlobalSettings.Load();
 
-                Clients.Player.SettingsSync?.Load();
+                if (ClientEnvironment.SoberSupported)
+                    Froststrap.Clients.Providers.SoberSettingsSync.Shared.Load();
 
                 _ = AssertWindowsAUMIDAsync();
 

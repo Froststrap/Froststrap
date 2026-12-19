@@ -72,12 +72,11 @@ internal static class GlobalViewModel
         };
     }
 
-    /// <summary>The Player is Sober, whose own settings Froststrap edits.</summary>
-    public static bool HasSoberSettingsPage => App.Clients.Player.SettingsSync is not null;
+    /// <summary>Sober is available on Linux regardless of which player runtime is selected.</summary>
+    public static bool HasSoberSettingsPage => ClientEnvironment.SoberSupported;
 
-    /// <summary>Rosemary is a player runtime for Linux and FreeBSD; only shown while it's the selected Linux player runtime.</summary>
-    public static bool HasRosemarySettingsPage =>
-        IsLinuxOrFreeBSD && ClientEnvironment.EffectivePlayerRuntime == LinuxPlayerRuntime.Rosemary;
+    /// <summary>Rosemary is a player runtime for Linux and FreeBSD regardless of which runtime is selected.</summary>
+    public static bool HasRosemarySettingsPage => IsLinuxOrFreeBSD;
 
     /// <summary>Studio runs through a compatibility runtime (Wine).</summary>
     public static bool HasStudioSettingsPage => App.Clients.Studio.RuntimeEnvironment is not null;

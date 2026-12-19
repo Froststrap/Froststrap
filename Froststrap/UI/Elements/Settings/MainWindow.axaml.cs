@@ -160,14 +160,7 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
     private static List<string> GetPrewarmPages()
     {
         // the mod generator isn't prewarmed: its glyph previews cost ~30MB and are only built while it's on screen anyway
-        List<string> pages = ["integrations", "appearance", "fastflags", "mods", "shortcuts"];
-
-        if (UI.ViewModels.GlobalViewModel.HasSoberSettingsPage)
-            pages.Add("sobersettings");
-        if (UI.ViewModels.GlobalViewModel.HasRosemarySettingsPage)
-            pages.Add("rosemarysettings");
-        if (UI.ViewModels.GlobalViewModel.HasStudioSettingsPage)
-            pages.Add("studiosettings");
+        List<string> pages = ["integrations", "appearance", "fastflags", "mods", "shortcuts", "playersettings", "studiosettings", "froststrapsettings"];
 
         if (BootstrapperViewModel.HasFreshRegionCache())
             pages.Insert(1, "bootstrapper");
@@ -369,16 +362,15 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
         {
             "integrations" => () => _viewModel?.NavigateToIntegrationsCommand.Execute(null),
             "bootstrapper" => () => _viewModel?.NavigateToBootstrapperCommand.Execute(null),
-            "sobersettings" => () => _viewModel?.NavigateToSoberSettingsCommand.Execute(null),
-            "rosemarysettings" => () => _viewModel?.NavigateToRosemarySettingsCommand.Execute(null),
+            "playersettings" => () => _viewModel?.NavigateToPlayerSettingsCommand.Execute(null),
             "studiosettings" => () => _viewModel?.NavigateToStudioSettingsCommand.Execute(null),
+            "froststrapsettings" => () => _viewModel?.NavigateToFroststrapSettingsCommand.Execute(null),
             "mods" => () => _viewModel?.NavigateToPresetModsCommand.Execute(null),
             "fastflags" => () => _viewModel?.NavigateToFastFlagsCommand.Execute(null),
             "appearance" => () => _viewModel?.NavigateToAppearanceCommand.Execute(null),
             "globalsettings" => () => _viewModel?.NavigateToGlobalSettingsCommand.Execute(null),
             "shortcuts" => () => _viewModel?.NavigateToShortcutsCommand.Execute(null),
             "quickplay" => () => _viewModel?.NavigateToQuickPlayCommand.Execute(null),
-            "channels" => () => _viewModel?.NavigateToChannelsCommand.Execute(null),
             _ => null
         };
     }
@@ -387,15 +379,14 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
     {
         ["integrations"] = (() => Strings.Menu_Integrations_Title, LucideIconNames.Plus),
         ["bootstrapper"] = (() => Strings.Menu_Bootstrapper_Title, LucideIconNames.Play),
-        ["sobersettings"] = (() => Strings.Menu_SoberSettings_Title, LucideIconNames.Settings),
-        ["rosemarysettings"] = (() => Strings.Menu_RosemarySettings_Title, LucideIconNames.Flower2),
+        ["playersettings"] = (() => Strings.Menu_PlayerSettings_Title, LucideIconNames.Gamepad2),
         ["studiosettings"] = (() => Strings.Menu_StudioSettings_Title, LucideIconNames.Hammer),
+        ["froststrapsettings"] = (() => Strings.Menu_FroststrapSettings_Title, LucideIconNames.Settings),
         ["mods"] = (() => Strings.Menu_PresetMods_Title, LucideIconNames.BookOpen),
         ["fastflags"] = (() => Strings.Menu_FastFlags_Title, LucideIconNames.Flag),
         ["appearance"] = (() => Strings.Menu_Appearance_Title, LucideIconNames.Palette),
         ["globalsettings"] = (() => Strings.Menu_GlobalSettings_Title, LucideIconNames.PenLine),
-        ["shortcuts"] = (() => Strings.Common_Shortcuts, LucideIconNames.Link2),
-        ["channels"] = (() => Strings.Common_Deployment, LucideIconNames.HardDriveUpload)
+        ["shortcuts"] = (() => Strings.Common_Shortcuts, LucideIconNames.Link2)
     };
 
     [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "Deliberate: page views are long-lived UI objects owned by the page host")]
@@ -565,16 +556,15 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
     {
         IntegrationsViewModel => new IntegrationsPage(),
         BootstrapperViewModel => new BootstrapperPage(),
-        SoberSettingsViewModel => new SoberSettingsPage(),
-        RosemarySettingsViewModel => new RosemarySettingsPage(),
+        PlayerSettingsViewModel => new PlayerSettingsPage(),
         StudioSettingsViewModel => new StudioSettingsPage(),
+        FroststrapSettingsViewModel => new FroststrapSettingsPage(),
         ModsPresetsViewModel => new ModsPresetsPage(),
         FastFlagsViewModel => new FastFlagsPage(),
         AppearanceViewModel => new AppearancePage(),
         GlobalSettingsViewModel => new GlobalSettingsPage(),
         ShortcutsViewModel => new ShortcutsPage(),
         QuickPlayViewModel => new QuickPlayPage(),
-        ChannelViewModel => new ChannelPage(),
         GlobalSettingsEditorViewModel => new GlobalSettingsEditor(),
         FastFlagEditorViewModel => new FastFlagEditor(),
         CommunityModsViewModel => new CommunityModsPage(),
@@ -779,20 +769,15 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
         {
             "integrations",
             "bootstrapper",
-            "channels",
+            "playersettings",
+            "studiosettings",
+            "froststrapsettings",
             "mods",
             "appearance",
             "fastflags",
             "globalsettings",
             "shortcuts"
         };
-
-        if (UI.ViewModels.GlobalViewModel.HasSoberSettingsPage)
-            allPageTags.Add("sobersettings");
-        if (UI.ViewModels.GlobalViewModel.HasRosemarySettingsPage)
-            allPageTags.Add("rosemarysettings");
-        if (UI.ViewModels.GlobalViewModel.HasStudioSettingsPage)
-            allPageTags.Add("studiosettings");
 
         if (!_viewModel.GBSEnabled)
             allPageTags.Remove("globalsettings");
@@ -822,15 +807,14 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
                     {
                         "integrations" => new IntegrationsViewModel(),
                         "bootstrapper" => new BootstrapperViewModel(),
-                        "sobersettings" => new SoberSettingsViewModel(),
-                        "rosemarysettings" => new RosemarySettingsViewModel(),
+                        "playersettings" => new PlayerSettingsViewModel(),
                         "studiosettings" => new StudioSettingsViewModel(),
+                        "froststrapsettings" => new FroststrapSettingsViewModel(),
                         "mods" => new ModsPresetsViewModel(),
                         "fastflags" => new FastFlagsViewModel(),
                         "appearance" => new AppearanceViewModel(),
                         "globalsettings" => new GlobalSettingsViewModel(),
                         "shortcuts" => new ShortcutsViewModel(),
-                        "channels" => new ChannelViewModel(),
                         _ => null
                     };
 
