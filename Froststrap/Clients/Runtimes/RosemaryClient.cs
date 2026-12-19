@@ -261,7 +261,7 @@ internal sealed class RosemaryClient(
         await responseStream.CopyToAsync(fileStream);
     }
 
-    private async Task ExtractManagedIntoAsync(string archive, string stagingRoot)
+    private static async Task ExtractManagedIntoAsync(string archive, string stagingRoot)
     {
         string staging = stagingRoot + ".new";
 
