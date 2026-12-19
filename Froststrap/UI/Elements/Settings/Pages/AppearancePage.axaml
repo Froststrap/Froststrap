@@ -13,6 +13,8 @@ SPDX-License-Identifier: MPL-2.0
     xmlns:gv="using:Froststrap.UI.ViewModels"
     xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
     xmlns:vm="using:Froststrap.UI.ViewModels.Settings"
+    xmlns:settings="using:Froststrap.UI.Elements.Settings"
+    xmlns:utility="using:Froststrap.Utility"
     x:DataType="vm:AppearanceViewModel"
     HorizontalAlignment="Stretch"
     VerticalAlignment="Stretch">
@@ -177,6 +179,66 @@ SPDX-License-Identifier: MPL-2.0
                             </Grid>
                         </controls:OptionControl>
                     </StackPanel>
+                </StackPanel>
+            </controls:CardExpander>
+
+            <controls:CardExpander
+                Header="{l:Tr Menu_Appearance_BackgroundMusic_Title}"
+                IsVisible="{x:Static utility:BackgroundMusic.IsSupported}"
+                Description="{l:Tr Menu_Appearance_BackgroundMusic_Description}"
+                IsExpanded="{Binding BackgroundMusicEnabled, Mode=OneWay}"
+                Classes="NoUserExpansion">
+                <controls:CardExpander.HeaderContent>
+                    <ToggleSwitch IsChecked="{Binding BackgroundMusicEnabled, Mode=TwoWay}" />
+                </controls:CardExpander.HeaderContent>
+
+                <StackPanel>
+                    <Grid
+                        Margin="0,4"
+                        ColumnDefinitions="*,Auto,Auto"
+                        ColumnSpacing="8">
+                        <TextBox
+                            Text="{Binding BackgroundMusicFolder}"
+                            PlaceholderText="{l:Tr Menu_Appearance_BackgroundMusic_NoFolder}"
+                            IsReadOnly="True"
+                            VerticalContentAlignment="Center" />
+                        <Button
+                            Grid.Column="1"
+                            Content="{l:Tr Common_Browse}"
+                            Command="{Binding SelectMusicCommand}"
+                            CommandParameter="{Binding $parent[TopLevel]}" />
+                        <Button
+                            Grid.Column="2"
+                            Content="{l:Tr Common_Clear}"
+                            Command="{Binding ClearMusicCommand}" />
+                    </Grid>
+
+                    <settings:MusicPlaylistView Margin="0,4" IsVisible="{Binding BackgroundMusicFolder, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                    <controls:ToggleOption
+                        Header="{l:Tr Menu_Appearance_BackgroundMusic_Resume}"
+                        Description="{l:Tr Menu_Appearance_BackgroundMusic_Resume_Description}"
+                        IsChecked="{Binding BackgroundMusicResume, Mode=TwoWay}" />
+
+                    <controls:OptionControl
+                        Header="{l:Tr Menu_Appearance_BackgroundMusic_Device}"
+                        Description="{l:Tr Menu_Appearance_BackgroundMusic_Device_Description}"
+                        IsVisible="{Binding HasOutputDevices}">
+                        <ComboBox
+                            MinWidth="200"
+                            ItemsSource="{Binding OutputDevices}"
+                            SelectedItem="{Binding OutputDevice, Mode=TwoWay}" />
+                    </controls:OptionControl>
+
+                    <controls:OptionControl
+                        Header="{l:Tr Menu_Appearance_BackgroundMusic_Channels}"
+                        Description="{l:Tr Menu_Appearance_BackgroundMusic_Channels_Description}"
+                        IsVisible="{Binding HasChannelPairs}">
+                        <ComboBox
+                            MinWidth="200"
+                            ItemsSource="{Binding ChannelPairs}"
+                            SelectedIndex="{Binding BackgroundMusicChannelPair, Mode=TwoWay}" />
+                    </controls:OptionControl>
                 </StackPanel>
             </controls:CardExpander>
 
