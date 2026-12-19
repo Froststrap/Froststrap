@@ -94,6 +94,8 @@ internal class RobloxClient : IRobloxClient
 
     public ClientInstall Install => Layout.Resolve(_environment.CreateContext(State));
 
+    protected string DataRoot => _environment.DataRoot;
+
     protected bool IsStateSaved => _stateStore.For(_stateFileName).IsSaved;
 
     public virtual bool IsInstalled()

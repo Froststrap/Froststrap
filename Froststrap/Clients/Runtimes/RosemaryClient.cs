@@ -59,7 +59,7 @@ internal sealed class RosemaryClient(
 
     private static string AssetSuffix => IsFreeBSD ? $"-{ArchName}-freebsd.tar.gz" : $"-{ArchName}.AppImage";
 
-    private string RosemaryRoot => Path.Combine(environment.DataRoot, "Rosemary");
+    private string RosemaryRoot => Path.Combine(DataRoot, "Rosemary");
 
     /// <summary>Directory a specific tag is installed into. Empty tag means "latest", which keeps the
     /// historical flat path so existing installs are not invalidated.</summary>
