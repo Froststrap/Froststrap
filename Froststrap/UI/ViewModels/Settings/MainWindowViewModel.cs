@@ -42,7 +42,7 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware, ID
     {
         ["integrations"] = LucideIconNames.Plus,
         ["bootstrapper"] = LucideIconNames.Play,
-        ["playersettings"] = LucideIconNames.Gamepad2,
+        ["playersettings"] = LucideIconNames.Joystick,
         ["studiosettings"] = LucideIconNames.Hammer,
         ["froststrapsettings"] = LucideIconNames.Settings,
         ["mods"] = LucideIconNames.BookOpen,

@@ -379,7 +379,7 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
     {
         ["integrations"] = (() => Strings.Menu_Integrations_Title, LucideIconNames.Plus),
         ["bootstrapper"] = (() => Strings.Menu_Bootstrapper_Title, LucideIconNames.Play),
-        ["playersettings"] = (() => Strings.Menu_PlayerSettings_Title, LucideIconNames.Gamepad2),
+        ["playersettings"] = (() => Strings.Menu_PlayerSettings_Title, LucideIconNames.Joystick),
         ["studiosettings"] = (() => Strings.Menu_StudioSettings_Title, LucideIconNames.Hammer),
         ["froststrapsettings"] = (() => Strings.Menu_FroststrapSettings_Title, LucideIconNames.Settings),
         ["mods"] = (() => Strings.Menu_PresetMods_Title, LucideIconNames.BookOpen),

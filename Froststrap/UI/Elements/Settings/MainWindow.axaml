@@ -178,7 +178,7 @@ SPDX-License-Identifier: MPL-2.0
 
                 <ui:FANavigationViewItem Content="{l:Tr Menu_PlayerSettings_Title}" Tag="playersettings">
                     <ui:FANavigationViewItem.Icon>
-                        <ic:Lucide Icon="Gamepad2" />
+                        <ic:Lucide Icon="Joystick" />
                     </ui:FANavigationViewItem.Icon>
                 </ui:FANavigationViewItem>
 
