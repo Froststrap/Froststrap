@@ -206,13 +206,13 @@ SPDX-License-Identifier: MPL-2.0
                     </ui:FANavigationViewItem.Icon>
                 </ui:FANavigationViewItem>
 
-                <ui:FANavigationViewItem Name="sober" IsVisible="{x:Static gv:GlobalViewModel.HasSoberSettingsPage}" Content="{l:Tr Menu_SoberSettings_Title}" Tag="sobersettings">
+                <ui:FANavigationViewItem Name="sober" IsVisible="{Binding HasSoberSettingsPage}" Content="{l:Tr Menu_SoberSettings_Title}" Tag="sobersettings">
                     <ui:FANavigationViewItem.Icon>
                         <ic:Lucide Icon="Settings" />
                     </ui:FANavigationViewItem.Icon>
                 </ui:FANavigationViewItem>
 
-                <ui:FANavigationViewItem Name="rosemary" IsVisible="{x:Static gv:GlobalViewModel.HasRosemarySettingsPage}" Content="{l:Tr Menu_RosemarySettings_Title}" Tag="rosemarysettings">
+                <ui:FANavigationViewItem Name="rosemary" IsVisible="{Binding HasRosemarySettingsPage}" Content="{l:Tr Menu_RosemarySettings_Title}" Tag="rosemarysettings">
                     <ui:FANavigationViewItem.Icon>
                         <ic:Lucide Icon="Flower2" />
                     </ui:FANavigationViewItem.Icon>

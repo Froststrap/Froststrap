@@ -71,8 +71,41 @@ internal sealed partial class App : Application
     public static bool IsStudioInstalled => Clients.Studio.IsInstalled();
 
     private static ClientRegistry? _clients;
+    private static LinuxPlayerRuntime _builtPlayerRuntime;
 
     public static ClientRegistry Clients => _clients ?? throw new InvalidOperationException("Clients are resolved after Paths.Initialize()");
+
+    /// <summary>Raised on the UI thread after the Linux player runtime changes and the client registry is rebuilt.</summary>
+    public static event Action? PlayerRuntimeChanged;
+
+    private static void RebuildClients()
+    {
+        ClientEnvironment environment = ClientEnvironment.FromHost();
+        _clients = ClientCatalog.Build(environment);
+        _builtPlayerRuntime = environment.LinuxPlayerRuntime;
+
+        foreach (ClientTarget target in Enum.GetValues<ClientTarget>())
+        {
+            ClientResolution resolution = _clients.Describe(target);
+            Logger.Info($"Client for {target}: {resolution.ClientId} ({resolution.DisplayName}) on {resolution.Host}");
+        }
+
+        PlayerRuntimeChanged?.Invoke();
+    }
+
+    /// <summary>Rebuilds the client registry if the selected Linux player runtime differs from the active one.</summary>
+    public static void SyncPlayerRuntime()
+    {
+        if (_clients is null)
+            return;
+
+        LinuxPlayerRuntime effective = ClientEnvironment.EffectivePlayerRuntime;
+        if (_builtPlayerRuntime == effective)
+            return;
+
+        Logger.Info($"Switching Linux player runtime from {_builtPlayerRuntime} to {effective}");
+        RebuildClients();
+    }
 
     public static readonly FroststrapLogger Logger = FroststrapLogger.For(typeof(App).FullName!);
 
@@ -556,13 +589,7 @@ internal sealed partial class App : Application
         Settings.Load();
         State.Load();
 
-        _clients = ClientCatalog.Build(ClientEnvironment.FromHost());
-
-        foreach (ClientTarget target in Enum.GetValues<ClientTarget>())
-        {
-            ClientResolution resolution = _clients.Describe(target);
-            Logger.Info($"Client for {target}: {resolution.ClientId} ({resolution.DisplayName}) on {resolution.Host}");
-        }
+        RebuildClients();
 
         var userAgent = new StringBuilder($"{ProjectInfo.Name}/{Version}");
 

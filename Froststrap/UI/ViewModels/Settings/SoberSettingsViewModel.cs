@@ -7,11 +7,43 @@ using Froststrap.Clients.Contracts;
 namespace Froststrap.UI.ViewModels.Settings;
 
 /// <summary>Sober's own launch options, read from and written to Sober's config through the Player's settings sync.</summary>
-internal sealed class SoberSettingsViewModel : NotifyPropertyChangedViewModel
+internal sealed class SoberSettingsViewModel : NotifyPropertyChangedViewModel, IDisposable
 {
+    private bool _disposed;
+
+    public SoberSettingsViewModel()
+    {
+        App.PlayerRuntimeChanged += OnPlayerRuntimeChanged;
+    }
+
     private static ISettingsSync? Settings => App.Clients.Player.SettingsSync;
 
-    public static bool SoberEnabled => Settings?.Loaded == true;
+#pragma warning disable CA1822 // instance property so compiled bindings can observe runtime changes
+    public bool SoberEnabled => Settings?.Loaded == true;
+#pragma warning restore CA1822
+
+    private void OnPlayerRuntimeChanged()
+    {
+        if (_disposed)
+            return;
+
+        OnPropertyChanged(nameof(SoberEnabled));
+        OnPropertyChanged(nameof(SoberAllowGamepadPermission));
+        OnPropertyChanged(nameof(SoberEnableGamemode));
+        OnPropertyChanged(nameof(SoberEnableHiDpi));
+        OnPropertyChanged(nameof(SoberTouchMode));
+        OnPropertyChanged(nameof(SoberUseConsoleExperience));
+        OnPropertyChanged(nameof(SoberUseOpengl));
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+
+        _disposed = true;
+        App.PlayerRuntimeChanged -= OnPlayerRuntimeChanged;
+    }
 
     public static bool SoberAllowGamepadPermission
     {

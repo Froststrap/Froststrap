@@ -1018,6 +1018,8 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
         pageTransitionCts?.Cancel();
         pageTransitionCts?.Dispose();
         pageTransitionCts = null;
+
+        _viewModel?.Dispose();
     }
     
     #region Event Handlers

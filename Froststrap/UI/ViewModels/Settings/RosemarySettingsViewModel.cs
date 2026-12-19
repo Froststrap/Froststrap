@@ -13,17 +13,39 @@ using Froststrap.UI.ViewModels.Dialogs;
 namespace Froststrap.UI.ViewModels.Settings;
 
 /// <summary>Settings for the Rosemary player runtime. They only take effect while it's the selected Linux player runtime.</summary>
-internal sealed class RosemarySettingsViewModel : NotifyPropertyChangedViewModel
+internal sealed class RosemarySettingsViewModel : NotifyPropertyChangedViewModel, IDisposable
 {
+    private bool _disposed;
+
     public RosemarySettingsViewModel()
     {
         EnvironmentVariables = new EnvEntryList(App.Settings.Prop.RosemaryEnvironmentVariables);
 
         OpenVersionManagementCommand = new RelayCommand(OpenVersionManagement);
+        App.PlayerRuntimeChanged += OnPlayerRuntimeChanged;
     }
 
     /// <summary>False when another runtime is picked on the Deployment page, so the page can say these settings are unused.</summary>
-    public static bool RosemarySelected => Clients.Runtime.ClientEnvironment.EffectivePlayerRuntime == LinuxPlayerRuntime.Rosemary;
+#pragma warning disable CA1822 // instance property so compiled bindings can observe runtime changes
+    public bool RosemarySelected => Clients.Runtime.ClientEnvironment.EffectivePlayerRuntime == LinuxPlayerRuntime.Rosemary;
+#pragma warning restore CA1822
+
+    private void OnPlayerRuntimeChanged()
+    {
+        if (_disposed)
+            return;
+
+        OnPropertyChanged(nameof(RosemarySelected));
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+
+        _disposed = true;
+        App.PlayerRuntimeChanged -= OnPlayerRuntimeChanged;
+    }
 
     public EnvEntryList EnvironmentVariables { get; }
 

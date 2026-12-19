@@ -137,7 +137,7 @@ SPDX-License-Identifier: MPL-2.0
 
             <controls:ToggleOption
                 Header="{l:Tr Menu_Deployment_AutoUpdateSober}"
-                IsVisible="{x:Static gv:GlobalViewModel.PlayerIsExternallyManaged}"
+                IsVisible="{Binding PlayerIsExternallyManaged}"
                 IsChecked="{Binding AutomaticallyUpdateSober}" />
 
             <controls:ToggleOption
@@ -150,14 +150,14 @@ SPDX-License-Identifier: MPL-2.0
                 Header="{l:Tr Menu_Channel_RobloxUpgrades}"
                 Description="{l:Tr Menu_Channel_RobloxUpgrades_Description}"
                 IsEnabled="{Binding !IsRobloxInstallationMissing}"
-                IsVisible="{x:Static gv:GlobalViewModel.PlayerUsesDeploymentApi}"
+                IsVisible="{Binding PlayerUsesDeploymentApi}"
                 IsChecked="{Binding UpdateRoblox}" />
 
             <controls:CardExpander
                 Header="{l:Tr Menu_Deployment_PlayerOverrideHash_Title}"
                 Description="{l:Tr Menu_Deployment_PlayerOverrideHash_Description}"
                 IsExpanded="{Binding PlayerVersionOverrideEnabled, Mode=TwoWay}"
-                IsVisible="{x:Static gv:GlobalViewModel.PlayerUsesDeploymentApi}"
+                IsVisible="{Binding PlayerUsesDeploymentApi}"
                 Classes="NoUserExpansion">
                 <controls:CardExpander.HeaderContent>
                     <ToggleSwitch IsChecked="{Binding PlayerVersionOverrideEnabled, Mode=TwoWay}" />
@@ -233,7 +233,7 @@ SPDX-License-Identifier: MPL-2.0
                 Header="{l:Tr Menu_Deployment_PlayerChannel_Title}"
                 Description="{l:Tr Menu_Deployment_Channel_Description}"
                 IsExpanded="True"
-                IsVisible="{x:Static gv:GlobalViewModel.PlayerUsesDeploymentApi}">
+                IsVisible="{Binding PlayerUsesDeploymentApi}">
                 <controls:CardExpander.HeaderContent>
                     <TextBox
                         Text="{Binding PlayerChannel, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"

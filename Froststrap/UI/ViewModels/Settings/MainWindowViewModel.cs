@@ -24,8 +24,10 @@ internal sealed class BreadcrumbItemModel
     public bool IsLast { get; set; }
 }
 
-internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware
+internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware, IDisposable
 {
+    private bool _disposed;
+
     // the traffic lights and caption buttons don't mirror in right-to-left, so the space kept for them can't either
     public static Thickness TitlebarPadding => Locale.RightToLeft
         ? new Thickness(GlobalViewModel.TitlebarInset.Right, 0, GlobalViewModel.TitlebarInset.Left, 0)
@@ -268,6 +270,37 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware
             NavigateToIntegrationsCommand.Execute(null);
 
         SelectedLaunchMode = App.State.Prop.LastLaunchMode;
+
+        App.PlayerRuntimeChanged += OnPlayerRuntimeChanged;
+    }
+
+#pragma warning disable CA1822 // instance properties so compiled bindings can observe runtime changes
+    public bool HasSoberSettingsPage => GlobalViewModel.HasSoberSettingsPage;
+
+    public bool HasRosemarySettingsPage => GlobalViewModel.HasRosemarySettingsPage;
+#pragma warning restore CA1822
+
+    private void OnPlayerRuntimeChanged()
+    {
+        if (_disposed)
+            return;
+
+        OnPropertyChanged(nameof(HasSoberSettingsPage));
+        OnPropertyChanged(nameof(HasRosemarySettingsPage));
+        OnPropertyChanged(nameof(IsPlayerInstalled));
+        OnPropertyChanged(nameof(PlayerMenuItemText));
+        OnPropertyChanged(nameof(LaunchButtonText));
+
+        InvalidatePages();
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+
+        _disposed = true;
+        App.PlayerRuntimeChanged -= OnPlayerRuntimeChanged;
     }
 
     private void Navigate(string pageId, Func<string> title, Func<string>? description, Func<object> createViewModel, ObservableCollection<BreadcrumbItemModel>? customBreadcrumbs = null)

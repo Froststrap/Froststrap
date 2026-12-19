@@ -39,6 +39,7 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
 
         App.SyncForceReinstallFromDisk();
         App.ForceReinstallChanged += OnForceReinstallChanged;
+        App.PlayerRuntimeChanged += OnPlayerRuntimeChanged;
     }
 
     public bool AutomaticUpdatesEnabled
@@ -462,8 +463,27 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
                 return;
 
             App.Settings.Prop.LinuxPlayerRuntime = value;
-            _ = Frontend.ShowMessageBox(Strings.Menu_Deployment_LinuxPlayerRuntime_Restart, MessageBoxImage.Information);
+            App.SyncPlayerRuntime();
         }
+    }
+
+#pragma warning disable CA1822 // instance properties so compiled bindings can observe runtime changes
+    public bool PlayerIsExternallyManaged => GlobalViewModel.PlayerIsExternallyManaged;
+
+    public bool PlayerUsesDeploymentApi => GlobalViewModel.PlayerUsesDeploymentApi;
+#pragma warning restore CA1822
+
+    private void OnPlayerRuntimeChanged()
+    {
+        if (_disposed)
+            return;
+
+        OnPropertyChanged(nameof(SelectedLinuxPlayerRuntime));
+        OnPropertyChanged(nameof(PlayerIsExternallyManaged));
+        OnPropertyChanged(nameof(PlayerUsesDeploymentApi));
+        OnPropertyChanged(nameof(IsRobloxInstallationMissing));
+        OnPropertyChanged(nameof(ForceRobloxReinstallation));
+        _ = LoadChannelDeployInfo(App.Settings.Prop.PlayerChannel, false);
     }
 
     public static bool AutomaticallyUpdateSober
@@ -559,6 +579,11 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
 
     private void RefreshBindings()
     {
+        App.SyncPlayerRuntime();
+
+        OnPropertyChanged(nameof(SelectedLinuxPlayerRuntime));
+        OnPropertyChanged(nameof(PlayerIsExternallyManaged));
+        OnPropertyChanged(nameof(PlayerUsesDeploymentApi));
         OnPropertyChanged(nameof(AutomaticUpdatesEnabled));
         OnPropertyChanged(nameof(PreReleaseUpdatesEnabled));
         OnPropertyChanged(nameof(SelectedUpdateCheck));
@@ -965,6 +990,7 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
         if (disposing)
         {
             App.ForceReinstallChanged -= OnForceReinstallChanged;
+            App.PlayerRuntimeChanged -= OnPlayerRuntimeChanged;
 
             _playerCts?.Cancel();
             _playerCts?.Dispose();
