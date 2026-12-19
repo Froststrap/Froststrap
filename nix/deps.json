@@ -30,6 +30,16 @@
     "hash": "sha256-Sm9yLezEGmgXQjngj5dYPb6q3RQTxRe+dIU6w924b84="
   },
   {
+    "pname": "Avalonia.FreeDesktop",
+    "version": "12.2.1",
+    "hash": "sha256-GE6MERQx0F0ZpMPpXwCdPumuHLyQHv9H5IZZjky63bQ="
+  },
+  {
+    "pname": "Avalonia.FreeDesktop.AtSpi",
+    "version": "12.2.1",
+    "hash": "sha256-Xfvt8otXb/D7x27qN1Y51PU57KnSLL855IDrOfgswlw="
+  },
+  {
     "pname": "Avalonia.HarfBuzz",
     "version": "12.2.1",
     "hash": "sha256-Oqb+8itsd7Gwsap+l9sYZGFdYlm+5VrLRJQ8+/avCiY="
@@ -40,11 +50,6 @@
     "hash": "sha256-+uXkgwsHKUpBX7ozs6AVyJdvR/KG6f25SqmyXNi2ZeI="
   },
   {
-    "pname": "Avalonia.Native",
-    "version": "12.2.1",
-    "hash": "sha256-sugP36Hla1GwhxqeDWtTAAeBSmROeaaX0TkF0lyDNGo="
-  },
-  {
     "pname": "Avalonia.Remote.Protocol",
     "version": "12.2.1",
     "hash": "sha256-rybohX1rsTD4HJ2E+ajxzLRqrupzbGhpQzRTUXE4QoE="
@@ -53,6 +58,16 @@
     "pname": "Avalonia.Skia",
     "version": "12.2.1",
     "hash": "sha256-8tBzJTxn9267xM7nSQ4rBkSsdtikgI6SsX7FvAJ7rzA="
+  },
+  {
+    "pname": "Avalonia.Wayland",
+    "version": "12.2.1",
+    "hash": "sha256-Ehx49SuJjMKr+4WNEK16DvhWV3f3+YBfaXDnQ+EDjfI="
+  },
+  {
+    "pname": "Avalonia.X11",
+    "version": "12.2.1",
+    "hash": "sha256-MQVgq2eprf15dTweJzKl4Skl5h24oNJeBGPBCXfNXDE="
   },
   {
     "pname": "AvaloniaUI.DiagnosticsSupport",
@@ -120,9 +135,9 @@
     "hash": "sha256-7WZYKkxCnRr0tXPPdpEo1Rd00HnRcF4vg6kNiRW/t7Q="
   },
   {
-    "pname": "Microsoft.AspNetCore.App.Runtime.osx-arm64",
+    "pname": "Microsoft.AspNetCore.App.Runtime.linux-x64",
     "version": "11.0.0",
-    "hash": "sha256-yFYzNOJ9vY+Omq6eO55Q+ATc1wRT3yTB1DrP54t/7Zk="
+    "hash": "sha256-P0vdElX5zPAqOtImVuFlvYbp8BefGNiM8Px94CsjBZM="
   },
   {
     "pname": "Microsoft.DotNet.ILCompiler",
@@ -150,14 +165,14 @@
     "hash": "sha256-cdXEawFFMdMibLcW6CsablQ0rEoVGpQdN+o04eteHI4="
   },
   {
-    "pname": "Microsoft.NETCore.App.Runtime.NativeAOT.osx-arm64",
+    "pname": "Microsoft.NETCore.App.Runtime.linux-x64",
     "version": "11.0.0",
-    "hash": "sha256-0jgyYyb6cKDyw4i16b/WfR3uOxWeyuXHA2TfrnDJhOc="
+    "hash": "sha256-RY8Kfg3hB+TAiz83W5IM2UJ7u1RjhwGHtfiv/w64Zk8="
   },
   {
-    "pname": "Microsoft.NETCore.App.Runtime.osx-arm64",
+    "pname": "Microsoft.NETCore.App.Runtime.NativeAOT.linux-x64",
     "version": "11.0.0",
-    "hash": "sha256-uik93ADpwsDFAAXBTeHHQg3CCxt3DQzQGJyncvIHvlI="
+    "hash": "sha256-fUJf3gl2mCdLv17MFirL7n27QbpwchUsroab2y62wdA="
   },
   {
     "pname": "Microsoft.Windows.CsWin32",
@@ -195,9 +210,14 @@
     "hash": "sha256-vYdy+wLPnBZFHUWphM0ysBYhwCNLAhkZI9+Ag9Y0Mm8="
   },
   {
-    "pname": "runtime.osx-arm64.Microsoft.DotNet.ILCompiler",
+    "pname": "NWayland",
+    "version": "0.11.0",
+    "hash": "sha256-6I5F9aYQCP7JWsNMCkvUCYvsp20Gn+eYNO2ySuKUuhY="
+  },
+  {
+    "pname": "runtime.linux-x64.Microsoft.DotNet.ILCompiler",
     "version": "11.0.0",
-    "hash": "sha256-ARfKfMroK1qXAoA/KuIAQttOulTnhP0Z9yfdwKw8zM4="
+    "hash": "sha256-d9JQzOYOksi+v6eNNB5DXhNsgl+wwW76Z87qr7XvfW8="
   },
   {
     "pname": "SkiaSharp",
@@ -233,6 +253,11 @@
     "pname": "System.Security.Cryptography.ProtectedData",
     "version": "11.0.0",
     "hash": "sha256-JkXREGxiyfsBR+i57HRyaJqnqATF5lYNlX2s8x9bs34="
+  },
+  {
+    "pname": "Tmds.DBus.Protocol",
+    "version": "0.94.1",
+    "hash": "sha256-T3HQasQOcl/7zxt5hT3ZMhhpWoTyPTb6/IX0d6TJWA8="
   },
   {
     "pname": "Xaml.Behaviors.Interactivity",
