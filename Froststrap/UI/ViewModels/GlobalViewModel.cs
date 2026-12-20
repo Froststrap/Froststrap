@@ -78,8 +78,8 @@ internal static class GlobalViewModel
     /// <summary>Rosemary is a player runtime for Linux and FreeBSD regardless of which runtime is selected.</summary>
     public static bool HasRosemarySettingsPage => IsLinuxOrFreeBSD;
 
-    /// <summary>Studio runs through a compatibility runtime (Wine).</summary>
-    public static bool HasStudioSettingsPage => App.Clients.Studio.RuntimeEnvironment is not null;
+    /// <summary>Studio runs through a compatibility runtime (Wine or Rosemary), whichever one is selected.</summary>
+    public static bool HasStudioSettingsPage => IsLinuxOrFreeBSD;
 
     public static ICommand OpenWebpageCommand => new RelayCommand<string>(OpenWebpage);
 

@@ -266,7 +266,7 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware, ID
 
         SelectedLaunchMode = App.State.Prop.LastLaunchMode;
 
-        App.PlayerRuntimeChanged += OnPlayerRuntimeChanged;
+        App.ClientRuntimesChanged += OnPlayerRuntimeChanged;
     }
 
     private void OnPlayerRuntimeChanged()
@@ -287,7 +287,7 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware, ID
             return;
 
         _disposed = true;
-        App.PlayerRuntimeChanged -= OnPlayerRuntimeChanged;
+        App.ClientRuntimesChanged -= OnPlayerRuntimeChanged;
     }
 
     private void Navigate(string pageId, Func<string> title, Func<string>? description, Func<object> createViewModel, ObservableCollection<BreadcrumbItemModel>? customBreadcrumbs = null)

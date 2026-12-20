@@ -44,7 +44,7 @@ internal abstract class ChannelViewModel : NotifyPropertyChangedViewModel, IDisp
 
         App.SyncForceReinstallFromDisk();
         App.ForceReinstallChanged += OnForceReinstallChanged;
-        App.PlayerRuntimeChanged += OnPlayerRuntimeChanged;
+        App.ClientRuntimesChanged += OnPlayerRuntimeChanged;
     }
 
     public bool AutomaticUpdatesEnabled
@@ -468,7 +468,7 @@ internal abstract class ChannelViewModel : NotifyPropertyChangedViewModel, IDisp
                 return;
 
             App.Settings.Prop.LinuxPlayerRuntime = value;
-            App.SyncPlayerRuntime();
+            App.SyncClientRuntimes();
         }
     }
 
@@ -585,7 +585,7 @@ internal abstract class ChannelViewModel : NotifyPropertyChangedViewModel, IDisp
 
     private void RefreshBindings()
     {
-        App.SyncPlayerRuntime();
+        App.SyncClientRuntimes();
 
         OnPropertyChanged(nameof(SelectedLinuxPlayerRuntime));
         OnPropertyChanged(nameof(PlayerIsExternallyManaged));
@@ -996,7 +996,7 @@ internal abstract class ChannelViewModel : NotifyPropertyChangedViewModel, IDisp
         if (disposing)
         {
             App.ForceReinstallChanged -= OnForceReinstallChanged;
-            App.PlayerRuntimeChanged -= OnPlayerRuntimeChanged;
+            App.ClientRuntimesChanged -= OnPlayerRuntimeChanged;
 
             _playerCts?.Cancel();
             _playerCts?.Dispose();

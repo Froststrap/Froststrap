@@ -7,7 +7,8 @@ using Froststrap.Clients.Model;
 
 namespace Froststrap.Clients.Launchers;
 
-internal sealed class RosemaryLauncher(Func<string?> rosemaryPath) : IClientLauncher
+internal sealed class RosemaryLauncher(Func<string?> rosemaryPath, Func<IReadOnlyDictionary<string, string>> environmentVariables)
+    : IClientLauncher
 {
     public Task<LaunchResult> LaunchAsync(
         ClientInstall install,
@@ -23,14 +24,14 @@ internal sealed class RosemaryLauncher(Func<string?> rosemaryPath) : IClientLaun
             UseShellExecute = false
         };
 
-        foreach (var variable in App.Settings.Prop.RosemaryEnvironmentVariables)
+        var variables = environmentVariables();
+        foreach (var variable in variables)
             startInfo.Environment[variable.Key] = variable.Value;
 
         startInfo.Environment["ROSEMARY_PREFIX"] = "off";
         // ROSEMARY_DECORATIONS is only set when the user enables "Enable Server drawn Window decoration"
-        // on the Rosemary settings page; the value is written to RosemaryEnvironmentVariables there.
-        if (App.Settings.Prop.RosemaryEnvironmentVariables.TryGetValue(
-                "ROSEMARY_DECORATIONS", out var decorations))
+        // in the Rosemary settings; the value is written to the client's environment variables there.
+        if (variables.TryGetValue("ROSEMARY_DECORATIONS", out var decorations))
             startInfo.Environment["ROSEMARY_DECORATIONS"] = decorations;
         startInfo.Environment["ROSEMARY_MENU"] = "none";
         startInfo.Environment["ROSEMARY_SCREEN_REFRESH_RATE"] = "9999";

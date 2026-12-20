@@ -14,6 +14,8 @@ internal sealed class RosemaryPlayerLayout : MacBundlePlayerLayout
 
     public override IReadOnlyList<string> ProcessNames => ["rosemary"];
 
+    public override string? ProcessCommandLineMarker => ExecutableName;
+
     public override string? CrashHandlerProcessName => null;
 
     public override CookieFormat CookieFormat => CookieFormat.RosemaryJar;

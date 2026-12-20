@@ -100,6 +100,7 @@ namespace Froststrap.Models.Persistable
         public bool UpdateRoblox { get; set; } = true;
         public bool AutomaticallyUpdateSober { get; set; } = true;
         public LinuxPlayerRuntime LinuxPlayerRuntime { get; set; } = LinuxPlayerRuntime.Sober;
+        public LinuxStudioRuntime LinuxStudioRuntime { get; set; } = LinuxStudioRuntime.Wine;
         public int MaxThreadDownload { get; set; } = 3;
         public string RobloxDomain { get; set; } = RobloxDefaults.Domain;
         public bool StaticDirectory { get; set; }
@@ -121,6 +122,7 @@ namespace Froststrap.Models.Persistable
         public Dictionary<string, string> StudioEnvironmentVariables { get; set; } = [];
         public string RosemaryVersionTag { get; set; } = string.Empty;
         public Dictionary<string, string> RosemaryEnvironmentVariables { get; set; } = [];
+        public Dictionary<string, string> StudioRosemaryEnvironmentVariables { get; set; } = [];
 
         // Misc Stuff
         public bool ForceLocalData { get; set; }

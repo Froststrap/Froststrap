@@ -6,7 +6,7 @@ using Froststrap.Clients.Model;
 
 namespace Froststrap.Clients.Layouts;
 
-internal sealed class MacBundleStudioLayout : ClientLayoutBase
+internal class MacBundleStudioLayout : ClientLayoutBase
 {
     public override string ClientId => "roblox-mac";
 

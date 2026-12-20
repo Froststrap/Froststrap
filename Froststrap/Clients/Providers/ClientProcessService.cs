@@ -21,6 +21,8 @@ internal class ClientProcessService : IProcessService
     private readonly HashSet<string> _names;
     private readonly bool _prefix;
 
+    private readonly string? _commandLineMarker;
+
     private readonly string? _crashHandlerName;
 
     public ClientProcessService(IClientLayout layout)
@@ -28,6 +30,7 @@ internal class ClientProcessService : IProcessService
         ProcessNames = layout.ProcessNames;
         _crashHandlerName = layout.CrashHandlerProcessName;
         _prefix = layout.MatchProcessNamePrefix;
+        _commandLineMarker = layout.ProcessCommandLineMarker;
         CanFollowRelaunch = layout.Shape != ExecutableShape.FlatExecutable;
         _names = new HashSet<string>(
             layout.ProcessNames.Select(name => Path.GetFileNameWithoutExtension(name)),
@@ -199,12 +202,37 @@ internal class ClientProcessService : IProcessService
         {
             string name = Path.GetFileNameWithoutExtension(process.ProcessName);
 
-            if (_names.Contains(name))
-                return true;
+            bool named = _names.Contains(name)
+                || (_prefix && _names.Any(expected => name.StartsWith(expected, StringComparison.OrdinalIgnoreCase)));
 
-            return _prefix && _names.Any(expected => name.StartsWith(expected, StringComparison.OrdinalIgnoreCase));
+            return named && MatchesCommandLine(process.Id);
         }
         catch
+        {
+            return false;
+        }
+    }
+
+    private bool MatchesCommandLine(int pid)
+    {
+        if (_commandLineMarker is null)
+            return true;
+
+        // only Linux has /proc/<pid>/cmdline. Elsewhere (FreeBSD) the name has to do, so clients sharing a process
+        // name can't be told apart there
+        string path = $"/proc/{pid}/cmdline";
+        if (!File.Exists(path))
+            return true;
+
+        try
+        {
+            return File.ReadAllText(path).Contains(_commandLineMarker, StringComparison.Ordinal);
+        }
+        catch (IOException)
+        {
+            return false; // exited while being read
+        }
+        catch (UnauthorizedAccessException)
         {
             return false;
         }

@@ -80,7 +80,12 @@ internal sealed class RosemaryClient(
     /// <summary>Whether a given tag has a binary installed on disk.</summary>
     public bool IsVersionInstalled(string tag) => File.Exists(VersionAppImage(tag));
 
-    public override IClientLauncher Launcher => _rosemaryLauncher ??= new RosemaryLauncher(ResolveExecutable);
+    public override IClientLauncher Launcher => _rosemaryLauncher ??= new RosemaryLauncher(ResolveExecutable, EnvironmentVariables);
+
+    // the Rosemary binary and version are shared, but the player and Studio each have their own variables
+    private Dictionary<string, string> EnvironmentVariables() => Layout.Target == ClientTarget.Studio
+        ? App.Settings.Prop.StudioRosemaryEnvironmentVariables
+        : App.Settings.Prop.RosemaryEnvironmentVariables;
 
     private string? ResolveExecutable()
     {

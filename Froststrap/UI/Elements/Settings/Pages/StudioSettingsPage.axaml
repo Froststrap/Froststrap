@@ -27,6 +27,16 @@ SPDX-License-Identifier: MPL-2.0
                 Description="{l:Tr Menu_Deployment_Studio_Description}"
                 Margin="0,4,0,4" />
 
+            <controls:OptionControl
+                Header="{l:Tr Menu_Deployment_LinuxStudioRuntime_Title}"
+                Description="{l:Tr Menu_Deployment_LinuxStudioRuntime_Description}"
+                IsVisible="{Binding LinuxStudioRuntimesSupported}">
+                <ComboBox
+                    Width="200"
+                    ItemsSource="{Binding LinuxStudioRuntimeOptions, Mode=OneTime}"
+                    SelectedItem="{Binding SelectedLinuxStudioRuntime, Mode=TwoWay}" />
+            </controls:OptionControl>
+
             <controls:CardExpander
                 Header="{l:Tr Menu_Deployment_OverrideHash_Title}"
                 Description="{l:Tr Menu_Deployment_OverrideHash_Description}"
@@ -208,7 +218,9 @@ SPDX-License-Identifier: MPL-2.0
                 Description="{l:Tr Menu_Channel_StaticDirectory_Description}"
                 IsChecked="{Binding StaticDirectory}" />
 
-            <StackPanel IsVisible="{Binding UsesWineRuntime}">
+            <StackPanel IsVisible="{Binding LinuxStudioRuntimesSupported}">
+                <controls:SectionHeader Title="{l:Tr Common_Wine}" />
+
                 <controls:CardAction
                     Icon="Settings"
                     Header="{l:Tr Menu_LinuxSettings_AdvancedWineSettings}"
@@ -274,6 +286,71 @@ SPDX-License-Identifier: MPL-2.0
                     </controls:CardExpander.HeaderContent>
 
                     <ItemsControl ItemsSource="{Binding EnvironmentVariables.Entries}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <controls:Card Margin="0,4" Padding="16,12" MinHeight="0">
+                                    <Grid ColumnDefinitions="200,*,Auto" ColumnSpacing="8">
+                                        <TextBox
+                                            PlaceholderText="{l:Tr Menu_LinuxSettings_Variable}"
+                                            Text="{Binding Key, UpdateSourceTrigger=PropertyChanged}"
+                                            VerticalContentAlignment="Center" />
+                                        <TextBox
+                                            Grid.Column="1"
+                                            PlaceholderText="{l:Tr Common_Value}"
+                                            Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
+                                            VerticalContentAlignment="Center" />
+                                        <controls:IconButton
+                                            Grid.Column="2"
+                                            Icon="Trash"
+                                            Command="{Binding RemoveCommand}"
+                                            Width="32"
+                                            Height="32"
+                                            MinHeight="32"
+                                            Padding="0"
+                                            VerticalAlignment="Center"
+                                            Classes="Danger"
+                                            ToolTip.Tip="{l:Tr Common_Remove}" />
+                                    </Grid>
+                                </controls:Card>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </controls:CardExpander>
+            </StackPanel>
+
+            <StackPanel IsVisible="{Binding LinuxStudioRuntimesSupported}">
+                <controls:SectionHeader Title="{l:Tr Common_Rosemary}" />
+
+                <controls:OptionControl
+                    Header="{l:Tr Menu_RosemarySettings_VersionManagement_Title}"
+                    Description="{l:Tr Menu_RosemarySettings_VersionManagement_SharedDescription}">
+                    <Button
+                        Content="{l:Tr Menu_RosemarySettings_OpenVersionManagement}"
+                        Command="{Binding OpenRosemaryVersionManagementCommand}" />
+                </controls:OptionControl>
+
+                <controls:ToggleOption
+                    Header="{l:Tr Menu_RosemarySettings_DisableVSync_Title}"
+                    Description="{l:Tr Menu_RosemarySettings_DisableVSync_Description}"
+                    IsChecked="{Binding RosemaryDisableVSync}" />
+
+                <controls:ToggleOption
+                    Header="{l:Tr Menu_RosemarySettings_ServerDrawnWindowDecoration_Title}"
+                    Description="{l:Tr Menu_RosemarySettings_ServerDrawnWindowDecoration_Description}"
+                    IsChecked="{Binding RosemaryServerDrawnWindowDecoration}" />
+
+                <controls:CardExpander
+                    Header="{l:Tr Menu_RosemarySettings_CustomEnvironmentVariables_Title}"
+                    Description="{l:Tr Menu_RosemarySettings_CustomEnvironmentVariables_Description}"
+                    IsExpanded="{Binding RosemaryEnvironmentVariables.HasEntries, Mode=OneWay}"
+                    Classes="NoUserExpansion">
+                    <controls:CardExpander.HeaderContent>
+                        <Button
+                            Content="{l:Tr Menu_LinuxSettings_AddVariable}"
+                            Command="{Binding RosemaryEnvironmentVariables.AddCommand}" />
+                    </controls:CardExpander.HeaderContent>
+
+                    <ItemsControl ItemsSource="{Binding RosemaryEnvironmentVariables.Entries}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <controls:Card Margin="0,4" Padding="16,12" MinHeight="0">

@@ -7,20 +7,62 @@ using System.Windows.Input;
 
 namespace Froststrap.UI.ViewModels.Settings;
 
-/// <summary>Studio deployment and runtime settings.</summary>
+/// <summary>Studio deployment, Wine and Rosemary settings in one place.</summary>
 internal sealed class StudioSettingsViewModel : ChannelViewModel
 {
     public StudioSettingsViewModel() : base(loadPlayer: false, loadStudio: true)
     {
         EnvironmentVariables = new EnvEntryList(App.Settings.Prop.StudioEnvironmentVariables);
+        RosemaryEnvironmentVariables = new EnvEntryList(App.Settings.Prop.StudioRosemaryEnvironmentVariables);
         OpenWineCfgCommand = new RelayCommand(OpenWineCfg);
+        OpenRosemaryVersionManagementCommand = new RelayCommand(RosemarySettings.OpenVersionManagement);
     }
 
-#pragma warning disable CA1822 // instance property so compiled bindings can observe platform availability
-    public bool UsesWineRuntime => App.Clients.Studio.RuntimeEnvironment is not null;
+#pragma warning disable CA1822 // instance properties so compiled bindings can observe platform availability
+    /// <summary>Wine and Rosemary are both Studio runtimes on Linux and FreeBSD, whichever one is selected.</summary>
+    public bool LinuxStudioRuntimesSupported => GlobalViewModel.IsLinuxOrFreeBSD;
 #pragma warning restore CA1822
 
+    public static IReadOnlyList<LinuxStudioRuntime> LinuxStudioRuntimeOptions { get; } = Enum.GetValues<LinuxStudioRuntime>();
+
+    public static LinuxStudioRuntime SelectedLinuxStudioRuntime
+    {
+        get => App.Settings.Prop.LinuxStudioRuntime;
+        set
+        {
+            if (App.Settings.Prop.LinuxStudioRuntime == value)
+                return;
+
+            App.Settings.Prop.LinuxStudioRuntime = value;
+            App.SyncClientRuntimes();
+        }
+    }
+
     public EnvEntryList EnvironmentVariables { get; }
+
+    public EnvEntryList RosemaryEnvironmentVariables { get; }
+
+    public ICommand OpenRosemaryVersionManagementCommand { get; }
+
+    public bool RosemaryDisableVSync
+    {
+        get => RosemarySettings.GetDisableVSync(App.Settings.Prop.StudioRosemaryEnvironmentVariables);
+        set
+        {
+            RosemarySettings.SetDisableVSync(App.Settings.Prop.StudioRosemaryEnvironmentVariables, value);
+            OnPropertyChanged();
+        }
+    }
+
+    public bool RosemaryServerDrawnWindowDecoration
+    {
+        get => RosemarySettings.GetServerDrawnWindowDecoration(App.Settings.Prop.StudioRosemaryEnvironmentVariables);
+        set
+        {
+            RosemarySettings.SetServerDrawnWindowDecoration(App.Settings.Prop.StudioRosemaryEnvironmentVariables, value);
+            OnPropertyChanged();
+        }
+    }
 
     public ICommand OpenWineCfgCommand { get; }
 
@@ -61,7 +103,7 @@ internal sealed class StudioSettingsViewModel : ChannelViewModel
     {
         get
         {
-            if (App.Clients.Studio.RuntimeEnvironment is null) return false;
+            // not tied to the selected runtime, so Wine can still be configured while Studio runs through Rosemary
             string baseWineDir = Clients.Launchers.WineLauncher.WineRoot;
             string wineBinary = Clients.Launchers.WineLauncher.WineExecutable;
             if (!File.Exists(wineBinary)) return false;
