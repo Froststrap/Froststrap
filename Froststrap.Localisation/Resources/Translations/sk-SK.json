@@ -42,7 +42,6 @@
   "Bootstrapper_Status_SkippingMatchmaking": "Preskakujem vyhľadávanie serverov...",
   "Bootstrapper_Status_SoberUpdateComplete": "Aktualizácia v triezvom stave dokončená.",
   "Bootstrapper_Status_Starting": "Spúšťam {product}...",
-  "Bootstrapper_Status_StartingSober": "Začínam triezvy...",
   "Bootstrapper_Status_UninstallingWebView2": "Odinštalovanie WebView2 {0}...",
   "Bootstrapper_Status_UpdatingSober": "Prebieha aktualizácia programu Sober...",
   "Bootstrapper_Status_UpdatingSoberBasic": "Aktualizácia programu Sober ({0}/{1})...",

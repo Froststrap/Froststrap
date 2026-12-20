@@ -42,7 +42,6 @@
   "Bootstrapper_Status_SkippingMatchmaking": "Se omite căutarea serverului...",
   "Bootstrapper_Status_SoberUpdateComplete": "Actualizarea „Sober” s-a încheiat.",
   "Bootstrapper_Status_Starting": "Se pornește {product}...",
-  "Bootstrapper_Status_StartingSober": "Începând cu sobrietatea...",
   "Bootstrapper_Status_UninstallingWebView2": "Se dezinstalează WebView2 {0}...",
   "Bootstrapper_Status_UpdatingSober": "Se actualizează Sober...",
   "Bootstrapper_Status_UpdatingSoberBasic": "Se actualizează Sober ({0}/{1})...",

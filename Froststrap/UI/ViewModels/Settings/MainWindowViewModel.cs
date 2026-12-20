@@ -505,7 +505,7 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware, ID
     public static bool IsPlayerInstalled => App.IsPlayerInstalled;
 
     public static bool IsStudioInstalled => App.IsStudioInstalled;
-    public static string PlayerMenuItemText => App.Clients.Player.LaunchLabel;
+    public static string PlayerMenuItemText => Strings.Common_Player;
 
     public string LaunchButtonText
     {
@@ -513,7 +513,7 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware, ID
         {
             if (SelectedLaunchMode == LaunchMode.Player)
             {
-                string modeName = App.Clients.Player.LaunchLabel;
+                string modeName = Strings.Common_Player;
                 return IsPlayerInstalled
                     ? $"{Strings.Common_SaveAndLaunch} {modeName}"
                     : $"{Strings.Common_SaveAndInstall} {modeName}";

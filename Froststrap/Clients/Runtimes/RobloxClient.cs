@@ -51,8 +51,6 @@ internal class RobloxClient : IRobloxClient
 
     public string DisplayName { get; }
 
-    public virtual string LaunchLabel => Layout.Target == ClientTarget.Studio ? Strings.Common_Studio : Strings.Common_Player;
-
     public virtual string StartingStatus => Strings.Bootstrapper_Status_Starting;
 
     public virtual string DescribeLaunchFailure(string details) =>

@@ -42,7 +42,6 @@
   "Bootstrapper_Status_SkippingMatchmaking": "Serversuche wird übersprungen...",
   "Bootstrapper_Status_SoberUpdateComplete": "Das nüchterne Update ist abgeschlossen.",
   "Bootstrapper_Status_Starting": "{product} wird gestartet...",
-  "Bootstrapper_Status_StartingSober": "Nüchtern anfangen...",
   "Bootstrapper_Status_UninstallingWebView2": "WebView2 {0} wird deinstalliert...",
   "Bootstrapper_Status_UpdatingSober": "Sober wird aktualisiert...",
   "Bootstrapper_Status_UpdatingSoberBasic": "Sober wird aktualisiert ({0}/{1})...",

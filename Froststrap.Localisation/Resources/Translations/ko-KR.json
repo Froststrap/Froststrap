@@ -42,7 +42,6 @@
   "Bootstrapper_Status_SkippingMatchmaking": "서버 검색 건너뛰기...",
   "Bootstrapper_Status_SoberUpdateComplete": "술이 깬 상태에서의 업데이트 완료.",
   "Bootstrapper_Status_Starting": "{product} 시작 중...",
-  "Bootstrapper_Status_StartingSober": "술 없이 시작하기...",
   "Bootstrapper_Status_UninstallingWebView2": "WebView2 {0} 제거 중...",
   "Bootstrapper_Status_UpdatingSober": "Sober 업데이트 중...",
   "Bootstrapper_Status_UpdatingSoberBasic": "Sober 업데이트 중 ({0}/{1})...",

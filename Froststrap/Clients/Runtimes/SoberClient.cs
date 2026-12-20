@@ -53,8 +53,6 @@ internal sealed class SoberClient(
 
     public override ISettingsSync? SettingsSync { get; } = SoberSettingsSync.Shared;
 
-    public override string LaunchLabel => Strings.Common_Sober;
-
     private static FlatpakSource Source => new(FlatpakId);
 
     public override async Task<InstallResult> EnsureInstalledAsync(IInstallReporter reporter)
@@ -142,8 +140,6 @@ internal sealed class SoberClient(
             ? string.Format(CultureInfo.InvariantCulture, Strings.Bootstrapper_Status_UpdatingSoberProgress, progress.Step, progress.StepCount, progress.StepPercent)
             : string.Format(CultureInfo.InvariantCulture, Strings.Bootstrapper_Status_UpdatingSoberBasic, progress.Step, progress.StepCount));
     }
-
-    public override string StartingStatus => Strings.Bootstrapper_Status_StartingSober;
 
     public override string DescribeLaunchFailure(string details) =>
         string.Format(CultureInfo.InvariantCulture, Strings.Sober_LaunchFailed, FlatpakId, details);

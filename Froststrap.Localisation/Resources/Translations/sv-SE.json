@@ -42,7 +42,6 @@
   "Bootstrapper_Status_SkippingMatchmaking": "Hoppar över serversökningen...",
   "Bootstrapper_Status_SoberUpdateComplete": "Uppdateringen av Sober är klar.",
   "Bootstrapper_Status_Starting": "Startar {product}...",
-  "Bootstrapper_Status_StartingSober": "Att börja nykter...",
   "Bootstrapper_Status_UninstallingWebView2": "Avinstallerar WebView2 {0}...",
   "Bootstrapper_Status_UpdatingSober": "Uppdaterar Sober...",
   "Bootstrapper_Status_UpdatingSoberBasic": "Uppdaterar Sober ({0}/{1})...",

@@ -42,7 +42,6 @@
   "Bootstrapper_Status_SkippingMatchmaking": "サーバーの検索をスキップ中...",
   "Bootstrapper_Status_SoberUpdateComplete": "「Sober」のアップデートが完了しました。",
   "Bootstrapper_Status_Starting": "{product}の起動を開始します...",
-  "Bootstrapper_Status_StartingSober": "酒を断って…",
   "Bootstrapper_Status_UninstallingWebView2": "WebView2 {0} をアンインストールしています...",
   "Bootstrapper_Status_UpdatingSober": "Soberの更新中...",
   "Bootstrapper_Status_UpdatingSoberBasic": "Sober の更新中 ({0}/{1})...",

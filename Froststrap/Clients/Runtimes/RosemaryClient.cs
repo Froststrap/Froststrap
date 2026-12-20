@@ -105,8 +105,6 @@ internal sealed class RosemaryClient(
         return FindOnPath();
     }
 
-    public override string LaunchLabel => Strings.Common_Rosemary;
-
     public override string DescribeLaunchFailure(string details) =>
         string.Format(CultureInfo.InvariantCulture, Strings.Rosemary_LaunchFailed, details);
 

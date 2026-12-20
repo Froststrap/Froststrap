@@ -42,7 +42,6 @@
   "Bootstrapper_Status_SkippingMatchmaking": "Παράλειψη αναζήτησης διακομιστή...",
   "Bootstrapper_Status_SoberUpdateComplete": "Η ενημέρωση «Sober» ολοκληρώθηκε.",
   "Bootstrapper_Status_Starting": "Έναρξη {product}...",
-  "Bootstrapper_Status_StartingSober": "Ξεκινώντας νηφάλιος...",
   "Bootstrapper_Status_UninstallingWebView2": "Απεγκατάσταση του WebView2 {0}...",
   "Bootstrapper_Status_UpdatingSober": "Ενημέρωση του Sober...",
   "Bootstrapper_Status_UpdatingSoberBasic": "Ενημέρωση του Sober ({0}/{1})...",
