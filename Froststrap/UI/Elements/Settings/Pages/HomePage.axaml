@@ -552,11 +552,13 @@ SPDX-License-Identifier: MPL-2.0
 
                 <Grid MinHeight="200">
                     <ScrollViewer
+                        Margin="{x:Static controls:GameCard.PopOverhangOffset}"
                         HorizontalScrollBarVisibility="Disabled"
                         VerticalScrollBarVisibility="Disabled">
                         <ItemsControl
                             ItemsSource="{Binding RecentGames}"
-                            ItemTemplate="{StaticResource RecentGameTemplate}">
+                            ItemTemplate="{StaticResource RecentGameTemplate}"
+                            Padding="{x:Static controls:GameCard.PopOverhang}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
                                     <WrapPanel />

@@ -443,11 +443,12 @@ SPDX-License-Identifier: MPL-2.0
                         <ui:TabItemHelper.Icon>
                             <ic:Lucide Icon="RotateCcwClock" />
                         </ui:TabItemHelper.Icon>
-                        <Grid ClipToBounds="True">
+                        <Grid ClipToBounds="True" Margin="{x:Static controls:GameCard.PopOverhangOffset}">
                             <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                                 <ItemsControl
                                     ItemsSource="{Binding RecentGames}"
-                                    ItemTemplate="{StaticResource GameCardTemplate}">
+                                    ItemTemplate="{StaticResource GameCardTemplate}"
+                                    Padding="{x:Static controls:GameCard.PopOverhang}">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
                                             <WrapPanel />
@@ -494,11 +495,12 @@ SPDX-License-Identifier: MPL-2.0
                         <ui:TabItemHelper.Icon>
                             <ic:Lucide Icon="GamepadDirectional" />
                         </ui:TabItemHelper.Icon>
-                        <Grid ClipToBounds="True">
+                        <Grid ClipToBounds="True" Margin="{x:Static controls:GameCard.PopOverhangOffset}">
                             <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                                 <ItemsControl
                                     ItemsSource="{Binding RecommendedGames}"
-                                    ItemTemplate="{StaticResource GameCardTemplate}">
+                                    ItemTemplate="{StaticResource GameCardTemplate}"
+                                    Padding="{x:Static controls:GameCard.PopOverhang}">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
                                             <WrapPanel />
@@ -555,11 +557,12 @@ SPDX-License-Identifier: MPL-2.0
                         <ui:TabItemHelper.Icon>
                             <ic:Lucide Icon="Star" />
                         </ui:TabItemHelper.Icon>
-                        <Grid ClipToBounds="True">
+                        <Grid ClipToBounds="True" Margin="{x:Static controls:GameCard.PopOverhangOffset}">
                             <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                                 <ItemsControl
                                     ItemsSource="{Binding FavoriteGames}"
-                                    ItemTemplate="{StaticResource GameCardTemplate}">
+                                    ItemTemplate="{StaticResource GameCardTemplate}"
+                                    Padding="{x:Static controls:GameCard.PopOverhang}">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
                                             <WrapPanel />

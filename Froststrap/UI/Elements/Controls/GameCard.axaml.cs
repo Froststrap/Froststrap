@@ -7,9 +7,9 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Transformation;
-using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Froststrap.Localisation;
 using Froststrap.Models;
@@ -48,15 +48,19 @@ namespace Froststrap.UI.Elements.Controls
     internal sealed partial class GameCard : UserControl
     {
         private const double PopScale = 1.08;
+        private const double PlayBarHeight = 50;
+
+        public static Thickness PopOverhang { get; } = new(8, 0, 8, 76);
+
+        public static Thickness PopOverhangOffset { get; } = new(-8, 0, -8, 0);
 
         public static readonly StyledProperty<bool> ShowDetailsProperty =
             AvaloniaProperty.Register<GameCard, bool>(nameof(ShowDetails));
 
         private static readonly ITransform PopTransform = TransformOperations.Parse($"scale({PopScale})");
 
-        private readonly DispatcherTimer _closeTimer;
-        private readonly Panel? _playBarHost;
-        private bool _barOpen;
+        private bool _popped;
+        private bool _settingBarHeight;
         private readonly MenuFlyout _flyout;
         private readonly MenuItem _join;
         private readonly MenuItem _rejoin;
@@ -103,18 +107,8 @@ namespace Froststrap.UI.Elements.Controls
 
             _flyout.Opening += (_, _) => RefreshItems();
 
-            _playBarHost = PlayBar.Parent as Panel;
-            PlayBar.PointerEntered += (_, _) => StopCloseTimer();
-            PlayBar.PointerExited += (_, _) => StartCloseTimer();
             PlayButton.Click += OnPlayButtonClick;
-
-            _closeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(160) };
-            _closeTimer.Tick += (_, _) =>
-            {
-                StopCloseTimer();
-                if (!IsPointerOver && !PlayBar.IsPointerOver)
-                    ClosePop();
-            };
+            PlayBar.PropertyChanged += OnPlayBarPropertyChanged;
 
             AddHandler(PointerPressedEvent, OnPointerPressed, RoutingStrategies.Tunnel);
         }
@@ -165,66 +159,90 @@ namespace Froststrap.UI.Elements.Controls
         protected override void OnPointerEntered(PointerEventArgs e)
         {
             base.OnPointerEntered(e);
-            StopCloseTimer();
-            RenderTransform = PopTransform;
-            SetContainerZIndex(100);
-            SetSiblingsDimmed(true);
-            OpenPlayBar();
+            OpenPop();
         }
 
         protected override void OnPointerExited(PointerEventArgs e)
         {
             base.OnPointerExited(e);
-            StartCloseTimer();
+            ClosePop();
         }
 
         protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
         {
+            var transitions = PlayBar.Transitions;
+            PlayBar.Transitions = null;
             ClosePop();
+            PlayBar.Transitions = transitions;
+
             base.OnDetachedFromVisualTree(e);
         }
 
-        private void OpenPlayBar()
+        private void OpenPop()
         {
-            var layer = OverlayLayer.GetOverlayLayer(this);
-            if (layer == null)
+            if (_popped)
                 return;
 
-            double width = CardButton.Bounds.Width;
-            if (width <= 0 || CardButton.TranslatePoint(new Point(0, CardButton.Bounds.Height), layer) is not { } anchor)
-                return;
+            _popped = true;
 
-            if (!_barOpen)
-            {
-                _playBarHost?.Children.Remove(PlayBar);
-                layer.Children.Add(PlayBar);
-                _barOpen = true;
-            }
-
-            PlayBar.Width = width * PopScale;
-            PlayBar.Height = 58 * PopScale;
-            Canvas.SetLeft(PlayBar, anchor.X);
-            Canvas.SetTop(PlayBar, anchor.Y - 1);
             PlayBar.IsVisible = true;
+            PopBacking.IsVisible = true;
+            SetBarHeight(PlayBarHeight);
+
+            RenderTransform = PopTransform;
+            SetContainerZIndex(100);
+            SetSiblingsDimmed(true);
         }
 
         private void ClosePop()
         {
-            StopCloseTimer();
-            PlayBar.IsVisible = false;
+            if (!_popped)
+                return;
 
-            if (_barOpen)
-            {
-                if (PlayBar.Parent is Panel layer)
-                    layer.Children.Remove(PlayBar);
+            _popped = false;
 
-                _playBarHost?.Children.Add(PlayBar);
-                _barOpen = false;
-            }
+            SetBarHeight(0);
+
+            if (PlayBar.Height <= 0)
+                FinishClose();
 
             RenderTransform = null;
-            SetContainerZIndex(0);
             SetSiblingsDimmed(false);
+        }
+
+        private void SetBarHeight(double height)
+        {
+            _settingBarHeight = true;
+            try
+            {
+                PlayBar.Height = height;
+            }
+            finally
+            {
+                _settingBarHeight = false;
+            }
+        }
+
+        private void FinishClose()
+        {
+            PlayBar.IsVisible = false;
+            PopBacking.IsVisible = false;
+            SetContainerZIndex(0);
+        }
+
+        private void OnPlayBarPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+        {
+            if (e.Property != HeightProperty)
+                return;
+
+            double height = PlayBar.Height;
+
+            double scale = LayoutHelper.GetLayoutScale(this);
+            double overhang = LayoutHelper.RoundLayoutValueUp(height, scale);
+            Margin = new Thickness(0, 0, 0, -overhang);
+
+            if (!_settingBarHeight && height <= 0 && !_popped)
+                FinishClose();
         }
 
         private void SetSiblingsDimmed(bool dimmed)
@@ -240,17 +258,6 @@ namespace Froststrap.UI.Elements.Controls
                 if (child is StyledElement { DataContext: QuickPlayGameItem })
                     child.Opacity = dimmed ? 0.55 : 1;
             }
-        }
-
-        private void StartCloseTimer()
-        {
-            _closeTimer.Stop();
-            _closeTimer.Start();
-        }
-
-        private void StopCloseTimer()
-        {
-            _closeTimer.Stop();
         }
 
         private void SetContainerZIndex(int value)
