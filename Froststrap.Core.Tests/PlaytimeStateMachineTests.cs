@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
+using Froststrap.Enums;
 using Froststrap.Models.APIs.Roblox;
 using Froststrap.Services;
 using Xunit;
@@ -25,7 +26,7 @@ public sealed class PlaytimeStateMachineTests
         var presence = new UserPresence
         {
             UserId = 123,
-            UserPresenceType = 2, // InGame
+            UserPresenceType = UserPresenceType.InGame,
             UniverseId = 456,
             PlaceId = 789
         };
@@ -47,7 +48,7 @@ public sealed class PlaytimeStateMachineTests
         var presence = new UserPresence
         {
             UserId = 123,
-            UserPresenceType = 2,
+            UserPresenceType = UserPresenceType.InGame,
             UniverseId = 456,
             PlaceId = 789
         };
@@ -63,7 +64,7 @@ public sealed class PlaytimeStateMachineTests
         var presence2 = new UserPresence
         {
             UserId = 123,
-            UserPresenceType = 2,
+            UserPresenceType = UserPresenceType.InGame,
             UniverseId = 456,
             PlaceId = 999 // different place, same universe
         };
@@ -83,7 +84,7 @@ public sealed class PlaytimeStateMachineTests
         var presence1 = new UserPresence
         {
             UserId = 123,
-            UserPresenceType = 2,
+            UserPresenceType = UserPresenceType.InGame,
             UniverseId = 456,
             PlaceId = 789
         };
@@ -96,7 +97,7 @@ public sealed class PlaytimeStateMachineTests
         var presence2 = new UserPresence
         {
             UserId = 123,
-            UserPresenceType = 2,
+            UserPresenceType = UserPresenceType.InGame,
             UniverseId = 999,
             PlaceId = 888
         };
@@ -118,7 +119,7 @@ public sealed class PlaytimeStateMachineTests
         var presence = new UserPresence
         {
             UserId = 123,
-            UserPresenceType = 2, // InGame
+            UserPresenceType = UserPresenceType.InGame,
             UniverseId = null,
             PlaceId = 789
         };
@@ -138,7 +139,7 @@ public sealed class PlaytimeStateMachineTests
         var presence = new UserPresence
         {
             UserId = 123,
-            UserPresenceType = 2,
+            UserPresenceType = UserPresenceType.InGame,
             UniverseId = 456,
             PlaceId = 789
         };
@@ -150,7 +151,7 @@ public sealed class PlaytimeStateMachineTests
         var presenceOffline = new UserPresence
         {
             UserId = 123,
-            UserPresenceType = 0, // Offline
+            UserPresenceType = UserPresenceType.Offline,
             UniverseId = null,
             PlaceId = null
         };
@@ -166,7 +167,7 @@ public sealed class PlaytimeStateMachineTests
         var presence = new UserPresence
         {
             UserId = 123,
-            UserPresenceType = 2,
+            UserPresenceType = UserPresenceType.InGame,
             UniverseId = 456,
             PlaceId = 789
         };
@@ -178,7 +179,7 @@ public sealed class PlaytimeStateMachineTests
         var presence2 = new UserPresence
         {
             UserId = 123,
-            UserPresenceType = 2,
+            UserPresenceType = UserPresenceType.InGame,
             UniverseId = 456,
             PlaceId = 789
         };
@@ -189,7 +190,7 @@ public sealed class PlaytimeStateMachineTests
         var presenceOffline = new UserPresence
         {
             UserId = 123,
-            UserPresenceType = 0,
+            UserPresenceType = UserPresenceType.Offline,
             UniverseId = null,
             PlaceId = null
         };
@@ -210,7 +211,7 @@ public sealed class PlaytimeStateMachineTests
         var presence = new UserPresence
         {
             UserId = 123,
-            UserPresenceType = 3, // In Studio
+            UserPresenceType = UserPresenceType.InStudio,
             UniverseId = 456,
             PlaceId = 789
         };
@@ -226,7 +227,7 @@ public sealed class PlaytimeStateMachineTests
         var presence = new UserPresence
         {
             UserId = 123,
-            UserPresenceType = 1, // Online
+            UserPresenceType = UserPresenceType.Online,
             UniverseId = 456,
             PlaceId = 789
         };
@@ -242,7 +243,7 @@ public sealed class PlaytimeStateMachineTests
         var presence = new UserPresence
         {
             UserId = 123,
-            UserPresenceType = 2,
+            UserPresenceType = UserPresenceType.InGame,
             UniverseId = 456,
             PlaceId = 789
         };
@@ -254,7 +255,7 @@ public sealed class PlaytimeStateMachineTests
         var presenceOffline = new UserPresence
         {
             UserId = 123,
-            UserPresenceType = 0,
+            UserPresenceType = UserPresenceType.Offline,
             UniverseId = null,
             PlaceId = null
         };
@@ -265,7 +266,7 @@ public sealed class PlaytimeStateMachineTests
         var presence3 = new UserPresence
         {
             UserId = 123,
-            UserPresenceType = 2,
+            UserPresenceType = UserPresenceType.InGame,
             UniverseId = 456,
             PlaceId = 789
         };
@@ -283,7 +284,7 @@ public sealed class PlaytimeStateMachineTests
         var presence = new UserPresence
         {
             UserId = 123,
-            UserPresenceType = 2,
+            UserPresenceType = UserPresenceType.InGame,
             UniverseId = 456,
             PlaceId = 789
         };
@@ -314,7 +315,7 @@ public sealed class PlaytimeStateMachineTests
         var presence = new UserPresence
         {
             UserId = 123,
-            UserPresenceType = 2,
+            UserPresenceType = UserPresenceType.InGame,
             UniverseId = 456,
             PlaceId = 789
         };
@@ -337,7 +338,7 @@ public sealed class PlaytimeStateMachineTests
         var presence = new UserPresence
         {
             UserId = 123,
-            UserPresenceType = 2,
+            UserPresenceType = UserPresenceType.InGame,
             UniverseId = 456,
             PlaceId = 789
         };
