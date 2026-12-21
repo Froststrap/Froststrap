@@ -8,7 +8,6 @@ using Avalonia.Media;
 
 using Froststrap.Enums;
 using Froststrap.Extensions;
-using Froststrap.Integrations.OverlayModules;
 using Froststrap.Models.Overlay;
 using Froststrap.UI.ViewModels.Overlay;
 

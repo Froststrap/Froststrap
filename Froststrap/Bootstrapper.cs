@@ -499,7 +499,9 @@ internal sealed class Bootstrapper : IDisposable
         if (!(App.Settings.Prop.EnableActivityTracking
             || App.Settings.Prop.EnableWindowManipulation
             || App.Settings.Prop.FullscreenMode == FullscreenMode.Borderless
+#if OVERLAY
             || App.Settings.Prop.EnableOverlay
+#endif
             || App.LaunchSettings.TestModeFlag.Active
             || autoclosePids.Count > 0))
             return;

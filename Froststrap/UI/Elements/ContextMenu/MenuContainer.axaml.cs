@@ -8,7 +8,9 @@ using Avalonia.Input.Platform;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using Froststrap.Integrations;
+#if OVERLAY
 using Froststrap.Integrations.OverlayModules;
+#endif
 using Froststrap.UI.Localisation;
 using Froststrap.UI.ViewModels;
 
@@ -78,7 +80,9 @@ namespace Froststrap.UI.Elements.ContextMenu
         {
             this.session = session;
 
+#if OVERLAY
             KeyOverlayService.SessionEnabledChanged += KeyOverlayService_SessionEnabledChanged;
+#endif
 
             if (ActivityWatcher is not null)
             {
@@ -110,13 +114,21 @@ namespace Froststrap.UI.Elements.ContextMenu
                     {
                         if (App.Settings.Prop.PlaytimeCounter) StartTotalPlaytimeTimer();
 
+#if OVERLAY
                         GameHistoryMenuItem?.SetValue(MenuItem.IsVisibleProperty, App.Settings.Prop.ShowGameHistoryMenu && session?.Overlay is not null);
+#else
+                        GameHistoryMenuItem?.SetValue(MenuItem.IsVisibleProperty, false);
+#endif
 
                         SoftkeyMenuItem?.IsVisible = App.Settings.Prop.SoftKeyEnabled && session?.Softkey != null && GlobalViewModel.IsWindows;
                         SoftkeyMenuItem?.IsChecked = true;
 
+#if OVERLAY
                         KeyOverlayMenuItem?.IsVisible = App.Settings.Prop.KeyOverlayEnabled && session?.Overlay is not null;
                         KeyOverlayMenuItem?.IsChecked = KeyOverlayService.SessionEnabled;
+#else
+                        KeyOverlayMenuItem?.IsVisible = false;
+#endif
                     }
 
                     if (RichPresenceMenuItem != null)
@@ -222,16 +234,20 @@ namespace Froststrap.UI.Elements.ContextMenu
 
         private void KeyOverlayMenuItem_Click(object? sender, EventArgs e)
         {
+#if OVERLAY
             if (sender is NativeMenuItem item)
                 KeyOverlayService.SetSessionEnabled(item.IsChecked);
+#endif
         }
 
+#if OVERLAY
         private void KeyOverlayService_SessionEnabledChanged(object? sender, bool enabled) =>
             Dispatcher.UIThread.Post(() =>
             {
                 if (KeyOverlayMenuItem is not null)
                     KeyOverlayMenuItem.IsChecked = enabled;
             });
+#endif
 
         private async void InviteDeeplinkMenuItem_Click(object? sender, EventArgs e)
         {

@@ -12,5 +12,10 @@ SPDX-License-Identifier: MPL-2.0
     <DefineConstants Condition="$([MSBuild]::IsOSPlatform('Linux'))">$(DefineConstants);__linux__</DefineConstants>
     <DefineConstants Condition="$([MSBuild]::IsOSPlatform('OSX'))">$(DefineConstants);__APPLE__</DefineConstants>
     <DefineConstants Condition="$([MSBuild]::IsOSPlatform('FreeBSD'))">$(DefineConstants);__FreeBSD__</DefineConstants>
+
+    <!-- The in-game overlay is only implemented for Windows and macOS for now. -->
+    <OverlaySupported Condition="$([MSBuild]::IsOSPlatform('Windows')) or $([MSBuild]::IsOSPlatform('OSX'))">true</OverlaySupported>
+    <OverlaySupported Condition="'$(OverlaySupported)' == ''">false</OverlaySupported>
+    <DefineConstants Condition="'$(OverlaySupported)' == 'true'">$(DefineConstants);OVERLAY</DefineConstants>
   </PropertyGroup>
 </Project>

@@ -22,6 +22,13 @@ namespace Froststrap.UI.ViewModels.Settings;
 
 internal sealed class IntegrationsViewModel : NotifyPropertyChangedViewModel
 {
+    public static bool OverlaySupported =>
+#if OVERLAY
+        true;
+#else
+        false;
+#endif
+
     public CloudSettingsViewModel Cloud { get; } = new();
     public ICommand AddIntegrationCommand { get; } = new RelayCommand(AddIntegration);
 

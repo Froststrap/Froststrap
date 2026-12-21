@@ -37,6 +37,45 @@ SPDX-License-Identifier: MPL-2.0
     <AvaloniaResource Include="Resources/**" />
   </ItemGroup>
 
+  <!-- Strip the in-game overlay from platforms where it is not implemented yet. -->
+  <ItemGroup Condition="'$(OverlaySupported)' != 'true'">
+    <Compile Remove="Integrations/Overlay/**/*.cs" />
+    <Compile Remove="Integrations/OverlayModules/KeyOverlayService.cs" />
+    <Compile Remove="Integrations/OverlayModules/OverlaySearchBarService.cs" />
+    <Compile Remove="UI/Elements/Overlay/Windows/**/*.cs" />
+    <Compile Remove="UI/Elements/Overlay/OverlayToggle.cs" />
+    <Compile Remove="UI/Elements/Overlay/Controls/BadgeTracker.axaml.cs" />
+    <Compile Remove="UI/Elements/Overlay/Controls/DockHintLayer.cs" />
+    <Compile Remove="UI/Elements/Overlay/Controls/FriendActivity.axaml.cs" />
+    <Compile Remove="UI/Elements/Overlay/Controls/GameHistory.axaml.cs" />
+    <Compile Remove="UI/Elements/Overlay/Controls/JoinByLink.axaml.cs" />
+    <Compile Remove="UI/Elements/Overlay/Controls/Notes.axaml.cs" />
+    <Compile Remove="UI/Elements/Overlay/Controls/OverlayPanel.axaml.cs" />
+    <Compile Remove="UI/Elements/Overlay/Controls/UserCard.axaml.cs" />
+    <Compile Remove="UI/Elements/Overlay/SearchTabs/PeopleBrowser.axaml.cs" />
+    <Compile Remove="UI/ViewModels/Overlay/GameOverlayViewModel.cs" />
+    <Compile Remove="UI/ViewModels/Overlay/OverlaySearchBarViewModel.cs" />
+    <Compile Remove="UI/ViewModels/Overlay/Controls/BadgeTrackerViewModel.cs" />
+    <Compile Remove="UI/ViewModels/Overlay/Controls/FriendActivityViewModel.cs" />
+    <Compile Remove="UI/ViewModels/Overlay/Controls/GameHistoryViewModel.cs" />
+    <Compile Remove="UI/ViewModels/Overlay/Controls/GameStatusViewModel.cs" />
+    <Compile Remove="UI/ViewModels/Overlay/Controls/JoinByLinkViewModel.cs" />
+    <Compile Remove="UI/ViewModels/Overlay/Controls/NotesViewModel.cs" />
+    <Compile Remove="UI/ViewModels/Overlay/Controls/OnlineStatusViewModel.cs" />
+    <Compile Remove="UI/ViewModels/Overlay/Controls/VisibilityViewModel.cs" />
+    <Compile Remove="UI/ViewModels/Overlay/SearchTabs/PeopleBrowserViewModel.cs" />
+
+    <AvaloniaXaml Remove="UI/Elements/Overlay/Windows/**/*.axaml" />
+    <AvaloniaXaml Remove="UI/Elements/Overlay/Controls/BadgeTracker.axaml" />
+    <AvaloniaXaml Remove="UI/Elements/Overlay/Controls/FriendActivity.axaml" />
+    <AvaloniaXaml Remove="UI/Elements/Overlay/Controls/GameHistory.axaml" />
+    <AvaloniaXaml Remove="UI/Elements/Overlay/Controls/JoinByLink.axaml" />
+    <AvaloniaXaml Remove="UI/Elements/Overlay/Controls/Notes.axaml" />
+    <AvaloniaXaml Remove="UI/Elements/Overlay/Controls/OverlayPanel.axaml" />
+    <AvaloniaXaml Remove="UI/Elements/Overlay/Controls/UserCard.axaml" />
+    <AvaloniaXaml Remove="UI/Elements/Overlay/SearchTabs/PeopleBrowser.axaml" />
+  </ItemGroup>
+
   <!-- NuGet packages -->
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="12.2.1" />

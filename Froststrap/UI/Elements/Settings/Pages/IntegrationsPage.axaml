@@ -140,12 +140,15 @@
                 </StackPanel>
             </controls:CardExpander>
 
-            <controls:SectionHeader Title="{l:Tr Menu_Integrations_Overlay_Title}" />
+            <controls:SectionHeader
+                Title="{l:Tr Menu_Integrations_Overlay_Title}"
+                IsVisible="{x:Static vm:IntegrationsViewModel.OverlaySupported}" />
 
             <controls:CardExpander
                 Classes="NoUserExpansion"
                 Description="{l:Tr Menu_Integrations_EnableOverlay_Description}"
                 Header="{l:Tr Menu_Integrations_EnableOverlay_Title}"
+                IsVisible="{x:Static vm:IntegrationsViewModel.OverlaySupported}"
                 IsExpanded="{Binding EnableOverlay, Mode=OneWay}">
                 <controls:CardExpander.HeaderContent>
                     <ToggleSwitch IsChecked="{Binding EnableOverlay, Mode=TwoWay}" />
