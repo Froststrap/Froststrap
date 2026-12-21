@@ -6,6 +6,7 @@ SPDX-License-Identifier: MPL-2.0
 
 <base:AvaloniaWindow
     x:Class="Froststrap.UI.Elements.Settings.MainWindow"
+    x:Name="RootWindow"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:base="using:Froststrap.UI.Elements.Base"
@@ -15,6 +16,7 @@ SPDX-License-Identifier: MPL-2.0
     xmlns:local="using:Froststrap.UI.Elements.Settings"
     xmlns:enums="using:Froststrap.Enums"
     xmlns:l="using:Froststrap.UI.Localisation"
+    xmlns:resources="using:Froststrap.Localisation"
     xmlns:ui="using:FluentAvalonia.UI.Controls"
     xmlns:vm="using:Froststrap.UI.ViewModels.Settings"
     Title="{l:Tr Menu_Title}"
@@ -147,7 +149,12 @@ SPDX-License-Identifier: MPL-2.0
                             IsVisible="{Binding ShowPageTitle}" />
                     </StackPanel>
                 </StackPanel>
-                <local:AccountSelectorView Grid.Column="2" PhotoPosition="Right" DropdownDirection="Down" />
+                <local:AccountSelectorView
+                    Grid.Column="2"
+                    PhotoPosition="Right"
+                    DropdownDirection="Down"
+                    IsVisible="{Binding #RootWindow.DataContext.ShowTopAccountSelector}"
+                />
             </Grid>
         </Border>
 
@@ -158,7 +165,13 @@ SPDX-License-Identifier: MPL-2.0
             ItemInvoked="NavView_ItemInvoked"
             OpenPaneLength="220">
             <ui:FANavigationView.MenuItems>
-                <ui:FANavigationViewItem Content="{l:Tr Menu_Integrations_Title}" Tag="integrations">
+                <ui:FANavigationViewItem Content="{x:Static resources:Strings.Menu_Home_Title}" Tag="home">
+                    <ui:FANavigationViewItem.Icon>
+                        <ic:Lucide Icon="House" />
+                    </ui:FANavigationViewItem.Icon>
+                </ui:FANavigationViewItem>
+
+                <ui:FANavigationViewItem Content="{x:Static resources:Strings.Menu_Integrations_Title}" Tag="integrations">
                     <ui:FANavigationViewItem.Icon>
                         <ic:Lucide Icon="Plus" />
                     </ui:FANavigationViewItem.Icon>

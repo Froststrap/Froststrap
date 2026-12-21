@@ -38,6 +38,7 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware
 
     private static readonly Dictionary<string, LucideIconNames> _pageIconMap = new()
     {
+        ["home"] = LucideIconNames.House,
         ["integrations"] = LucideIconNames.Plus,
         ["bootstrapper"] = LucideIconNames.Play,
         ["linuxsettings"] = LucideIconNames.Settings,
@@ -98,7 +99,17 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware
     private LaunchMode _selectedLaunchMode = LaunchMode.Player;
 
     private string _selectedPage = "integrations";
-    public string SelectedPage { get => _selectedPage; set => SetProperty(ref _selectedPage, value); }
+    public string SelectedPage
+    {
+        get => _selectedPage;
+        set
+        {
+            if (SetProperty(ref _selectedPage, value))
+                OnPropertyChanged(nameof(ShowTopAccountSelector));
+        }
+    }
+
+    public bool ShowTopAccountSelector => SelectedPage != "home";
 
     private LocalizedText _currentPageTitle = new(() => Strings.Menu_Integrations_Title);
     public string CurrentPageTitle => _currentPageTitle.ToString();
@@ -137,6 +148,7 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware
 
     public ICommand SetLaunchModeCommand { get; }
 
+    public IRelayCommand NavigateToHomeCommand { get; }
     public IRelayCommand NavigateToIntegrationsCommand { get; }
     public IRelayCommand NavigateToBootstrapperCommand { get; }
     public IRelayCommand NavigateToLinuxSettingsCommand { get; }
@@ -181,6 +193,7 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware
 
         _pageFactories = new()
         {
+            ["home"] = () => new HomeViewModel(),
             ["integrations"] = () => new IntegrationsViewModel(),
             ["bootstrapper"] = () => new BootstrapperViewModel(),
             ["linuxsettings"] = () => new LinuxSettingsViewModel(),
@@ -198,6 +211,7 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware
             ["custommods"] = () => new ModsViewModel()
         };
 
+        NavigateToHomeCommand = new RelayCommand(() => Navigate("home", () => Strings.Menu_Home_Title, () => Strings.Menu_Home_Description, _pageFactories["home"]));
         NavigateToIntegrationsCommand = new RelayCommand(() => Navigate("integrations", () => Strings.Menu_Integrations_Title, () => Strings.Menu_Integrations_Description, _pageFactories["integrations"]));
         NavigateToBootstrapperCommand = new RelayCommand(() => Navigate("bootstrapper", () => Strings.Menu_Bootstrapper_Title, () => Strings.Menu_Bootstrapper_Description, _pageFactories["bootstrapper"]));
         NavigateToLinuxSettingsCommand = new RelayCommand(() => Navigate("linuxsettings", () => Strings.Menu_LinuxSettings_Title, null, _pageFactories["linuxsettings"]));
@@ -257,7 +271,7 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware
         if (lastPageName != null)
             NavigateToLastPage(lastPageName);
         else
-            NavigateToIntegrationsCommand.Execute(null);
+            NavigateToHomeCommand.Execute(null);
 
         SelectedLaunchMode = App.State.Prop.LastLaunchMode;
     }
@@ -343,6 +357,9 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware
     {
         switch (pageTypeName)
         {
+            case "Froststrap.UI.ViewModels.Settings.HomeViewModel":
+                NavigateToHomeCommand.Execute(null);
+                break;
             case "Froststrap.UI.ViewModels.Settings.IntegrationsViewModel":
                 NavigateToIntegrationsCommand.Execute(null);
                 break;

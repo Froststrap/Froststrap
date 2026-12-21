@@ -65,6 +65,11 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
 
     public static WindowNotificationManager? NotificationManager { get; private set; }
 
+    public static void NavigateToIntegrations()
+    {
+        Instance?._viewModel?.NavigateToIntegrationsCommand.Execute(null);
+    }
+
     private static Models.Persistable.WindowState State => App.State.Prop.SettingsWindow;
     private readonly MainWindowViewModel? _viewModel;
 
@@ -363,6 +368,7 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
     {
         return pageTag switch
         {
+            "home" => () => _viewModel?.NavigateToHomeCommand.Execute(null),
             "integrations" => () => _viewModel?.NavigateToIntegrationsCommand.Execute(null),
             "bootstrapper" => () => _viewModel?.NavigateToBootstrapperCommand.Execute(null),
             "linuxsettings" => () => _viewModel?.NavigateToLinuxSettingsCommand.Execute(null),
@@ -379,6 +385,7 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
 
     private readonly Dictionary<string, (Func<string> Title, LucideIconNames Icon)> _pageInfo = new()
     {
+        ["home"] = (() => Strings.Menu_Home_Title, LucideIconNames.House),
         ["integrations"] = (() => Strings.Menu_Integrations_Title, LucideIconNames.Plus),
         ["bootstrapper"] = (() => Strings.Menu_Bootstrapper_Title, LucideIconNames.Play),
         ["linuxsettings"] = (() => Strings.Menu_LinuxSettings_Title, LucideIconNames.Settings),
@@ -564,6 +571,7 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
         GlobalSettingsViewModel => new GlobalSettingsPage(),
         ShortcutsViewModel => new ShortcutsPage(),
         QuickPlayViewModel => new QuickPlayPage(),
+        HomeViewModel => new HomePage(),
         ChannelViewModel => new ChannelPage(),
         GlobalSettingsEditorViewModel => new GlobalSettingsEditor(),
         FastFlagEditorViewModel => new FastFlagEditor(),
@@ -767,6 +775,7 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
 
         var allPageTags = new List<string>
         {
+            "home",
             "integrations",
             "bootstrapper",
             "channels",
