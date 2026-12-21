@@ -75,8 +75,48 @@ internal sealed partial class App : Application
     public static bool IsStudioInstalled => Clients.Studio.IsInstalled();
 
     private static ClientRegistry? _clients;
+    private static LinuxPlayerRuntime _builtPlayerRuntime;
+    private static LinuxStudioRuntime _builtStudioRuntime;
 
     public static ClientRegistry Clients => _clients ?? throw new InvalidOperationException("Clients are resolved after Paths.Initialize()");
+
+    /// <summary>Raised on the UI thread after a Linux player or Studio runtime changes and the client registry is rebuilt.</summary>
+    public static event Action? ClientRuntimesChanged;
+
+    private static void RebuildClients()
+    {
+        ClientEnvironment environment = ClientEnvironment.FromHost();
+        _clients = ClientCatalog.Build(environment);
+        _builtPlayerRuntime = environment.LinuxPlayerRuntime;
+        _builtStudioRuntime = environment.LinuxStudioRuntime;
+
+        foreach (ClientTarget target in Enum.GetValues<ClientTarget>())
+        {
+            ClientResolution resolution = _clients.Describe(target);
+            Logger.Info($"Client for {target}: {resolution.ClientId} ({resolution.DisplayName}) on {resolution.Host}");
+        }
+
+        ClientRuntimesChanged?.Invoke();
+    }
+
+    /// <summary>Rebuilds the client registry if the selected Linux player or Studio runtime differs from the active one.</summary>
+    public static void SyncClientRuntimes()
+    {
+        if (_clients is null)
+            return;
+
+        LinuxPlayerRuntime player = ClientEnvironment.EffectivePlayerRuntime;
+        LinuxStudioRuntime studio = ClientEnvironment.EffectiveStudioRuntime;
+        if (_builtPlayerRuntime == player && _builtStudioRuntime == studio)
+            return;
+
+        if (_builtPlayerRuntime != player)
+            Logger.Info($"Switching Linux player runtime from {_builtPlayerRuntime} to {player}");
+        if (_builtStudioRuntime != studio)
+            Logger.Info($"Switching Linux Studio runtime from {_builtStudioRuntime} to {studio}");
+
+        RebuildClients();
+    }
 
     public static readonly FroststrapLogger Logger = FroststrapLogger.For(typeof(App).FullName!);
 
@@ -721,13 +761,10 @@ internal sealed partial class App : Application
         Logger.Debug($"OS Description: {BuildInformation.BuildIdentifiers.Description}");
         Logger.Debug($"Compiled for arch: {BuildInformation.BuildInfoExtensions.ToDescription(BuildInformation.BuildIdentifiers.Arch)}");
 
-        _clients = ClientCatalog.Build(ClientEnvironment.FromHost());
+        Settings.Load();
+        State.Load();
 
-        foreach (ClientTarget target in Enum.GetValues<ClientTarget>())
-        {
-            ClientResolution resolution = _clients.Describe(target);
-            Logger.Info($"Client for {target}: {resolution.ClientId} ({resolution.DisplayName}) on {resolution.Host}");
-        }
+        RebuildClients();
 
         var userAgent = new StringBuilder($"{ProjectInfo.Name}/{Version}");
 
@@ -742,9 +779,6 @@ internal sealed partial class App : Application
         }
 
         _ = Task.Run(RemoteData.LoadData);
-
-        Settings.Load();
-        State.Load();
 
         if (Settings.Prop.Theme == Theme.Custom && Settings.Prop.BackgroundType == BackgroundMode.Image)
         {
@@ -782,7 +816,8 @@ internal sealed partial class App : Application
                 FastFlags.Load();
                 GlobalSettings.Load();
 
-                Clients.Player.SettingsSync?.Load();
+                if (ClientEnvironment.SoberSupported)
+                    Froststrap.Clients.Providers.SoberSettingsSync.Shared.Load();
 
                 _ = AssertWindowsAUMIDAsync();
 

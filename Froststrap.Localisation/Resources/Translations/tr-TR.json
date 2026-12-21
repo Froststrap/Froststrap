@@ -42,7 +42,6 @@
   "Bootstrapper_Status_SkippingMatchmaking": "Sunucu araması atlanıyor...",
   "Bootstrapper_Status_SoberUpdateComplete": "Aklı başında güncelleme tamamlandı.",
   "Bootstrapper_Status_Starting": "{product} başlatılıyor...",
-  "Bootstrapper_Status_StartingSober": "Ayık Bir Başlangıç...",
   "Bootstrapper_Status_UninstallingWebView2": "WebView2 {0} kaldırılıyor...",
   "Bootstrapper_Status_UpdatingSober": "Sober güncelleniyor...",
   "Bootstrapper_Status_UpdatingSoberBasic": "Sober güncelleniyor ({0}/{1})...",

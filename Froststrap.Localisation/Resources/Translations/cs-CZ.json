@@ -42,7 +42,6 @@
   "Bootstrapper_Status_SkippingMatchmaking": "Přeskočení vyhledávání serverů...",
   "Bootstrapper_Status_SoberUpdateComplete": "Aktualizace „Sober“ dokončena.",
   "Bootstrapper_Status_Starting": "Spouštím {product}...",
-  "Bootstrapper_Status_StartingSober": "Začínám střízlivý...",
   "Bootstrapper_Status_UninstallingWebView2": "Odinstalace WebView2 {0}...",
   "Bootstrapper_Status_UpdatingSober": "Probíhá aktualizace programu Sober...",
   "Bootstrapper_Status_UpdatingSoberBasic": "Aktualizace Sober ({0}/{1})...",

@@ -14,7 +14,7 @@ using System.Windows.Input;
 
 namespace Froststrap.UI.ViewModels.Settings;
 
-internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDisposable
+internal abstract class ChannelViewModel : NotifyPropertyChangedViewModel, IDisposable
 {
     protected override string[] LocalizedProperties => [nameof(UpdateStatus), nameof(PlayerInfoLoadingText), nameof(StudioInfoLoadingText)];
 
@@ -24,11 +24,16 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
     private CancellationTokenSource? _playerHashCts;
     private bool _disposed;
     private bool _isMoving;
+    private readonly bool _loadPlayer;
 
-    public ChannelViewModel()
+    protected ChannelViewModel(bool loadPlayer, bool loadStudio)
     {
-        _ = LoadChannelDeployInfo(App.Settings.Prop.PlayerChannel, false);
-        _ = LoadChannelDeployInfo(App.Settings.Prop.StudioChannel, true);
+        _loadPlayer = loadPlayer;
+
+        if (loadPlayer)
+            _ = LoadChannelDeployInfo(App.Settings.Prop.PlayerChannel, false);
+        if (loadStudio)
+            _ = LoadChannelDeployInfo(App.Settings.Prop.StudioChannel, true);
 
         BrowsePlayerVersionHashCommand = new AsyncRelayCommand<object?>(BrowsePlayerVersionHashAsync);
         BrowseStudioVersionHashCommand = new AsyncRelayCommand<object?>(BrowseStudioVersionHashAsync);
@@ -39,6 +44,7 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
 
         App.SyncForceReinstallFromDisk();
         App.ForceReinstallChanged += OnForceReinstallChanged;
+        App.ClientRuntimesChanged += OnPlayerRuntimeChanged;
     }
 
     public bool AutomaticUpdatesEnabled
@@ -451,6 +457,41 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
         set => App.Settings.Prop.UpdateRoblox = value;
     }
 
+    public static IReadOnlyList<LinuxPlayerRuntime> LinuxPlayerRuntimeOptions { get; } = Enum.GetValues<LinuxPlayerRuntime>();
+
+    public static LinuxPlayerRuntime SelectedLinuxPlayerRuntime
+    {
+        get => App.Settings.Prop.LinuxPlayerRuntime;
+        set
+        {
+            if (App.Settings.Prop.LinuxPlayerRuntime == value)
+                return;
+
+            App.Settings.Prop.LinuxPlayerRuntime = value;
+            App.SyncClientRuntimes();
+        }
+    }
+
+#pragma warning disable CA1822 // instance properties so compiled bindings can observe runtime changes
+    public bool PlayerIsExternallyManaged => GlobalViewModel.PlayerIsExternallyManaged;
+
+    public bool PlayerUsesDeploymentApi => GlobalViewModel.PlayerUsesDeploymentApi;
+#pragma warning restore CA1822
+
+    private void OnPlayerRuntimeChanged()
+    {
+        if (_disposed)
+            return;
+
+        OnPropertyChanged(nameof(SelectedLinuxPlayerRuntime));
+        OnPropertyChanged(nameof(PlayerIsExternallyManaged));
+        OnPropertyChanged(nameof(PlayerUsesDeploymentApi));
+        OnPropertyChanged(nameof(IsRobloxInstallationMissing));
+        OnPropertyChanged(nameof(ForceRobloxReinstallation));
+        if (_loadPlayer)
+            _ = LoadChannelDeployInfo(App.Settings.Prop.PlayerChannel, false);
+    }
+
     public static bool AutomaticallyUpdateSober
     {
         get => App.Settings.Prop.AutomaticallyUpdateSober;
@@ -544,6 +585,11 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
 
     private void RefreshBindings()
     {
+        App.SyncClientRuntimes();
+
+        OnPropertyChanged(nameof(SelectedLinuxPlayerRuntime));
+        OnPropertyChanged(nameof(PlayerIsExternallyManaged));
+        OnPropertyChanged(nameof(PlayerUsesDeploymentApi));
         OnPropertyChanged(nameof(AutomaticUpdatesEnabled));
         OnPropertyChanged(nameof(PreReleaseUpdatesEnabled));
         OnPropertyChanged(nameof(SelectedUpdateCheck));
@@ -950,6 +996,7 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
         if (disposing)
         {
             App.ForceReinstallChanged -= OnForceReinstallChanged;
+            App.ClientRuntimesChanged -= OnPlayerRuntimeChanged;
 
             _playerCts?.Cancel();
             _playerCts?.Dispose();

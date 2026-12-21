@@ -42,7 +42,6 @@
   "Bootstrapper_Status_SkippingMatchmaking": "Si salta la ricerca del server...",
   "Bootstrapper_Status_SoberUpdateComplete": "Aggiornamento \"Sober\" completato.",
   "Bootstrapper_Status_Starting": "Avvio di {product}...",
-  "Bootstrapper_Status_StartingSober": "Iniziare da zero...",
   "Bootstrapper_Status_UninstallingWebView2": "Disinstallazione di WebView2 {0}...",
   "Bootstrapper_Status_UpdatingSober": "Aggiornamento di Sober...",
   "Bootstrapper_Status_UpdatingSoberBasic": "Aggiornamento di Sober ({0}/{1})...",

@@ -42,7 +42,6 @@
   "Bootstrapper_Status_SkippingMatchmaking": "Server zoeken overslaan...",
   "Bootstrapper_Status_SoberUpdateComplete": "De sobere update is voltooid.",
   "Bootstrapper_Status_Starting": "{product} wordt gestart...",
-  "Bootstrapper_Status_StartingSober": "Nuchter beginnen...",
   "Bootstrapper_Status_UninstallingWebView2": "WebView2 {0} wordt verwijderd...",
   "Bootstrapper_Status_UpdatingSober": "Sober wordt bijgewerkt...",
   "Bootstrapper_Status_UpdatingSoberBasic": "Sober wordt bijgewerkt ({0}/{1})...",

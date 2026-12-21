@@ -39,6 +39,8 @@ internal abstract class ClientLayoutBase : IClientLayout
 
     public virtual bool MatchProcessNamePrefix => false;
 
+    public virtual string? ProcessCommandLineMarker => null;
+
     public virtual string? CrashHandlerProcessName => "RobloxCrashHandler";
 
     public virtual string? SigningTeamId => null;

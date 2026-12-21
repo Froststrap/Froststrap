@@ -42,7 +42,6 @@
   "Bootstrapper_Status_SkippingMatchmaking": "Bỏ qua quá trình tìm kiếm máy chủ...",
   "Bootstrapper_Status_SoberUpdateComplete": "Đã hoàn tất bản cập nhật Sober.",
   "Bootstrapper_Status_Starting": "Đang khởi động {product}...",
-  "Bootstrapper_Status_StartingSober": "Bắt đầu cuộc sống không rượu bia...",
   "Bootstrapper_Status_UninstallingWebView2": "Đang gỡ cài đặt WebView2 {0}...",
   "Bootstrapper_Status_UpdatingSober": "Đang cập nhật Sober...",
   "Bootstrapper_Status_UpdatingSoberBasic": "Đang cập nhật Sober ({0}/{1})...",

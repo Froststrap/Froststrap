@@ -24,8 +24,10 @@ internal sealed class BreadcrumbItemModel
     public bool IsLast { get; set; }
 }
 
-internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware
+internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware, IDisposable
 {
+    private bool _disposed;
+
     // the traffic lights and caption buttons don't mirror in right-to-left, so the space kept for them can't either
     public static Thickness TitlebarPadding => Locale.RightToLeft
         ? new Thickness(GlobalViewModel.TitlebarInset.Right, 0, GlobalViewModel.TitlebarInset.Left, 0)
@@ -41,14 +43,15 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware
         ["home"] = LucideIconNames.House,
         ["integrations"] = LucideIconNames.Plus,
         ["bootstrapper"] = LucideIconNames.Play,
-        ["linuxsettings"] = LucideIconNames.Settings,
+        ["playersettings"] = LucideIconNames.Joystick,
+        ["studiosettings"] = LucideIconNames.Hammer,
+        ["froststrapsettings"] = LucideIconNames.Settings,
         ["mods"] = LucideIconNames.BookOpen,
         ["fastflags"] = LucideIconNames.Flag,
         ["appearance"] = LucideIconNames.Palette,
         ["globalsettings"] = LucideIconNames.PenLine,
         ["shortcuts"] = LucideIconNames.Link2,
         ["quickplay"] = LucideIconNames.Gamepad2,
-        ["channels"] = LucideIconNames.HardDriveUpload,
         ["globalsettingseditor"] = LucideIconNames.FilePenLine,
         ["fastflageditor"] = LucideIconNames.FilePenLine,
         ["communitymods"] = LucideIconNames.House,
@@ -86,8 +89,7 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware
             Check("State", App.State.HasUnsavedChanges, App.State.DescribeChanges);
             Check("FastFlags", App.FastFlags.HasUnsavedChanges, App.FastFlags.DescribeChanges);
             // without Sober's config there's nothing to save, so it never counts
-            if (App.Clients.Player.SettingsSync is { } clientSettings)
-                Check("SoberSettings", clientSettings.HasUnsavedChanges);
+            Check("SoberSettings", Froststrap.Clients.Providers.SoberSettingsSync.Shared.HasUnsavedChanges);
             Check("GlobalSettings", App.GlobalSettings.HasUnsavedChanges);
             Check("PendingSettingTasks", App.PendingSettingTasks.Count > 0,
                 () => string.Join(", ", App.PendingSettingTasks.Keys));
@@ -151,7 +153,9 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware
     public IRelayCommand NavigateToHomeCommand { get; }
     public IRelayCommand NavigateToIntegrationsCommand { get; }
     public IRelayCommand NavigateToBootstrapperCommand { get; }
-    public IRelayCommand NavigateToLinuxSettingsCommand { get; }
+    public IRelayCommand NavigateToPlayerSettingsCommand { get; }
+    public IRelayCommand NavigateToStudioSettingsCommand { get; }
+    public IRelayCommand NavigateToFroststrapSettingsCommand { get; }
     public IRelayCommand NavigateToMyModsCommand { get; }
     public IRelayCommand NavigateToFastFlagsCommand { get; }
     public IRelayCommand NavigateToFastFlagEditorCommand { get; }
@@ -160,7 +164,6 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware
     public IRelayCommand NavigateToGlobalSettingsEditorCommand { get; }
     public IRelayCommand NavigateToShortcutsCommand { get; }
     public IRelayCommand NavigateToQuickPlayCommand { get; }
-    public IRelayCommand NavigateToChannelsCommand { get; }
     public IRelayCommand NavigateToCommunityModsCommand { get; }
     public IRelayCommand NavigateToPresetModsCommand { get; }
     public IRelayCommand NavigateToModGeneratorCommand { get; }
@@ -196,14 +199,15 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware
             ["home"] = () => new HomeViewModel(),
             ["integrations"] = () => new IntegrationsViewModel(),
             ["bootstrapper"] = () => new BootstrapperViewModel(),
-            ["linuxsettings"] = () => new LinuxSettingsViewModel(),
+            ["playersettings"] = () => new PlayerSettingsViewModel(),
+            ["studiosettings"] = () => new StudioSettingsViewModel(),
+            ["froststrapsettings"] = () => new FroststrapSettingsViewModel(),
             ["mods"] = () => new ModsPresetsViewModel(),
             ["fastflags"] = () => new FastFlagsViewModel(new DefaultFastFlagsService(), new DefaultSettingsService(), new FastFlagsDialogService(this)),
             ["appearance"] = () => new AppearanceViewModel(),
             ["globalsettings"] = () => new GlobalSettingsViewModel(),
             ["shortcuts"] = () => new ShortcutsViewModel(),
             ["quickplay"] = () => new QuickPlayViewModel(),
-            ["channels"] = () => new ChannelViewModel(),
             ["globalsettingseditor"] = () => new GlobalSettingsEditorViewModel(this),
             ["fastflageditor"] = () => new FastFlagEditorViewModel(this),
             ["communitymods"] = () => new CommunityModsViewModel(),
@@ -214,14 +218,15 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware
         NavigateToHomeCommand = new RelayCommand(() => Navigate("home", () => Strings.Menu_Home_Title, () => Strings.Menu_Home_Description, _pageFactories["home"]));
         NavigateToIntegrationsCommand = new RelayCommand(() => Navigate("integrations", () => Strings.Menu_Integrations_Title, () => Strings.Menu_Integrations_Description, _pageFactories["integrations"]));
         NavigateToBootstrapperCommand = new RelayCommand(() => Navigate("bootstrapper", () => Strings.Menu_Bootstrapper_Title, () => Strings.Menu_Bootstrapper_Description, _pageFactories["bootstrapper"]));
-        NavigateToLinuxSettingsCommand = new RelayCommand(() => Navigate("linuxsettings", () => Strings.Menu_LinuxSettings_Title, null, _pageFactories["linuxsettings"]));
+        NavigateToPlayerSettingsCommand = new RelayCommand(() => Navigate("playersettings", () => Strings.Menu_PlayerSettings_Title, () => Strings.Menu_Deployment_Player_Description, _pageFactories["playersettings"]));
+        NavigateToStudioSettingsCommand = new RelayCommand(() => Navigate("studiosettings", () => Strings.Menu_StudioSettings_Title, () => Strings.Menu_Deployment_Studio_Description, _pageFactories["studiosettings"]));
+        NavigateToFroststrapSettingsCommand = new RelayCommand(() => Navigate("froststrapsettings", () => Strings.Menu_FroststrapSettings_Title, () => Strings.Menu_Deployment_Froststrap_Description, _pageFactories["froststrapsettings"]));
         NavigateToPresetModsCommand = new RelayCommand(() => Navigate("mods", () => Strings.Menu_PresetMods_Title, () => Strings.Menu_PresetMods_Description, _pageFactories["mods"]));
         NavigateToFastFlagsCommand = new RelayCommand(() => Navigate("fastflags", () => Strings.Menu_FastFlags_Title, () => Strings.Menu_FastFlags_Description, _pageFactories["fastflags"]));
         NavigateToAppearanceCommand = new RelayCommand(() => Navigate("appearance", () => Strings.Menu_Appearance_Title, () => Strings.Menu_Appearance_Description, _pageFactories["appearance"]));
         NavigateToGlobalSettingsCommand = new RelayCommand(() => Navigate("globalsettings", () => Strings.Menu_GlobalSettings_Title, () => Strings.Menu_GBSEditor_Description, _pageFactories["globalsettings"]));
         NavigateToShortcutsCommand = new RelayCommand(() => Navigate("shortcuts", () => Strings.Common_Shortcuts, () => Strings.Menu_Shortcuts_Description, _pageFactories["shortcuts"]));
         NavigateToQuickPlayCommand = new RelayCommand(() => Navigate("quickplay", () => Strings.Menu_QuickPlay_Title, () => Strings.Menu_QuickPlay_Description, _pageFactories["quickplay"]));
-        NavigateToChannelsCommand = new RelayCommand(() => Navigate("channels", () => Strings.Common_Deployment, () => Strings.Menu_Channel_Description, _pageFactories["channels"]));
 
         NavigateToGlobalSettingsEditorCommand = new RelayCommand(() =>
         {
@@ -274,6 +279,29 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware
             NavigateToHomeCommand.Execute(null);
 
         SelectedLaunchMode = App.State.Prop.LastLaunchMode;
+
+        App.ClientRuntimesChanged += OnPlayerRuntimeChanged;
+    }
+
+    private void OnPlayerRuntimeChanged()
+    {
+        if (_disposed)
+            return;
+
+        OnPropertyChanged(nameof(IsPlayerInstalled));
+        OnPropertyChanged(nameof(PlayerMenuItemText));
+        OnPropertyChanged(nameof(LaunchButtonText));
+
+        InvalidatePages();
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+
+        _disposed = true;
+        App.ClientRuntimesChanged -= OnPlayerRuntimeChanged;
     }
 
     private void Navigate(string pageId, Func<string> title, Func<string>? description, Func<object> createViewModel, ObservableCollection<BreadcrumbItemModel>? customBreadcrumbs = null)
@@ -366,9 +394,23 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware
             case "Froststrap.UI.ViewModels.Settings.BootstrapperViewModel":
                 NavigateToBootstrapperCommand.Execute(null);
                 break;
+            // old settings pages, saved by earlier versions as the last page
             case "Froststrap.UI.ViewModels.Settings.LinuxSettingsViewModel":
-                if (GlobalViewModel.HasClientSettingsPage)
-                    NavigateToLinuxSettingsCommand.Execute(null);
+            case "Froststrap.UI.ViewModels.Settings.SoberSettingsViewModel":
+            case "Froststrap.UI.ViewModels.Settings.RosemarySettingsViewModel":
+                NavigateToPlayerSettingsCommand.Execute(null);
+                break;
+            case "Froststrap.UI.ViewModels.Settings.ChannelViewModel":
+                NavigateToFroststrapSettingsCommand.Execute(null);
+                break;
+            case "Froststrap.UI.ViewModels.Settings.PlayerSettingsViewModel":
+                NavigateToPlayerSettingsCommand.Execute(null);
+                break;
+            case "Froststrap.UI.ViewModels.Settings.StudioSettingsViewModel":
+                NavigateToStudioSettingsCommand.Execute(null);
+                break;
+            case "Froststrap.UI.ViewModels.Settings.FroststrapSettingsViewModel":
+                NavigateToFroststrapSettingsCommand.Execute(null);
                 break;
             case "Froststrap.UI.ViewModels.Settings.Mods.ModsViewModel":
                 NavigateToMyModsCommand.Execute(null);
@@ -388,9 +430,6 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware
                 break;
             case "Froststrap.UI.ViewModels.Settings.QuickPlayViewModel":
                 NavigateToQuickPlayCommand.Execute(null);
-                break;
-            case "Froststrap.UI.ViewModels.Settings.ChannelViewModel":
-                NavigateToChannelsCommand.Execute(null);
                 break;
             case "Froststrap.UI.ViewModels.Settings.Mods.CommunityModsViewModel":
                 NavigateToCommunityModsCommand.Execute(null);
@@ -443,7 +482,7 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware
         App.FastFlags.Save();
         App.GlobalSettings.Save();
 
-        App.Clients.Player.SettingsSync?.Save();
+        Froststrap.Clients.Providers.SoberSettingsSync.Shared.Save();
 
         foreach (var pair in App.PendingSettingTasks)
         {
@@ -483,7 +522,7 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware
     public static bool IsPlayerInstalled => App.IsPlayerInstalled;
 
     public static bool IsStudioInstalled => App.IsStudioInstalled;
-    public static string PlayerMenuItemText => App.Clients.Player.LaunchLabel;
+    public static string PlayerMenuItemText => Strings.Common_Player;
 
     public string LaunchButtonText
     {
@@ -491,7 +530,7 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware
         {
             if (SelectedLaunchMode == LaunchMode.Player)
             {
-                string modeName = App.Clients.Player.LaunchLabel;
+                string modeName = Strings.Common_Player;
                 return IsPlayerInstalled
                     ? $"{Strings.Common_SaveAndLaunch} {modeName}"
                     : $"{Strings.Common_SaveAndInstall} {modeName}";

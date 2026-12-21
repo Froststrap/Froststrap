@@ -42,7 +42,6 @@
   "Bootstrapper_Status_SkippingMatchmaking": "Pereinu prie serverio paieškos...",
   "Bootstrapper_Status_SoberUpdateComplete": "Atnaujinimas baigtas.",
   "Bootstrapper_Status_Starting": "Pradedama {product}...",
-  "Bootstrapper_Status_StartingSober": "Pradedant blaiviai...",
   "Bootstrapper_Status_UninstallingWebView2": "Pašalinama „WebView2“ {0}...",
   "Bootstrapper_Status_UpdatingSober": "Atnaujinama „Sober“...",
   "Bootstrapper_Status_UpdatingSoberBasic": "Atnaujinama „Sober“ ({0}/{1})...",

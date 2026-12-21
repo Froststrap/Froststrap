@@ -42,7 +42,6 @@
   "Bootstrapper_Status_SkippingMatchmaking": "Serveri otsingut vahelen...",
   "Bootstrapper_Status_SoberUpdateComplete": "Kainestumise aruanne on valmis.",
   "Bootstrapper_Status_Starting": "{product} käivitamine...",
-  "Bootstrapper_Status_StartingSober": "Kainena alustades...",
   "Bootstrapper_Status_UninstallingWebView2": "WebView2 {0} eemaldamine...",
   "Bootstrapper_Status_UpdatingSober": "Sober'i uuendamine...",
   "Bootstrapper_Status_UpdatingSoberBasic": "Sober'i uuendamine ({0}/{1})...",

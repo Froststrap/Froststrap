@@ -23,8 +23,12 @@ internal sealed class ClientEnvironment
         string tempRoot,
         Func<bool> staticDirectory,
         string dataRoot = "",
-        string userName = "")
+        string userName = "",
+        LinuxPlayerRuntime linuxPlayerRuntime = LinuxPlayerRuntime.Sober,
+        LinuxStudioRuntime linuxStudioRuntime = LinuxStudioRuntime.Wine)
     {
+        LinuxPlayerRuntime = linuxPlayerRuntime;
+        LinuxStudioRuntime = linuxStudioRuntime;
         DataRoot = dataRoot;
         UserName = userName;
         Host = host;
@@ -49,6 +53,17 @@ internal sealed class ClientEnvironment
 
     public string UserName { get; }
 
+    public LinuxPlayerRuntime LinuxPlayerRuntime { get; }
+
+    public LinuxStudioRuntime LinuxStudioRuntime { get; }
+
+    public static bool SoberSupported => OperatingSystem.IsLinux();
+
+    public static LinuxPlayerRuntime EffectivePlayerRuntime =>
+        SoberSupported ? App.Settings.Prop.LinuxPlayerRuntime : LinuxPlayerRuntime.Rosemary;
+
+    public static LinuxStudioRuntime EffectiveStudioRuntime => App.Settings.Prop.LinuxStudioRuntime;
+
     public static HostPlatform DetectHost()
     {
         if (OperatingSystem.IsWindows())
@@ -68,7 +83,9 @@ internal sealed class ClientEnvironment
         Path.GetTempPath(),
         () => App.Settings.Prop.StaticDirectory,
         Paths.Base,
-        Environment.UserName);
+        Environment.UserName,
+        EffectivePlayerRuntime,
+        EffectiveStudioRuntime);
 
     /// <summary>
     /// Builds the host-independent context a layout needs. The static-directory setting is

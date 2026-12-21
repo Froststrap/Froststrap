@@ -42,7 +42,6 @@
   "Bootstrapper_Status_SkippingMatchmaking": "A ignorar a pesquisa de servidores...",
   "Bootstrapper_Status_SoberUpdateComplete": "Atualização sobre a sobriedade concluída.",
   "Bootstrapper_Status_Starting": "A iniciar o {product}...",
-  "Bootstrapper_Status_StartingSober": "Começar sóbrio...",
   "Bootstrapper_Status_UninstallingWebView2": "A desinstalar o WebView2 {0}...",
   "Bootstrapper_Status_UpdatingSober": "A atualizar o Sober...",
   "Bootstrapper_Status_UpdatingSoberBasic": "A atualizar o Sober ({0}/{1})...",

@@ -42,7 +42,6 @@
   "Bootstrapper_Status_SkippingMatchmaking": "Melewati pencarian server...",
   "Bootstrapper_Status_SoberUpdateComplete": "Pembaruan Sober telah selesai.",
   "Bootstrapper_Status_Starting": "Memulai {product}...",
-  "Bootstrapper_Status_StartingSober": "Memulai Hidup Tanpa Minuman Keras...",
   "Bootstrapper_Status_UninstallingWebView2": "Sedang menghapus instalasi WebView2 {0}...",
   "Bootstrapper_Status_UpdatingSober": "Sedang Memperbarui Sober...",
   "Bootstrapper_Status_UpdatingSoberBasic": "Memperbarui Sober ({0}/{1})...",

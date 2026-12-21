@@ -42,7 +42,6 @@
   "Bootstrapper_Status_SkippingMatchmaking": "Preskočim iskanje strežnika...",
   "Bootstrapper_Status_SoberUpdateComplete": "Posodobitev »Sober« je zaključena.",
   "Bootstrapper_Status_Starting": "Zagon {product}...",
-  "Bootstrapper_Status_StartingSober": "Začetek treznega življenja...",
   "Bootstrapper_Status_UninstallingWebView2": "Odstranjevanje WebView2 {0}...",
   "Bootstrapper_Status_UpdatingSober": "Posodabljanje programa Sober...",
   "Bootstrapper_Status_UpdatingSoberBasic": "Posodabljanje programa Sober ({0}/{1})...",

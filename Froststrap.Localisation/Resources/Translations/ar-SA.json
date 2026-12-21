@@ -42,7 +42,6 @@
   "Bootstrapper_Status_SkippingMatchmaking": "تخطي البحث عن الخادم...",
   "Bootstrapper_Status_SoberUpdateComplete": "اكتمل التحديث المتزن.",
   "Bootstrapper_Status_Starting": "بدء تشغيل {product}...",
-  "Bootstrapper_Status_StartingSober": "البدء بحالة من الرصانة...",
   "Bootstrapper_Status_UninstallingWebView2": "إلغاء تثبيت WebView2 {0}...",
   "Bootstrapper_Status_UpdatingSober": "جاري تحديث Sober...",
   "Bootstrapper_Status_UpdatingSoberBasic": "جاري تحديث Sober ({0}/{1})...",

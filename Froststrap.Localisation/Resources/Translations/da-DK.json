@@ -42,7 +42,6 @@
   "Bootstrapper_Status_SkippingMatchmaking": "Springer serversøgningen over...",
   "Bootstrapper_Status_SoberUpdateComplete": "Opdateringen er nu færdig.",
   "Bootstrapper_Status_Starting": "{product} startes...",
-  "Bootstrapper_Status_StartingSober": "At starte på en ny start...",
   "Bootstrapper_Status_UninstallingWebView2": "Afinstallation af WebView2 {0}...",
   "Bootstrapper_Status_UpdatingSober": "Opdaterer Sober...",
   "Bootstrapper_Status_UpdatingSoberBasic": "Opdaterer Sober ({0}/{1})...",

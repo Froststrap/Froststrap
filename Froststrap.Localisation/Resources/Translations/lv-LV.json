@@ -42,7 +42,6 @@
   "Bootstrapper_Status_SkippingMatchmaking": "Izlaižot servera meklēšanu...",
   "Bootstrapper_Status_SoberUpdateComplete": "Atjauninājums pabeigts.",
   "Bootstrapper_Status_Starting": "Sākas {product}...",
-  "Bootstrapper_Status_StartingSober": "Sākot dzīvi bez alkohola...",
   "Bootstrapper_Status_UninstallingWebView2": "WebView2 {0} atinstalēšana...",
   "Bootstrapper_Status_UpdatingSober": "Sober atjaunināšana...",
   "Bootstrapper_Status_UpdatingSoberBasic": "Atjaunina Sober ({0}/{1})...",

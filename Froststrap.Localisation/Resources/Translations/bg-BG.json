@@ -42,7 +42,6 @@
   "Bootstrapper_Status_SkippingMatchmaking": "Пропускане на търсенето на сървър...",
   "Bootstrapper_Status_SoberUpdateComplete": "Актуализацията на „Sober“ е завършена.",
   "Bootstrapper_Status_Starting": "Започва {product}...",
-  "Bootstrapper_Status_StartingSober": "Започвам трезвен...",
   "Bootstrapper_Status_UninstallingWebView2": "Деинсталиране на WebView2 {0}...",
   "Bootstrapper_Status_UpdatingSober": "Актуализиране на Sober...",
   "Bootstrapper_Status_UpdatingSoberBasic": "Актуализиране на Sober ({0}/{1})...",

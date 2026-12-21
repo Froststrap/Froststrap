@@ -189,9 +189,21 @@ SPDX-License-Identifier: MPL-2.0
                     </ui:FANavigationViewItem.Icon>
                 </ui:FANavigationViewItem>
 
-                <ui:FANavigationViewItem Content="{l:Tr Common_Deployment}" Tag="channels">
+                <ui:FANavigationViewItem Content="{l:Tr Menu_PlayerSettings_Title}" Tag="playersettings">
                     <ui:FANavigationViewItem.Icon>
-                        <ic:Lucide Icon="HardDriveUpload" />
+                        <ic:Lucide Icon="Joystick" />
+                    </ui:FANavigationViewItem.Icon>
+                </ui:FANavigationViewItem>
+
+                <ui:FANavigationViewItem Content="{l:Tr Menu_StudioSettings_Title}" Tag="studiosettings">
+                    <ui:FANavigationViewItem.Icon>
+                        <ic:Lucide Icon="Hammer" />
+                    </ui:FANavigationViewItem.Icon>
+                </ui:FANavigationViewItem>
+
+                <ui:FANavigationViewItem Content="{l:Tr Menu_FroststrapSettings_Title}" Tag="froststrapsettings">
+                    <ui:FANavigationViewItem.Icon>
+                        <ic:Lucide Icon="Settings" />
                     </ui:FANavigationViewItem.Icon>
                 </ui:FANavigationViewItem>
 
@@ -216,12 +228,6 @@ SPDX-License-Identifier: MPL-2.0
                 <ui:FANavigationViewItem Name="gbs" Content="{l:Tr Menu_GlobalSettings_Title}" Tag="globalsettings">
                     <ui:FANavigationViewItem.Icon>
                         <ic:Lucide Icon="PenLine" />
-                    </ui:FANavigationViewItem.Icon>
-                </ui:FANavigationViewItem>
-
-                <ui:FANavigationViewItem Name="linux" IsVisible="{x:Static gv:GlobalViewModel.HasClientSettingsPage}" Content="{l:Tr Menu_LinuxSettings_Title}" Tag="linuxsettings">
-                    <ui:FANavigationViewItem.Icon>
-                        <ic:Lucide Icon="Settings" />
                     </ui:FANavigationViewItem.Icon>
                 </ui:FANavigationViewItem>
 

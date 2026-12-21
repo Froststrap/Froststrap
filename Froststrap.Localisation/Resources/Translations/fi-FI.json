@@ -42,7 +42,6 @@
   "Bootstrapper_Status_SkippingMatchmaking": "Ohitetaan palvelinhaku...",
   "Bootstrapper_Status_SoberUpdateComplete": "Selväpäinen päivitys valmis.",
   "Bootstrapper_Status_Starting": "{product} käynnistyy...",
-  "Bootstrapper_Status_StartingSober": "Aloitan raittiina...",
   "Bootstrapper_Status_UninstallingWebView2": "WebView2:n {0} poistaminen...",
   "Bootstrapper_Status_UpdatingSober": "Päivitetään Sober...",
   "Bootstrapper_Status_UpdatingSoberBasic": "Päivitetään Sober ({0}/{1})...",

@@ -42,7 +42,6 @@
   "Bootstrapper_Status_SkippingMatchmaking": "跳過伺服器搜尋...",
   "Bootstrapper_Status_SoberUpdateComplete": "Sober 更新完成",
   "Bootstrapper_Status_Starting": "正在啟動 {product}...",
-  "Bootstrapper_Status_StartingSober": "正在啟動 Sober...",
   "Bootstrapper_Status_UninstallingWebView2": "正在解除安裝 WebView2 {0}...",
   "Bootstrapper_Status_UpdatingSober": "正在更新 Sober...",
   "Bootstrapper_Status_UpdatingSoberBasic": "正在更新 Sober ({0}/{1})...",
