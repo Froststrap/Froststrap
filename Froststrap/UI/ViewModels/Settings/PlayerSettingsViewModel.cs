@@ -18,7 +18,9 @@ internal sealed class PlayerSettingsViewModel : ChannelViewModel
         if (SoberSupported)
             SoberSettingsSync.Shared.EnsureLoaded();
 
-        EnvironmentVariables = new EnvEntryList(App.Settings.Prop.RosemaryEnvironmentVariables);
+        EnvironmentVariables = new EnvEntryList(
+            App.Settings.Prop.RosemaryEnvironmentVariables,
+            RosemarySettings.ManagedEnvironmentVariables);
         OpenVersionManagementCommand = new RelayCommand(RosemarySettings.OpenVersionManagement);
     }
 

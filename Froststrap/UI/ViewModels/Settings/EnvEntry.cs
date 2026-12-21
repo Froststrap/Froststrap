@@ -72,10 +72,15 @@ internal sealed class EnvEntry : NotifyPropertyChangedViewModel
 /// <summary>The environment variable list behind one settings dictionary.</summary>
 internal sealed class EnvEntryList : NotifyPropertyChangedViewModel
 {
-    public EnvEntryList(Dictionary<string, string> owner)
+    public EnvEntryList(Dictionary<string, string> owner, IReadOnlySet<string>? reservedKeys = null)
     {
         foreach (var kv in owner)
+        {
+            if (reservedKeys?.Contains(kv.Key) == true)
+                continue;
+
             Entries.Add(new EnvEntry(owner, kv.Key, kv.Value, Remove));
+        }
 
         AddCommand = new RelayCommand(() =>
         {

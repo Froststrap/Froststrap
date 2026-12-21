@@ -13,7 +13,9 @@ internal sealed class StudioSettingsViewModel : ChannelViewModel
     public StudioSettingsViewModel() : base(loadPlayer: false, loadStudio: true)
     {
         EnvironmentVariables = new EnvEntryList(App.Settings.Prop.StudioEnvironmentVariables);
-        RosemaryEnvironmentVariables = new EnvEntryList(App.Settings.Prop.StudioRosemaryEnvironmentVariables);
+        RosemaryEnvironmentVariables = new EnvEntryList(
+            App.Settings.Prop.StudioRosemaryEnvironmentVariables,
+            RosemarySettings.ManagedEnvironmentVariables);
         OpenWineCfgCommand = new RelayCommand(OpenWineCfg);
         OpenRosemaryVersionManagementCommand = new RelayCommand(RosemarySettings.OpenVersionManagement);
     }

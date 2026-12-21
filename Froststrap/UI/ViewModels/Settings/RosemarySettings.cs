@@ -17,6 +17,10 @@ internal static class RosemarySettings
     private const string SwapInterval = "ROSEMARY_SWAP_INTERVAL";
     private const string Decorations = "ROSEMARY_DECORATIONS";
 
+    /// <summary>Variables owned by the dedicated Rosemary toggles, not by the custom variable list.</summary>
+    public static IReadOnlySet<string> ManagedEnvironmentVariables { get; } =
+        new HashSet<string>(StringComparer.Ordinal) { SwapInterval, Decorations };
+
     /// <summary>ROSEMARY_SWAP_INTERVAL=-1 disables vsync; absent means the runtime default. On by default.</summary>
     public static bool GetDisableVSync(Dictionary<string, string> variables) =>
         !variables.TryGetValue(SwapInterval, out var value) || value == "-1";
