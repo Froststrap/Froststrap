@@ -32,6 +32,17 @@ internal sealed class PlayerSettingsViewModel : ChannelViewModel
 
     public bool SoberEnabled => SoberSupported && SoberSettingsSync.Shared.Loaded;
 
+    public bool ShowSoberSettings => SoberSupported && ClientEnvironment.EffectivePlayerRuntime == LinuxPlayerRuntime.Sober;
+
+    public bool ShowRosemarySettings => RosemarySupported && ClientEnvironment.EffectivePlayerRuntime == LinuxPlayerRuntime.Rosemary;
+
+    protected override void OnPlayerRuntimeChanged()
+    {
+        base.OnPlayerRuntimeChanged();
+        OnPropertyChanged(nameof(ShowSoberSettings));
+        OnPropertyChanged(nameof(ShowRosemarySettings));
+    }
+
     private static SoberSettingsSync Settings => SoberSettingsSync.Shared;
 
     public static bool SoberAllowGamepadPermission

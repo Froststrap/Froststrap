@@ -521,7 +521,7 @@ internal abstract class ChannelViewModel : NotifyPropertyChangedViewModel, IDisp
     public bool PlayerUsesDeploymentApi => GlobalViewModel.PlayerUsesDeploymentApi;
 #pragma warning restore CA1822
 
-    private void OnPlayerRuntimeChanged()
+    protected virtual void OnPlayerRuntimeChanged()
     {
         if (_disposed)
             return;

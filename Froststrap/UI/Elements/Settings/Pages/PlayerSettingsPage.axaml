@@ -60,7 +60,7 @@ SPDX-License-Identifier: MPL-2.0
 
             <controls:ToggleOption
                 Header="{l:Tr Menu_Deployment_AutoUpdateSober}"
-                IsVisible="{Binding SoberSupported}"
+                IsVisible="{Binding ShowSoberSettings}"
                 IsChecked="{Binding AutomaticallyUpdateSober}" />
 
             <controls:ToggleOption
@@ -256,7 +256,7 @@ SPDX-License-Identifier: MPL-2.0
                     Width="200" />
             </controls:OptionControl>
 
-            <StackPanel IsVisible="{Binding SoberSupported}">
+            <StackPanel IsVisible="{Binding ShowSoberSettings}">
                 <controls:SectionHeader Title="{l:Tr Common_Sober}" />
 
                 <controls:ToggleOption
@@ -296,7 +296,7 @@ SPDX-License-Identifier: MPL-2.0
                     IsChecked="{Binding SoberUseOpengl}" />
             </StackPanel>
 
-            <StackPanel IsVisible="{Binding RosemarySupported}">
+            <StackPanel IsVisible="{Binding ShowRosemarySettings}">
                 <controls:SectionHeader Title="{l:Tr Common_Rosemary}" />
 
                 <controls:OptionControl
