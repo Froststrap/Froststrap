@@ -78,6 +78,8 @@ namespace Froststrap.UI.Elements.Settings
             AccountFlyout.VerticalOffset = down ? 6 : -6;
         }
 
+        private void OnFlyoutPointerWheelChanged(object? sender, PointerWheelEventArgs e) => e.Handled = true;
+
         // Drag-and-drop reordering handlers
         private void OnDragHandlePointerPressed(object? sender, PointerPressedEventArgs e)
         {

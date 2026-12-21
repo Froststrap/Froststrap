@@ -233,6 +233,7 @@ SPDX-License-Identifier: MPL-2.0
             <Border MinWidth="320"
                     MaxWidth="380"
                     MaxHeight="560"
+                    PointerWheelChanged="OnFlyoutPointerWheelChanged"
                     Background="{DynamicResource SurfaceFillBrush}"
                     BorderBrush="{DynamicResource ControlElevationBorderBrush}"
                     BorderThickness="1"
