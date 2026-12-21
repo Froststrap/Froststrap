@@ -23,15 +23,9 @@ SPDX-License-Identifier: MPL-2.0
     </UserControl.Transitions>
 
     <Grid Margin="4" MaxWidth="190">
-        <Border
-            x:Name="PopBacking"
-            IsVisible="False"
-            CornerRadius="12,12,4,4"
-            Background="{DynamicResource ApplicationPageBackgroundThemeBrush}">
-            <Border CornerRadius="12,12,4,4" Background="{DynamicResource ControlFillColorDefaultBrush}" />
-        </Border>
-
         <controls:Card
+            x:Name="CardSurface"
+            BackdropEffectCache="Volatile"
             Background="{DynamicResource ControlFillColorDefaultBrush}"
             Padding="0"
             CornerRadius="12,12,4,4"

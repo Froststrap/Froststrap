@@ -58,6 +58,7 @@ namespace Froststrap.UI.Elements.Controls
             AvaloniaProperty.Register<GameCard, bool>(nameof(ShowDetails));
 
         private static readonly ITransform PopTransform = TransformOperations.Parse($"scale({PopScale})");
+        private static readonly IEffect PopBlur = new ImmutableBlurEffect(20);
 
         private bool _popped;
         private bool _settingBarHeight;
@@ -186,7 +187,7 @@ namespace Froststrap.UI.Elements.Controls
             _popped = true;
 
             PlayBar.IsVisible = true;
-            PopBacking.IsVisible = true;
+            CardSurface.BackdropEffect = PopBlur;
             SetBarHeight(PlayBarHeight);
 
             RenderTransform = PopTransform;
@@ -226,7 +227,7 @@ namespace Froststrap.UI.Elements.Controls
         private void FinishClose()
         {
             PlayBar.IsVisible = false;
-            PopBacking.IsVisible = false;
+            CardSurface.BackdropEffect = null;
             SetContainerZIndex(0);
         }
 
