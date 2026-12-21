@@ -9,7 +9,6 @@ namespace Froststrap.Clients.Providers.Cookies;
 
 internal sealed class RosemaryCookieStore(Func<ClientInstall> install) : CookieStore(install)
 {
-    private const string AuthCookieName = ".ROBLOSECURITY";
     private const string CookieDomain = ".roblox.com";
 
     private const string PlayerBundleIdentifier = "com.roblox.RobloxPlayer";

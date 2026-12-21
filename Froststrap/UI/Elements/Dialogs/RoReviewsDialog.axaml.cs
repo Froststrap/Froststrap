@@ -8,7 +8,7 @@ using Froststrap.UI.ViewModels.Dialogs;
 
 namespace Froststrap.UI.Elements.Dialogs;
 
-internal partial class RoReviewsDialog : Base.AvaloniaWindow
+internal sealed partial class RoReviewsDialog : Base.AvaloniaWindow
 {
     public RoReviewsDialog(long targetId, string gameName, string? thumbnailUrl = null) : this()
     {

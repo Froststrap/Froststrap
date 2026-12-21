@@ -179,21 +179,25 @@ namespace Froststrap.Integrations.Discord
 
                 App.Logger.Info("Waiting for Discord to send the invite");
 
-                await Task.WhenAny(received.Task, subscribed.Task, Task.Delay(ConnectTimeout));
-
-                if (!received.Task.IsCompleted && !subscribed.Task.IsCompleted)
+                try
+                {
+                    await Task.WhenAny(received.Task, subscribed.Task).WaitAsync(ConnectTimeout);
+                }
+                catch (TimeoutException)
                 {
                     App.Logger.Info("Timed out connecting to Discord");
                     return null;
                 }
 
-                if (await Task.WhenAny(received.Task, Task.Delay(JoinTimeout)) != received.Task)
+                try
+                {
+                    return await received.Task.WaitAsync(JoinTimeout);
+                }
+                catch (TimeoutException)
                 {
                     App.Logger.Info("Discord didn't send an invite");
                     return null;
                 }
-
-                return await received.Task;
             }
         }
     }

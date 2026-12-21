@@ -230,16 +230,17 @@ internal sealed class RoReviewsViewModel : NotifyPropertyChangedViewModel, IDisp
         Draft = string.Empty;
         try
         {
-            await SendAsync(HttpMethod.Post, $"/api/roblox/reviews/{_targetId}?game=true",
-                JsonContent.Create(new { content }), includeAuth: true);
+            using var response = await SendAsync(HttpMethod.Post, $"/api/roblox/reviews/{_targetId}?game=true",
+                new Dictionary<string, string> { ["content"] = content }, includeAuth: true);
             await LoadReviewsAsync();
         }
         catch (Exception ex) { App.Logger.Error($"RoReviews submit failed: {ex.Message}"); Draft = content; }
     }
 
-    private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, HttpContent? content, bool includeAuth)
+    private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, Dictionary<string, string>? body, bool includeAuth)
     {
-        var request = new HttpRequestMessage(method, new Uri(ApiBase + path)) { Content = content };
+        using var content = body is null ? null : JsonContent.Create(body, JsonContext.Default.DictionaryStringString);
+        using var request = new HttpRequestMessage(method, new Uri(ApiBase + path)) { Content = content };
         if (includeAuth && !string.IsNullOrWhiteSpace(_sessionToken))
             request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _sessionToken);
         var response = await App.HttpClient.SendAsync(request, _cancellation.Token);
@@ -320,8 +321,8 @@ internal sealed class RoReviewsViewModel : NotifyPropertyChangedViewModel, IDisp
             string path = item.ParentReviewId == null
                 ? $"/api/roblox/reviews/{_targetId}/{item.Id}/rate?game=true"
                 : $"/api/roblox/reviews/{_targetId}/{item.ParentReviewId}/reply/{item.Id}/rate?game=true";
-            await SendAsync(HttpMethod.Post, path,
-                JsonContent.Create(new { vote }), includeAuth: true);
+            using var response = await SendAsync(HttpMethod.Post, path,
+                new Dictionary<string, string> { ["vote"] = vote }, includeAuth: true);
         }
         catch
         {
