@@ -276,6 +276,12 @@
                                     Content="{x:Static resources:Strings.Menu_QuickPlay_GamePage_About}" />
                                 <Button
                                     Classes="PageTab"
+                                    Classes.active="{Binding SelectedTab, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Reviews}"
+                                    Command="{Binding SelectTabCommand}"
+                                    CommandParameter="Reviews"
+                                    Content="{x:Static resources:Strings.Menu_QuickPlay_Reviews}" />
+                                <Button
+                                    Classes="PageTab"
                                     Classes.active="{Binding SelectedTab, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Badges}"
                                     Command="{Binding SelectTabCommand}"
                                     CommandParameter="Badges"
@@ -579,6 +585,10 @@
                                     Text="{x:Static resources:Strings.Menu_QuickPlay_NoBadgesFound}"
                                     TextAlignment="Center"
                                     TextWrapping="Wrap" />
+                            </Grid>
+
+                            <Grid IsVisible="{Binding SelectedTab, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Reviews}">
+                                <controls:ReviewsView MaxHeight="600" DataContext="{Binding ReviewsViewModel}" />
                             </Grid>
                         </Grid>
                     </StackPanel>

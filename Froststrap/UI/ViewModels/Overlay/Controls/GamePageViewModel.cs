@@ -10,6 +10,7 @@ using Froststrap.Integrations;
 using Froststrap.Integrations.AccountManager;
 using Froststrap.RobloxInterfaces;
 using Froststrap.UI.Elements.Settings;
+using Froststrap.UI.ViewModels.Dialogs;
 using LucideAvalonia.Enum;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
@@ -23,6 +24,7 @@ namespace Froststrap.UI.ViewModels.Overlay.Controls
         internal enum GamePageTab
         {
             About,
+            Reviews,
             Badges,
             Subplaces,
             Servers
@@ -241,6 +243,13 @@ namespace Froststrap.UI.ViewModels.Overlay.Controls
             }
         }
 
+        private RoReviewsViewModel? _reviewsViewModel;
+        public RoReviewsViewModel? ReviewsViewModel
+        {
+            get => _reviewsViewModel;
+            private set => SetProperty(ref _reviewsViewModel, value);
+        }
+
         public ObservableCollection<Badge> Badges { get; } = [];
         public bool HasBadges => Badges.Count > 0;
         public bool ShowBadgesEmpty => _badgesLoaded && !IsLoadingBadges && !HasBadges;
@@ -269,6 +278,8 @@ namespace Froststrap.UI.ViewModels.Overlay.Controls
                     _ = LoadSubplacesAsync();
                 else if (value == GamePageTab.Badges && !_badgesLoaded)
                     _ = LoadBadgesAsync();
+                else if (value == GamePageTab.Reviews)
+                    EnsureReviewsViewModel();
             }
         }
 
@@ -376,6 +387,9 @@ namespace Froststrap.UI.ViewModels.Overlay.Controls
 
                 if (PlaceId == 0)
                     PlaceId = details.RootPlaceId;
+
+                if (SelectedTab == GamePageTab.Reviews)
+                    EnsureReviewsViewModel();
 
                 NotifyPlaceResolved();
             });
@@ -485,6 +499,17 @@ namespace Froststrap.UI.ViewModels.Overlay.Controls
                 App.Logger.Warn($"Failed to load the social links for {UniverseId}");
                 App.Logger.Error(ex);
             }
+        }
+
+        private void EnsureReviewsViewModel()
+        {
+            if (ReviewsViewModel is not null || PlaceId == 0)
+                return;
+
+            ReviewsViewModel = new RoReviewsViewModel(PlaceId, Name)
+            {
+                GameThumbnailUrl = _item.ThumbnailUrl
+            };
         }
 
         private async Task LoadSubplacesAsync()
@@ -724,6 +749,8 @@ namespace Froststrap.UI.ViewModels.Overlay.Controls
 
             _cts.Cancel();
             _cts.Dispose();
+            ReviewsViewModel?.Dispose();
+            ReviewsViewModel = null;
 
             GC.SuppressFinalize(this);
         }

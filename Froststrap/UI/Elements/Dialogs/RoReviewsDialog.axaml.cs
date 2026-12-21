@@ -25,18 +25,6 @@ internal partial class RoReviewsDialog : Base.AvaloniaWindow
 
     private void CloseClicked(object? sender, RoutedEventArgs e) => Close();
 
-    private void DraftKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (e.Key != Key.Enter || !e.KeyModifiers.HasFlag(KeyModifiers.Shift))
-            return;
-
-        if (DataContext is RoReviewsViewModel viewModel && viewModel.SubmitCommand.CanExecute(null))
-        {
-            e.Handled = true;
-            viewModel.SubmitCommand.Execute(null);
-        }
-    }
-
     private void RoReviewLinkClicked(object? sender, RoutedEventArgs e)
         => Process.Start(new ProcessStartInfo("https://chromewebstore.google.com/detail/roreview/pldfgikbjlmcodfkddefledmmbmbndbn")
         {
