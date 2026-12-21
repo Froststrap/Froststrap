@@ -6,6 +6,8 @@ using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.Input;
 using Froststrap.Integrations;
+using Froststrap.Integrations.AccountManager;
+using Froststrap.Localisation;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 
@@ -13,6 +15,7 @@ namespace Froststrap.UI.ViewModels.Settings;
 
 internal sealed class IntegrationsViewModel : NotifyPropertyChangedViewModel
 {
+    public CloudSettingsViewModel Cloud { get; } = new();
     public ICommand AddIntegrationCommand { get; } = new RelayCommand(AddIntegration);
 
     public ICommand DeleteIntegrationCommand { get; } = new RelayCommand<CustomIntegration>(integration =>
@@ -24,6 +27,8 @@ internal sealed class IntegrationsViewModel : NotifyPropertyChangedViewModel
     public IAsyncRelayCommand<CustomIntegration> BrowseIntegrationLocationCommand { get; } = new AsyncRelayCommand<CustomIntegration>(BrowseIntegrationLocation);
 
     public ICommand OpenGameHistoryCommand => new RelayCommand(OpenGameHistory);
+
+    public ICommand OpenPlaytimeStatsCommand => new RelayCommand(OpenPlaytimeStats);
 
     private static void AddIntegration()
     {
@@ -74,6 +79,31 @@ internal sealed class IntegrationsViewModel : NotifyPropertyChangedViewModel
         }
     }
 
+    public bool PlaytimeTrackingEnabled
+    {
+        get => App.Settings.Prop.EnablePlaytimeTracking;
+        set
+        {
+            App.Settings.Prop.EnablePlaytimeTracking = value;
+            OnPropertyChanged(nameof(PlaytimeTrackingEnabled));
+        }
+    }
+
+    public static string PlaytimeTrackingLabel => Strings.Menu_Integrations_PlaytimeTracking_Title;
+
+    public static bool IsPlaytimeTrackingAvailable => App.Settings.Prop.AllowCookieAccess;
+
+    public static bool IsPlaytimeStatsButtonEnabled => App.Settings.Prop.EnablePlaytimeTracking && App.Settings.Prop.AllowCookieAccess && AccountManager.Shared?.ActiveAccount != null;
+
+    private async void OpenPlaytimeStats()
+    {
+        if (Froststrap.UI.Elements.Settings.MainWindow.Instance is not { } window)
+            return;
+
+        var dialog = new Froststrap.UI.Elements.Dialogs.PlaytimeStatsDialog();
+        await dialog.ShowDialog(window);
+    }
+
     public bool ShowServerDetailsEnabled
     {
         get => App.Settings.Prop.ShowServerDetails;
@@ -90,10 +120,14 @@ internal sealed class IntegrationsViewModel : NotifyPropertyChangedViewModel
         set => App.Settings.Prop.ShowServerUptime = value;
     }
 
-    public static bool PlaytimeCounterEnabled
+    public bool PlaytimeCounterEnabled
     {
         get => App.Settings.Prop.PlaytimeCounter;
-        set => App.Settings.Prop.PlaytimeCounter = value;
+        set
+        {
+            App.Settings.Prop.PlaytimeCounter = value;
+            OnPropertyChanged(nameof(PlaytimeCounterEnabled));
+        }
     }
 
     public static bool AutoRejoinEnabled

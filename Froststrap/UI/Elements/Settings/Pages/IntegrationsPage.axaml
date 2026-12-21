@@ -10,6 +10,7 @@ SPDX-License-Identifier: MPL-2.0
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Froststrap.UI.Elements.Controls"
     xmlns:l="using:Froststrap.UI.Localisation"
+    xmlns:resources="using:Froststrap.Localisation"
     xmlns:vm="using:Froststrap.UI.ViewModels.Settings"
     xmlns:gv="using:Froststrap.UI.ViewModels"
     xmlns:models="using:Froststrap.Models"
@@ -69,10 +70,35 @@ SPDX-License-Identifier: MPL-2.0
                         Description="{l:Tr Menu_Integrations_AutoRejoin_Description}"
                         IsChecked="{Binding AutoRejoinEnabled}" />
 
-                    <controls:ToggleOption
+                    <controls:CardExpander
                         Header="{l:Tr Menu_Integrations_PlaytimeCounter_Title}"
                         Description="{l:Tr Menu_Integrations_PlaytimeCounter_Description}"
-                        IsChecked="{Binding PlaytimeCounterEnabled}" />
+                        IsExpanded="{Binding PlaytimeCounterEnabled, Mode=OneWay}"
+                        Classes="NoUserExpansion">
+                        <controls:CardExpander.HeaderContent>
+                            <ToggleSwitch IsChecked="{Binding PlaytimeCounterEnabled, Mode=TwoWay}" />
+                        </controls:CardExpander.HeaderContent>
+                        <StackPanel>
+                            <controls:OptionControl
+                                Header="{l:Tr Menu_Integrations_Cloud_EnableSync}"
+                                Description="{l:Tr Menu_Integrations_Cloud_EnableSyncDescription}"
+                                IsEnabled="{Binding PlaytimeCounterEnabled}">
+                                <ToggleSwitch IsChecked="{Binding Cloud.EnableSync, Mode=TwoWay}" />
+                            </controls:OptionControl>
+
+                            <controls:OptionControl
+                                Header="{x:Static resources:Strings.Menu_Integrations_PlaytimeStats_Title}"
+                                Description="{x:Static resources:Strings.Menu_Integrations_PlaytimeStats_Description}"
+                                IsVisible="{Binding PlaytimeTrackingEnabled}"
+                                IsEnabled="{Binding IsPlaytimeStatsButtonEnabled}">
+                                <controls:IconButton
+                                    Command="{Binding OpenPlaytimeStatsCommand}"
+                                    Content="{x:Static resources:Strings.Menu_Integrations_PlaytimeStats_ViewButton}"
+                                    Icon="Activity"
+                                    HorizontalAlignment="Stretch" />
+                            </controls:OptionControl>
+                        </StackPanel>
+                    </controls:CardExpander>
 
                     <controls:ToggleOption
                         Header="{l:Tr Menu_Integrations_DesktopApp_Title}"
@@ -92,6 +118,7 @@ SPDX-License-Identifier: MPL-2.0
                     </controls:OptionControl>
                 </StackPanel>
             </controls:CardExpander>
+
 
             <controls:CardExpander
                 Header="{l:Tr Menu_Integrations_BlockCardExpander_Title}"

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 using Froststrap.Models.RobloxApi;
+using Froststrap.Services;
 
 namespace Froststrap
 {
@@ -82,6 +83,7 @@ namespace Froststrap
     [JsonSerializable(typeof(Froststrap.Models.NewsEntry))]
     [JsonSerializable(typeof(Froststrap.Models.NewsButton))]
     [JsonSerializable(typeof(JsonElement))]
+    [JsonSerializable(typeof(CloudTokenSet))]
     internal partial class JsonContext : JsonSerializerContext
     {
     }

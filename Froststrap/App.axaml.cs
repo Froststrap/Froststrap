@@ -16,6 +16,10 @@ using Froststrap.Clients.Model;
 using Froststrap.Clients.Registry;
 using Froststrap.Clients.Runtime;
 using Froststrap.Integrations;
+using Froststrap.Integrations.Cloud;
+using Froststrap.Integrations.Playtime;
+using AccManager = Froststrap.Integrations.AccountManager.AccountManager;
+using AccAccount = Froststrap.Models.AccountManagerAccount;
 using Froststrap.UI.Elements.Base;
 using Froststrap.UI.Utility;
 using Microsoft.Win32;
@@ -134,6 +138,14 @@ internal sealed partial class App : Application
 
     public static readonly CookiesManager Cookies = new();
 
+    public static PlaytimePoller? PlaytimePoller { get; private set; }
+
+    public static PlaytimeGameMetadataFetcher? PlaytimeGameMetadataFetcher { get; private set; }
+
+    public static Froststrap.Services.PlaytimeDb? PlaytimeDatabase { get; private set; }
+
+    public static CloudServices? CloudServices { get; private set; }
+
     public static readonly HttpClient HttpClient = new(new HttpClientLoggingHandler(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All }));
 
     public static void SavePendingUpdateNotes(UpdateInfo update)
@@ -167,6 +179,129 @@ internal sealed partial class App : Application
         await Frontend.ShowReleaseNotesDialog(
             string.Format(CultureInfo.CurrentCulture, Strings.Menu_Deployment_ReleaseNotes_Title, version),
             notes);
+    }
+
+    private static async Task InitializePlaytimeTrackingAsync()
+    {
+        var db = new Froststrap.Services.PlaytimeDb();
+        PlaytimeDatabase = db;
+        var cloudServices = new CloudServices(db, HttpClient);
+        CloudServices = cloudServices;
+
+        string environment = Froststrap.Services.CloudAuthService.EnvironmentName(Settings.Prop.CloudApiEnvironment);
+        var cloudAccounts = await db.GetCloudAccountsAsync();
+        var activeCloudAccount = cloudAccounts.FirstOrDefault(account =>
+            account.Environment == environment && account.AccountId == Settings.Prop.CloudActiveAccountIds.GetValueOrDefault(environment));
+        if (activeCloudAccount == null)
+        {
+            var environmentAccounts = cloudAccounts.Where(account => account.Environment == environment).ToList();
+            if (environmentAccounts.Count == 1)
+                activeCloudAccount = environmentAccounts[0];
+        }
+        if (activeCloudAccount != null)
+        {
+            Settings.Prop.CloudActiveAccountIds[environment] = activeCloudAccount.AccountId;
+            Settings.Save();
+            cloudServices.SetActiveAccount(activeCloudAccount);
+            await cloudServices.PlaytimeEvents.EvaluateAsync();
+        }
+
+        cloudServices.SyncEngine.Start();
+
+        if (!Settings.Prop.EnablePlaytimeTracking)
+        {
+            Logger.Info("Playtime tracking disabled in settings");
+            return;
+        }
+
+        if (!Settings.Prop.AllowCookieAccess)
+        {
+            Logger.Info("Playtime tracking requires account access (cookie), which is disabled");
+            return;
+        }
+
+        var stateMachine = new Froststrap.Services.PlaytimeStateMachine();
+        var accountManager = AccManager.Shared;
+        var poller = new Froststrap.Integrations.Playtime.PlaytimePoller(db, stateMachine, accountManager, cloudServices.PlaytimeEvents);
+        await poller.RestoreOpenSessionsAsync();
+
+        PlaytimePoller = poller;
+
+        // Initialize game metadata fetcher
+        var metadataFetcher = new Froststrap.Integrations.Playtime.PlaytimeGameMetadataFetcher(db);
+        PlaytimeGameMetadataFetcher = metadataFetcher;
+        metadataFetcher.Start();
+        Logger.Info("Playtime game metadata fetcher started");
+
+        // Start poller if we have linked accounts with cookies
+        var hasCookie = accountManager.Accounts.Any(a => !string.IsNullOrEmpty(accountManager.GetRoblosecurityForUser(a.UserId)));
+        if (hasCookie)
+        {
+            poller.Start();
+            Logger.Info("Playtime poller started");
+        }
+        else
+        {
+            Logger.Info("Playtime poller not started: no linked accounts with valid cookies");
+        }
+
+        // Subscribe to account manager events
+        accountManager.ActiveAccountChanged += OnActiveAccountChanged;
+
+        // Subscribe to cookie state changes
+        Cookies.StateChanged += OnCookieStateChanged;
+    }
+
+    private static void OnActiveAccountChanged(AccAccount? account)
+    {
+        if (PlaytimePoller == null)
+            return;
+
+        var hasCookie = account != null && !string.IsNullOrEmpty(AccManager.Shared.GetRoblosecurityForUser(account.UserId));
+        
+        if (hasCookie && Settings.Prop.EnablePlaytimeTracking && Settings.Prop.AllowCookieAccess)
+        {
+            PlaytimePoller.Start();
+        }
+        else
+        {
+            // No active account or no cookie - end all sessions and stop
+            _ = EndAllPlaytimeSessionsAsync("account switched/removed");
+            _ = PlaytimePoller.StopAsync();
+        }
+    }
+
+    private static void OnCookieStateChanged(object? sender, Froststrap.Enums.CookieState state)
+    {
+        if (PlaytimePoller == null)
+            return;
+
+        if (state == Froststrap.Enums.CookieState.Success && Settings.Prop.EnablePlaytimeTracking && Settings.Prop.AllowCookieAccess)
+        {
+            PlaytimePoller.Start();
+        }
+        else if (state == Froststrap.Enums.CookieState.Invalid || state == Froststrap.Enums.CookieState.NotFound || state == Froststrap.Enums.CookieState.NotAllowed)
+        {
+            _ = EndAllPlaytimeSessionsAsync($"cookie state changed to {state}");
+            _ = PlaytimePoller.StopAsync();
+        }
+    }
+
+    private static async Task EndAllPlaytimeSessionsAsync(string reason)
+    {
+        try
+        {
+            var accountManager = AccManager.Shared;
+            foreach (var account in accountManager.Accounts)
+            {
+                await PlaytimePoller!.EndAllSessionsAsync(account.UserId, DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+            }
+            Logger.Info($"Ended all playtime sessions: {reason}");
+        }
+        catch (Exception ex)
+        {
+            Logger.Error(ex, "Failed to end playtime sessions on {reason}");
+        }
     }
 
     private static bool _showingExceptionDialog;
@@ -531,6 +666,39 @@ internal sealed partial class App : Application
         desktop.Exit += (_, _) =>
         {
             FrostRPC = null;
+            
+            // Stop polling without closing sessions. The next Presence poll will confirm whether Roblox exited.
+            if (PlaytimePoller != null)
+            {
+                try
+                {
+                    PlaytimePoller.StopAsync().Wait(2000);
+                    Logger.Info("Playtime poller stopped on app exit; open sessions remain recoverable");
+                }
+                catch (Exception ex)
+                {
+                    Logger.Error(ex, "Failed to stop playtime poller on exit");
+                }
+            }
+
+            // Stop game metadata fetcher
+            if (PlaytimeGameMetadataFetcher != null)
+            {
+                try
+                {
+                    PlaytimeGameMetadataFetcher.StopAsync().Wait(2000);
+                    Logger.Info("Playtime game metadata fetcher stopped");
+                }
+                catch (Exception ex)
+                {
+                    Logger.Error(ex, "Failed to stop playtime game metadata fetcher");
+                }
+            }
+
+            CloudServices?.Dispose();
+            CloudServices = null;
+            PlaytimeDatabase?.Dispose();
+            PlaytimeDatabase = null;
         };
 
 #if __APPLE__
@@ -625,6 +793,9 @@ internal sealed partial class App : Application
 
                 if (OperatingSystem.IsLinux())
                     LinuxRegistry.RegisterAll();
+
+                // Initialize playtime tracking
+                await InitializePlaytimeTrackingAsync();
             }
             catch (Exception ex)
             {
