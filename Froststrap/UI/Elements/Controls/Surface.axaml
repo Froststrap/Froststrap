@@ -14,10 +14,14 @@ SPDX-License-Identifier: MPL-2.0
                 <ResourceDictionary x:Key="Light">
                     <SolidColorBrush x:Key="SurfaceBackdropBrush" Color="#F3F3F3" />
                     <SolidColorBrush x:Key="SurfaceTintBrush" Color="#00FFFFFF" />
+                    <!-- SurfaceBackdropBrush with SurfaceTintBrush on top, for popups that can't use Surface -->
+                    <SolidColorBrush x:Key="SurfaceFillBrush" Color="#F3F3F3" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
                     <SolidColorBrush x:Key="SurfaceBackdropBrush" Color="#202020" />
                     <SolidColorBrush x:Key="SurfaceTintBrush" Color="#14FFFFFF" />
+                    <!-- SurfaceBackdropBrush with SurfaceTintBrush on top, for popups that can't use Surface -->
+                    <SolidColorBrush x:Key="SurfaceFillBrush" Color="#313131" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
         </ResourceDictionary>

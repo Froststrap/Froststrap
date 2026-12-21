@@ -138,7 +138,6 @@ namespace Froststrap.UI.ViewModels.Settings
         };
 
         // Computed properties for visibility bindings (replacing converters)
-        public bool HasNoAccounts => Accounts.Count == 0;
         public bool IsQuickSignInSelected => SelectedAddMethod?.Method == AddMethod.QuickSignIn;
         public bool IsBrowserSelected => SelectedAddMethod?.Method == AddMethod.Browser;
         public bool IsManualCookieSelected => SelectedAddMethod?.Method == AddMethod.ManualCookie;
@@ -647,14 +646,6 @@ namespace Froststrap.UI.ViewModels.Settings
 #pragma warning restore CA1822
 
         #region Add Account Flow
-
-        [RelayCommand]
-        private void ExpandAddSection()
-        {
-            IsAddExpanded = true;
-            IsSwitchExpanded = false;
-            ResetAddFlow();
-        }
 
         [RelayCommand]
         private void CollapseAddSection()

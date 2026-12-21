@@ -233,31 +233,37 @@ SPDX-License-Identifier: MPL-2.0
             <Border MinWidth="320"
                     MaxWidth="380"
                     MaxHeight="560"
-                    Background="{DynamicResource ControlFillColorDefaultBrush}"
+                    Background="{DynamicResource SurfaceFillBrush}"
                     BorderBrush="{DynamicResource ControlElevationBorderBrush}"
                     BorderThickness="1"
                     CornerRadius="12"
                     BoxShadow="0 8 32 0 #30000000">
-                <Grid RowDefinitions="Auto,*,Auto">
+                <Grid RowDefinitions="Auto,*">
                     <!-- Header with close button -->
                     <Border Grid.Row="0"
-                            Padding="16,12,12,12"
+                            Padding="12"
                             BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                             BorderThickness="0,0,0,1">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Grid.Column="0" Spacing="2">
+                        <Grid>
+                            <!-- Side margins keep the centred text clear of the close button -->
+                            <StackPanel Spacing="2"
+                                        Margin="40,0"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center">
                                 <TextBlock Text="{Binding CurrentAccountDisplayName}"
                                            FontSize="12"
                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                           TextAlignment="Center"
+                                           TextTrimming="CharacterEllipsis"
                                            IsVisible="{Binding CurrentAccount, Converter={x:Static ObjectConverters.IsNotNull}}"/>
                                 <TextBlock Text="{x:Static resources:Strings.Menu_AccountSelector_NotLoggedIn}"
                                            FontSize="12"
                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                           TextAlignment="Center"
                                            IsVisible="{Binding CurrentAccount, Converter={x:Static ObjectConverters.IsNull}}"/>
                             </StackPanel>
 
-                            <Button Grid.Column="1"
-                                    Width="32" Height="32"
+                            <Button Width="32" Height="32"
                                     Padding="0"
                                     CornerRadius="6"
                                     Background="Transparent"
@@ -265,7 +271,7 @@ SPDX-License-Identifier: MPL-2.0
                                     Command="{Binding CloseFlyoutCommand}"
                                     ToolTip.Tip="{x:Static resources:Strings.Common_Close}"
                                     HorizontalAlignment="Right"
-                                    VerticalAlignment="Top">
+                                    VerticalAlignment="Center">
                                 <Button.Styles>
                                     <Style Selector="Button:pointerover /template/ ContentPresenter">
                                         <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}"/>
@@ -284,9 +290,8 @@ SPDX-License-Identifier: MPL-2.0
                         <StackPanel Spacing="10" Margin="12,0">
 
                             <!-- Active Account Header Card -->
-                            <controls:Card IsVisible="{Binding CurrentAccount, Converter={x:Static ObjectConverters.IsNotNull}}"
-                                           Padding="20,24,20,20"
-                                           CornerRadius="16">
+                            <Border IsVisible="{Binding CurrentAccount, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                    Padding="20,16,20,8">
                                 <StackPanel Spacing="14" HorizontalAlignment="Stretch">
                                     <!-- Large avatar with ring -->
                                     <Border Width="88" Height="88"
@@ -355,7 +360,7 @@ SPDX-License-Identifier: MPL-2.0
                                         </StackPanel>
                                     </Button>
                                 </StackPanel>
-                            </controls:Card>
+                            </Border>
 
                             <!-- Switch Account Section -->
                             <controls:CardExpander Header="{x:Static resources:Strings.Menu_AccountSelector_SwitchAccount}"
@@ -491,26 +496,6 @@ SPDX-License-Identifier: MPL-2.0
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
-
-                                    <!-- Empty state -->
-                                    <Border IsVisible="{Binding HasNoAccounts}"
-                                            Padding="24,32"
-                                            Background="Transparent">
-                                        <StackPanel Spacing="12" HorizontalAlignment="Center">
-                                            <ic:Lucide Icon="UserPlus" Height="48" Width="48" Foreground="{DynamicResource TextFillColorTertiaryBrush}"/>
-                                            <TextBlock Text="{x:Static resources:Strings.Menu_AccountSelector_AskToAddAccount}"
-                                                       FontSize="13"
-                                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                       TextAlignment="Center"
-                                                       TextWrapping="Wrap"/>
-                                            <Button Content="{x:Static resources:Strings.Menu_AccountSelector_AddAccount}"
-                                                    Classes="Primary"
-                                                    Padding="20,10"
-                                                    CornerRadius="8"
-                                                    HorizontalAlignment="Center"
-                                                    Command="{Binding ExpandAddSectionCommand}"/>
-                                        </StackPanel>
-                                    </Border>
                                 </StackPanel>
                             </controls:CardExpander>
 
@@ -931,17 +916,6 @@ SPDX-License-Identifier: MPL-2.0
 
                         </StackPanel>
                     </ScrollViewer>
-
-                    <!-- Footer -->
-                    <Border Grid.Row="2"
-                            Padding="12,8,12,12"
-                            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-                            BorderThickness="0,1,0,0">
-                        <TextBlock Text="Froststrap Account Manager"
-                                   FontSize="10"
-                                   Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                                   HorizontalAlignment="Center"/>
-                    </Border>
                 </Grid>
             </Border>
         </Popup>
