@@ -312,6 +312,7 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
     public ICommand RejoinLastServerCommand { get; }
     public ICommand ViewServersCommand { get; }
     public ICommand ViewRobloxServersCommand { get; }
+    public ICommand ViewReviewsCommand { get; }
     public ICommand VisitPageCommand { get; }
     public ICommand ViewSubplacesCommand { get; }
     public ICommand JoinSubplaceCommand { get; }
@@ -346,6 +347,13 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
         {
             if (item == null) return;
             await ShowRobloxServersDialogAsync(item.PlaceId, item.UniverseId, item.OriginalDetails, isTracked: false);
+        });
+
+        ViewReviewsCommand = new RelayCommand<QuickPlayGameItem>(async item =>
+        {
+            if (item == null || MainWindow.Instance is not { } owner) return;
+            var dialog = new RoReviewsDialog(item.PlaceId, item.Name, item.ThumbnailUrl);
+            await dialog.ShowDialog(owner);
         });
 
         ViewSubplacesCommand = new RelayCommand<QuickPlayGameItem>(async item =>

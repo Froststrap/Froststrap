@@ -81,6 +81,7 @@ namespace Froststrap
     [JsonSerializable(typeof(Froststrap.Models.NewsFile))]
     [JsonSerializable(typeof(Froststrap.Models.NewsEntry))]
     [JsonSerializable(typeof(Froststrap.Models.NewsButton))]
+    [JsonSerializable(typeof(JsonElement))]
     internal partial class JsonContext : JsonSerializerContext
     {
     }

@@ -30,6 +30,7 @@ namespace Froststrap.UI.Elements.Controls
         ICommand JoinBestRegionCommand { get; }
         ICommand ViewServersCommand { get; }
         ICommand ViewRobloxServersCommand { get; }
+        ICommand ViewReviewsCommand { get; }
         ICommand ShowPrivateServersCommand { get; }
         ICommand ViewSubplacesCommand { get; }
         ICommand VisitPageCommand { get; }
@@ -61,6 +62,7 @@ namespace Froststrap.UI.Elements.Controls
         private readonly MenuItem _joinBestRegion;
         private readonly MenuItem _trackedServers;
         private readonly MenuItem _robloxServers;
+        private readonly MenuItem _reviews;
         private readonly MenuItem _privateServers;
         private readonly MenuItem _viewSubplaces;
         private readonly MenuItem _visitPage;
@@ -74,6 +76,7 @@ namespace Froststrap.UI.Elements.Controls
             _joinBestRegion = CreateItem(LucideIconNames.Globe, Strings.Menu_QuickPlay_JoinBestRegion);
             _trackedServers = CreateItem(LucideIconNames.FileCode, Strings.Menu_QuickPlay_TrackedServers);
             _robloxServers = CreateItem(LucideIconNames.Server, Strings.Menu_QuickPlay_RobloxServers);
+            _reviews = CreateItem(LucideIconNames.MessageSquareText, Strings.Menu_QuickPlay_Reviews);
             _privateServers = CreateItem(LucideIconNames.LockKeyholeOpen, Strings.Menu_QuickPlay_PrivateServers);
             _viewSubplaces = CreateItem(LucideIconNames.Layers, Strings.Menu_QuickPlay_ViewSubplaces);
             _visitPage = CreateItem(LucideIconNames.ExternalLink, Strings.Menu_QuickPlay_VisitPage);
@@ -89,6 +92,7 @@ namespace Froststrap.UI.Elements.Controls
                     new Separator(),
                     _trackedServers,
                     _robloxServers,
+                    _reviews,
                     _privateServers,
                     _viewSubplaces,
                     new Separator(),
@@ -261,11 +265,12 @@ namespace Froststrap.UI.Elements.Controls
             _joinBestRegion.Command = actions.JoinBestRegionCommand;
             _trackedServers.Command = actions.ViewServersCommand;
             _robloxServers.Command = actions.ViewRobloxServersCommand;
+            _reviews.Command = actions.ViewReviewsCommand;
             _privateServers.Command = actions.ShowPrivateServersCommand;
             _viewSubplaces.Command = actions.ViewSubplacesCommand;
             _visitPage.Command = actions.VisitPageCommand;
 
-            foreach (var menuItem in new[] { _join, _rejoin, _joinBestRegion, _trackedServers, _robloxServers, _privateServers, _viewSubplaces, _visitPage })
+            foreach (var menuItem in new[] { _join, _rejoin, _joinBestRegion, _trackedServers, _robloxServers, _reviews, _privateServers, _viewSubplaces, _visitPage })
                 menuItem.CommandParameter = item;
 
             _joinBestRegion.IsEnabled = actions.CanJoinBestRegion;

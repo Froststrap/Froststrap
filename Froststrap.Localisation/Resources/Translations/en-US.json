@@ -1169,5 +1169,18 @@
   "Uninstaller_Uninstall": "Uninstall",
   "Update_Available": "A new {0} version {1} is available. {2}",
   "Update_Linux_Available": "A new version ({0}) of Froststrap is available for Linux.\n\nLinux updates cannot be installed automatically. Please download the latest version manually from GitHub.\n\nWould you like to visit the releases page now?",
-  "Update_NoPackageAvailable": "No update package available for {0}. Please download it manually from GitHub."
+  "Update_NoPackageAvailable": "No update package available for {0}. Please download it manually from GitHub.",
+  "Menu_QuickPlay_Reviews": "Reviews",
+  "RoReviews_Authorize": "Authorize with RoReviews",
+  "RoReviews_AuthorizePrompt": "Authorize to read and write reviews.",
+  "RoReviews_AuthorizeToSend": "Authorize to send a message",
+  "RoReviews_AuthorizationFailed": "Authorization could not start.",
+  "RoReviews_AuthorizationExpired": "Authorization session expired.",
+  "RoReviews_Edited": "(edited)",
+  "RoReviews_InputWatermark": "Write a review...",
+  "RoReviews_Submit": "Submit",
+  "RoReviews_PoweredBy": "Powered by ",
+  "RoReviews_Name": "RoReview",
+  "RoReviews_UnknownAuthor": "Unknown author",
+  "RoReviews_SignOut": "Sign out"
 }

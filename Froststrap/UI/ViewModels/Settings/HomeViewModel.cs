@@ -9,6 +9,8 @@ using Froststrap.Integrations.AccountManager;
 using Froststrap.Localisation;
 using Froststrap.Models;
 using Froststrap.UI.Elements.Controls;
+using Froststrap.UI.Elements.Dialogs;
+using Froststrap.UI.Elements.Settings;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
@@ -120,6 +122,7 @@ internal sealed class HomeViewModel : NotifyPropertyChangedViewModel, IDisposabl
     public ICommand JoinBestRegionCommand { get; }
     public ICommand ViewServersCommand { get; }
     public ICommand ViewRobloxServersCommand { get; }
+    public ICommand ViewReviewsCommand { get; }
     public ICommand ShowPrivateServersCommand { get; }
     public ICommand ViewSubplacesCommand { get; }
     public ICommand OpenNewsLinkCommand { get; }
@@ -179,6 +182,13 @@ internal sealed class HomeViewModel : NotifyPropertyChangedViewModel, IDisposabl
         {
             if (item == null) return;
             await QuickPlayViewModel.ShowRobloxServersDialogAsync(item.PlaceId, item.UniverseId, item.OriginalDetails, isTracked: false);
+        });
+
+        ViewReviewsCommand = new RelayCommand<QuickPlayGameItem>(async item =>
+        {
+            if (item == null || MainWindow.Instance is not { } owner) return;
+            var dialog = new RoReviewsDialog(item.PlaceId, item.Name, item.ThumbnailUrl);
+            await dialog.ShowDialog(owner);
         });
 
         ShowPrivateServersCommand = new RelayCommand<QuickPlayGameItem>(async item =>
