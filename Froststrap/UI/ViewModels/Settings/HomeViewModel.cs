@@ -37,6 +37,8 @@ internal sealed class HomeViewModel : NotifyPropertyChangedViewModel, IDisposabl
     private bool _friendsReloadPending;
     private bool _friendsReloadShowSpinner;
     private bool _isJoiningBestRegion;
+    private bool _isGamePageOpen;
+    private QuickPlayGameItem? _gamePageItem;
     private bool _disposed;
 
     private bool _isFriendsLoading;
@@ -106,6 +108,18 @@ internal sealed class HomeViewModel : NotifyPropertyChangedViewModel, IDisposabl
 #pragma warning restore CA1822
     public bool CanJoinBestRegion => HasActiveAccount && !_isJoiningBestRegion;
 
+    public bool IsGamePageOpen
+    {
+        get => _isGamePageOpen;
+        private set => SetProperty(ref _isGamePageOpen, value);
+    }
+
+    public QuickPlayGameItem? GamePageItem
+    {
+        get => _gamePageItem;
+        private set => SetProperty(ref _gamePageItem, value);
+    }
+
     public bool HasFriends => Friends.Count > 0;
     public bool HasRecentGames => RecentGames.Count > 0;
     public bool ShowFriendsEmpty => !IsFriendsLoading && !HasFriends;
@@ -118,6 +132,7 @@ internal sealed class HomeViewModel : NotifyPropertyChangedViewModel, IDisposabl
     public ICommand ViewFriendProfileCommand { get; }
     public ICommand JoinGameCommand { get; }
     public ICommand OpenGamePageCommand { get; }
+    public ICommand CloseGamePageCommand { get; }
     public ICommand VisitPageCommand { get; }
     public ICommand RefreshCommand { get; }
     public ICommand RejoinLastServerCommand { get; }
@@ -176,8 +191,15 @@ internal sealed class HomeViewModel : NotifyPropertyChangedViewModel, IDisposabl
 
         OpenGamePageCommand = new RelayCommand<QuickPlayGameItem>(item =>
         {
-            if (item != null)
-                Process.Start(new ProcessStartInfo($"https://www.roblox.com/games/{item.PlaceId}") { UseShellExecute = true });
+            if (item == null) return;
+            GamePageItem = item;
+            IsGamePageOpen = true;
+        });
+
+        CloseGamePageCommand = new RelayCommand(() =>
+        {
+            IsGamePageOpen = false;
+            GamePageItem = null;
         });
 
         ViewServersCommand = new RelayCommand<QuickPlayGameItem>(async item =>
