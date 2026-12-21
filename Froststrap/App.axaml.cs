@@ -17,6 +17,7 @@ using Froststrap.Clients.Registry;
 using Froststrap.Clients.Runtime;
 using Froststrap.Integrations;
 using Froststrap.Integrations.Cloud;
+using Froststrap.Integrations.Discord;
 using Froststrap.Integrations.Playtime;
 using AccManager = Froststrap.Integrations.AccountManager.AccountManager;
 using AccAccount = Froststrap.Models.AccountManagerAccount;
@@ -83,7 +84,7 @@ internal sealed partial class App : Application
     /// <summary>Raised on the UI thread after a Linux player or Studio runtime changes and the client registry is rebuilt.</summary>
     public static event Action? ClientRuntimesChanged;
 
-    private static void RebuildClients()
+    public static void LoadClients()
     {
         ClientEnvironment environment = ClientEnvironment.FromHost();
         _clients = ClientCatalog.Build(environment);
@@ -115,7 +116,7 @@ internal sealed partial class App : Application
         if (_builtStudioRuntime != studio)
             Logger.Info($"Switching Linux Studio runtime from {_builtStudioRuntime} to {studio}");
 
-        RebuildClients();
+        LoadClients();
     }
 
     public static readonly FroststrapLogger Logger = FroststrapLogger.For(typeof(App).FullName!);
@@ -127,6 +128,8 @@ internal sealed partial class App : Application
     public static readonly JsonManager<Settings> Settings = new();
 
     public static readonly JsonManager<State> State = new();
+
+    public static readonly JsonManager<OverlayNotes> OverlayNotes = new();
 
     public static event Action? ForceReinstallChanged;
 
@@ -185,6 +188,8 @@ internal sealed partial class App : Application
     public static Froststrap.Services.PlaytimeDb? PlaytimeDatabase { get; private set; }
 
     public static CloudServices? CloudServices { get; private set; }
+
+    public static IDistribution Distribution => Distributions.Get();
 
     public static readonly HttpClient HttpClient = new(new HttpClientLoggingHandler(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All }));
 
@@ -764,7 +769,9 @@ internal sealed partial class App : Application
         Settings.Load();
         State.Load();
 
-        RebuildClients();
+        Logger.Info($"Distributor: {Settings.Prop.DistributorType}");
+
+        LoadClients();
 
         var userAgent = new StringBuilder($"{ProjectInfo.Name}/{Version}");
 

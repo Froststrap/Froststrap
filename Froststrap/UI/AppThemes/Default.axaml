@@ -5,7 +5,8 @@ SPDX-License-Identifier: MPL-2.0
 -->
 
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia">
+        xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
+        xmlns:controls="using:Froststrap.UI.Elements.Controls">
 
     <Style Selector="ic|Lucide">
         <Setter Property="StrokeBrush" Value="{DynamicResource TextFillColorPrimaryBrush}" />
@@ -45,5 +46,33 @@ SPDX-License-Identifier: MPL-2.0
                 </Border>
             </ControlTemplate>
         </Setter>
+    </Style>
+
+    <Style Selector="controls|HotkeyBox">
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Button Name="PART_Recorder"
+                        MinWidth="170"
+                        Padding="12,7"
+                        HorizontalContentAlignment="Center"
+                        VerticalContentAlignment="Center">
+                    <TextBlock Name="PART_ShortcutText" />
+                </Button>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <Style Selector="TextBox.NoEffect:not(:disabled) /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{Binding $parent[TextBox].Background}" />
+        <Setter Property="BorderBrush" Value="{Binding $parent[TextBox].BorderBrush}" />
+        <Setter Property="BorderThickness" Value="{Binding $parent[TextBox].BorderThickness}" />
+    </Style>
+
+    <Style Selector="TextBox.NoEffect:not(:disabled):pointerover, TextBox.NoEffect:not(:disabled):focus">
+        <Setter Property="Foreground" Value="{DynamicResource TextControlForeground}" />
+    </Style>
+
+    <Style Selector="TextBox.NoEffect:not(:disabled):pointerover /template/ TextBlock#PART_Placeholder, TextBox.NoEffect:not(:disabled):focus /template/ TextBlock#PART_Placeholder">
+        <Setter Property="Foreground" Value="{DynamicResource TextControlPlaceholderForeground}" />
     </Style>
 </Styles>

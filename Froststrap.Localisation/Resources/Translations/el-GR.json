@@ -435,7 +435,6 @@
   "Menu_Deployment_AutoUpdateSober": "Αυτόματη ενημέρωση του Sober",
   "Menu_Deployment_Channel_Description": "Επιλέξτε το κανάλι ανάπτυξης. Μην το αλλάξετε, εκτός αν γνωρίζετε τι κάνετε.",
   "Menu_Deployment_Channel_OutOfDate": "Αυτό το κανάλι είναι παλιό και πιθανότατα δεν ενημερώνεται πλέον. Παρακαλούμε χρησιμοποιήστε κάποιο άλλο κανάλι.",
-  "Menu_Deployment_DomainValidation": "Εισαγάγατε έναν μη έγκυρο τομέα\nΠαρακαλώ μην πειράξετε αυτό το πεδίο αν δεν ξέρετε τι κάνετε",
   "Menu_Deployment_FailedToLoadChannelData": "Δεν κατέστη δυνατή η φόρτωση των δεδομένων του καναλιού.",
   "Menu_Deployment_MultiThread_Description": "Καθορίστε τον αριθμό των νημάτων που χρησιμοποιούνται για τη λήψη. Αφορά μόνο το Studio σε Linux.",
   "Menu_Deployment_MultiThread_Title": "Λήψη με πολλαπλά νήματα",

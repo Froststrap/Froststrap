@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
+using Froststrap.Clients.Contracts;
 using Froststrap.Clients.Model;
 
 namespace Froststrap.Clients.Providers.Cookies;
@@ -45,17 +46,22 @@ internal sealed class RosemaryCookieStore(Func<ClientInstall> install) : CookieS
         }
     }
 
-    public override async Task<string> ReadAuthCookieAsync()
+    public override async Task<StoredCookies> ReadAsync()
     {
+        if (!File.Exists(CookiesPath!))
+            return new StoredCookies(string.Empty, string.Empty);
+
+        string authCookie = string.Empty;
+
         foreach (string line in await File.ReadAllLinesAsync(CookiesPath!))
         {
             string[] fields = line.Split('\t');
 
             if (fields.Length >= 3 && fields[0] == AuthCookieName && IsRobloxDomain(fields[2]) && fields[1].Length > 0)
-                return fields[1];
+                authCookie = fields[1];
         }
 
-        return string.Empty;
+        return new StoredCookies(authCookie, string.Empty);
     }
 
     public override bool WriteAuthCookie(string plainCookie)

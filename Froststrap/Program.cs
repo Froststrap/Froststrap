@@ -8,6 +8,7 @@ using Froststrap;
 using Froststrap.Backend;
 using Froststrap.Startup;
 using Froststrap.Cli;
+using Froststrap.Utility;
 
 namespace Froststrap;
 
@@ -32,6 +33,10 @@ sealed class Program
 #if DEBUG
         Logger.Warn("Debug build! Expect shit performance due to use of debuggers.");
 #endif
+
+        if (OperatingSystem.IsLinux())
+            LinuxDesktopEntry.EnsureInstalled();
+
         _ = Task.Run(() => AppInitializer.RunMacSecurityDiagnostics());
         NativeLog.Register();
 
@@ -66,6 +71,10 @@ sealed class Program
     public static AppBuilder BuildAvaloniaApp()
         => AppBuilder.Configure<App>()
             .UsePlatform()
+            .With(new Avalonia.SkiaOptions
+            {
+                MaxGpuResourceSizeBytes = 16 * 1024 * 1024
+            })
             .UseInterFont()
 #if DEBUG
             .WithDeveloperTools()

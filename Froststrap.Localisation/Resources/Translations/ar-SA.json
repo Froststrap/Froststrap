@@ -445,7 +445,6 @@
   "Menu_Deployment_AutoUpdateSober": "تحديث Sober تلقائيًا",
   "Menu_Deployment_Channel_Description": "اختر قناة النشر، ولا تقم بتغييرها إلا إذا كنت على دراية بما تفعله.",
   "Menu_Deployment_Channel_OutOfDate": "هذه القناة قديمة، ومن المرجح أنها لم تعد تُحدَّث. يرجى استخدام قناة أخرى.",
-  "Menu_Deployment_DomainValidation": "لقد أدخلت نطاقًا غير صالح\nيرجى عدم العبث بهذا إذا كنت لا تعرف ما تفعله",
   "Menu_Deployment_FailedToLoadChannelData": "فشل تحميل بيانات القناة.",
   "Menu_Deployment_MultiThread_Description": "حدد عدد الخيوط المستخدمة للتنزيل، وهذا لا يؤثر إلا على إصدار Studio الذي يعمل على نظام لينكس.",
   "Menu_Deployment_MultiThread_Title": "التنزيل متعدد الخيوط",

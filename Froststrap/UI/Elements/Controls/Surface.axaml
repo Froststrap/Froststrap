@@ -8,6 +8,21 @@ SPDX-License-Identifier: MPL-2.0
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="using:Froststrap.UI.Elements.Controls">
 
+    <Styles.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="SurfaceBackdropBrush" Color="#F3F3F3" />
+                    <SolidColorBrush x:Key="SurfaceTintBrush" Color="#00FFFFFF" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="SurfaceBackdropBrush" Color="#202020" />
+                    <SolidColorBrush x:Key="SurfaceTintBrush" Color="#14FFFFFF" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </Styles.Resources>
+
     <Style Selector="controls|Surface">
         <Setter Property="Background" Value="{DynamicResource SolidBackgroundFillColorBaseBrush}" />
         <Setter Property="ClipToBounds" Value="True" />

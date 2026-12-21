@@ -896,7 +896,7 @@ namespace Froststrap.UI.ViewModels.Settings
                             [
                                 new OmniSearchContent
                                 {
-                                    UniverseId = (ulong)universeId.Value,
+                                    UniverseId = universeId.Value,
                                     RootPlaceId = game.RootPlaceId != 0 ? game.RootPlaceId : placeId,
                                     Name = game.Name
                                 }

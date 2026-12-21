@@ -426,7 +426,6 @@
   "Menu_Deployment_AutoUpdateSober": "Actualizare automată a aplicației Sober",
   "Menu_Deployment_Channel_Description": "Alegeți canalul de implementare. Nu modificați această setare decât dacă știți exact ce faceți.",
   "Menu_Deployment_Channel_OutOfDate": "Acest canal este învechit și, probabil, nu mai este actualizat. Vă rugăm să utilizați un alt canal.",
-  "Menu_Deployment_DomainValidation": "Ați introdus un domeniu nevalid\nVă rugăm să nu modificați această setare dacă nu știți ce faceți",
   "Menu_Deployment_FailedToLoadChannelData": "Nu s-au putut încărca datele canalului.",
   "Menu_Deployment_MultiThread_Description": "Specificați numărul de fire utilizate pentru descărcare. Această setare afectează doar Studio pe Linux.",
   "Menu_Deployment_MultiThread_Title": "Descărcare multi-thread",

@@ -430,7 +430,6 @@
   "Menu_Deployment_AutoUpdateSober": "Automatická aktualizácia programu Sober",
   "Menu_Deployment_Channel_Description": "Vyberte kanál nasadenia. Nezmeňujte ho, pokiaľ neviete, čo robíte.",
   "Menu_Deployment_Channel_OutOfDate": "Tento kanál je neaktuálny a pravdepodobne sa už neaktualizuje. Použite prosím iný kanál.",
-  "Menu_Deployment_DomainValidation": "Zadali ste neplatnú doménu\nAk neviete, čo robíte, radšej do toho nezasahujte",
   "Menu_Deployment_FailedToLoadChannelData": "Načítanie údajov o kanáli sa nepodarilo.",
   "Menu_Deployment_MultiThread_Description": "Zadajte počet vlákien používaných na sťahovanie. Týka sa to iba aplikácie Studio v systéme Linux.",
   "Menu_Deployment_MultiThread_Title": "Sťahovanie vo viacerých vláknach",

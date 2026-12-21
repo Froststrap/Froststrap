@@ -27,12 +27,12 @@ internal static class ClientCatalog
         switch (environment.Host)
         {
         case HostPlatform.Windows:
-            Register(registry, environment, states, new WindowsPlayerLayout(), PlayerCapabilities(), "PlayerState", "Roblox");
+            Register(registry, environment, states, environment.Distributor == DistributorType.VNGGames ? new WindowsVngPlayerLayout() : new WindowsPlayerLayout(), PlayerCapabilities(), "PlayerState", "Roblox");
             Register(registry, environment, states, new WindowsStudioLayout(), StudioCapabilities(), "StudioState", "Roblox Studio");
             break;
 
         case HostPlatform.MacOS:
-            Register(registry, environment, states, new MacBundlePlayerLayout(), MacPlayerCapabilities(), "PlayerState", "Roblox");
+            Register(registry, environment, states, environment.Distributor == DistributorType.VNGGames ? new MacBundleVngPlayerLayout() : new MacBundlePlayerLayout(), MacPlayerCapabilities(), "PlayerState", "Roblox");
             Register(registry, environment, states, new MacBundleStudioLayout(), MacStudioCapabilities(), "StudioState", "Roblox Studio");
             break;
 

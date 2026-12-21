@@ -25,10 +25,12 @@ internal sealed class ClientEnvironment
         string dataRoot = "",
         string userName = "",
         LinuxPlayerRuntime linuxPlayerRuntime = LinuxPlayerRuntime.Sober,
-        LinuxStudioRuntime linuxStudioRuntime = LinuxStudioRuntime.Wine)
+        LinuxStudioRuntime linuxStudioRuntime = LinuxStudioRuntime.Wine,
+        DistributorType distributor = DistributorType.Global)
     {
         LinuxPlayerRuntime = linuxPlayerRuntime;
         LinuxStudioRuntime = linuxStudioRuntime;
+        Distributor = distributor;
         DataRoot = dataRoot;
         UserName = userName;
         Host = host;
@@ -56,6 +58,8 @@ internal sealed class ClientEnvironment
     public LinuxPlayerRuntime LinuxPlayerRuntime { get; }
 
     public LinuxStudioRuntime LinuxStudioRuntime { get; }
+
+    public DistributorType Distributor { get; }
 
     public static bool SoberSupported => OperatingSystem.IsLinux();
 
@@ -85,7 +89,8 @@ internal sealed class ClientEnvironment
         Paths.Base,
         Environment.UserName,
         EffectivePlayerRuntime,
-        EffectiveStudioRuntime);
+        EffectiveStudioRuntime,
+        App.Settings.Prop.DistributorType);
 
     /// <summary>
     /// Builds the host-independent context a layout needs. The static-directory setting is

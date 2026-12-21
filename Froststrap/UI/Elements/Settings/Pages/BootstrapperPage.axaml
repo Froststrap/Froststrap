@@ -1,7 +1,7 @@
 <!--
-SPDX-FileCopyrightText: 2026 Froststrap
-
-SPDX-License-Identifier: MPL-2.0
+    SPDX-FileCopyrightText: 2026 Froststrap
+    
+    SPDX-License-Identifier: MPL-2.0
 -->
 
 <UserControl
@@ -9,6 +9,7 @@ SPDX-License-Identifier: MPL-2.0
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Froststrap.UI.Elements.Controls"
+    xmlns:resources="using:Froststrap.Localisation"
     xmlns:l="using:Froststrap.UI.Localisation"
     xmlns:vm="using:Froststrap.UI.ViewModels.Settings"
     xmlns:ui="using:FluentAvalonia.UI.Controls"
@@ -25,6 +26,22 @@ SPDX-License-Identifier: MPL-2.0
                 Header="{l:Tr Menu_Bootstrapper_ConfirmLaunches_Title}"
                 Description="{l:Tr Menu_Bootstrapper_ConfirmLaunches_Description}"
                 IsChecked="{Binding ConfirmLaunches}" />
+
+            <controls:OptionControl
+                Description="{x:Static resources:Strings.Menu_Behaviour_FullscreenMode_Description}"
+                Header="{x:Static resources:Strings.Menu_Behaviour_FullscreenMode_Title}"
+                IsVisible="{x:Static gv:GlobalViewModel.IsWindows}">
+                <ComboBox
+                    Width="200"
+                    ItemsSource="{Binding FullscreenModes}"
+                    SelectedItem="{Binding FullscreenMode, Mode=TwoWay}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Converter={StaticResource EnumNameConverter}}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </controls:OptionControl>
 
             <controls:CardExpander
                 Header="{l:Tr Menu_Bootstrapper_EnableVirtualDisplay_Title}"
@@ -44,8 +61,8 @@ SPDX-License-Identifier: MPL-2.0
                 </controls:CardExpander.HeaderContent>
                 <StackPanel>
                     <controls:OptionControl
-                        Header="Name"
-                        Description="Customise the metadata what Virtual Display is recognized as">
+                        Description="Customise the metadata what Virtual Display is recognized as"
+                        Header="Name">
                         <TextBox
                             Width="200"
                             PlaceholderText="Froststrap Virtual Display"

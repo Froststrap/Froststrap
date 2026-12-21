@@ -223,7 +223,7 @@ internal abstract class ChannelViewModel : NotifyPropertyChangedViewModel, IDisp
             if (ValidateDomain(value))
                 App.Settings.Prop.RobloxDomain = value;
             else
-                _ = Frontend.ShowMessageBox(Strings.Menu_Deployment_DomainValidation, MessageBoxImage.Warning, MessageBoxButton.OK);
+                _ = Frontend.ShowMessageBox(Strings.Menu_Channel_RobloxDomain_InvalidDomain, MessageBoxImage.Warning, MessageBoxButton.OK);
         }
     }
 
@@ -239,6 +239,49 @@ internal abstract class ChannelViewModel : NotifyPropertyChangedViewModel, IDisp
                 App.LaunchSettings.TestModeFlag.Active = value;
                 OnPropertyChanged(nameof(TestModeEnabled));
             }
+        }
+    }
+
+
+    public static List<string> ClientDistributions => Distributions.GetDistributions();
+
+    private string _selectedDistribution = Distributions.ClientDistributions[App.Settings.Prop.DistributorType];
+
+    public string SelectedDistribution
+    {
+        get => _selectedDistribution;
+        set
+        {
+            string previous = _selectedDistribution;
+
+            if (value == previous)
+                return;
+
+            DistributorType distributor = Distributions.GetDistributionFromName(value);
+
+            _selectedDistribution = value;
+            OnPropertyChanged(nameof(SelectedDistribution));
+
+            _ = Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(async () =>
+            {
+                if (distributor == DistributorType.VNGGames)
+                {
+                    var result = await Frontend.ShowMessageBox(
+                        Strings.Dialog_DistributorSelector_VNGWarning,
+                        MessageBoxImage.Warning,
+                        MessageBoxButton.OKCancel);
+
+                    if (result != MessageBoxResult.OK)
+                    {
+                        _selectedDistribution = previous;
+                        OnPropertyChanged(nameof(SelectedDistribution));
+                        return;
+                    }
+                }
+
+                Distributions.Set(distributor);
+                OnPropertyChanged(nameof(RobloxDomain));
+            });
         }
     }
 
@@ -778,9 +821,9 @@ internal abstract class ChannelViewModel : NotifyPropertyChangedViewModel, IDisp
 
         try
         {
-            string baseUrl = string.IsNullOrEmpty(Deployment.BaseUrl)
+            string baseUrl = string.IsNullOrEmpty(Deployment.CdnUrl)
                 ? "https://setup.rbxcdn.com"
-                : Deployment.BaseUrl;
+                : Deployment.CdnUrl;
 
             string resourceUrl;
 

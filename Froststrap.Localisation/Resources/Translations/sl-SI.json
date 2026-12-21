@@ -433,7 +433,6 @@
   "Menu_Deployment_AutoUpdateSober": "Samodejna posodobitev programa Sober",
   "Menu_Deployment_Channel_Description": "Izberite kanal za namestitev. Ne spreminjajte nastavitev, razen če veste, kaj počnete.",
   "Menu_Deployment_Channel_OutOfDate": "Ta kanal je zastarel in verjetno se ne posodablja več. Prosimo, uporabite drug kanal.",
-  "Menu_Deployment_DomainValidation": "Vnesli ste neveljavno domeno\nProsimo, ne posegajte v to, če ne veste, kaj počnete",
   "Menu_Deployment_FailedToLoadChannelData": "Naložitev podatkov o kanalu ni uspela.",
   "Menu_Deployment_MultiThread_Description": "Določite število niti, ki se uporabljajo za prenašanje datotek. To velja le za Studio v sistemu Linux.",
   "Menu_Deployment_MultiThread_Title": "Prenos z več nitmi",

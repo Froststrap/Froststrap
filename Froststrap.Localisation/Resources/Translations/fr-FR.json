@@ -425,7 +425,6 @@
   "Menu_Deployment_AutoUpdateSober": "Mise à jour automatique de Sober",
   "Menu_Deployment_Channel_Description": "Choisissez le canal de déploiement. Ne le modifiez pas, sauf si vous savez exactement ce que vous faites.",
   "Menu_Deployment_Channel_OutOfDate": "Ce canal est obsolète et n'est probablement plus mis à jour. Veuillez utiliser un autre canal.",
-  "Menu_Deployment_DomainValidation": "Vous avez saisi un nom de domaine non valide\nVeuillez ne pas modifier ce paramètre si vous ne savez pas ce que vous faites",
   "Menu_Deployment_FailedToLoadChannelData": "Impossible de charger les données de la chaîne.",
   "Menu_Deployment_MultiThread_Description": "Indiquez le nombre de threads utilisés pour le téléchargement. Cela ne concerne que Studio sous Linux.",
   "Menu_Deployment_MultiThread_Title": "Téléchargement multithread",

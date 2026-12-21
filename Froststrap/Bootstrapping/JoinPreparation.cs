@@ -21,7 +21,7 @@ internal sealed class JoinPreparation(GameJoinData joinData, Func<IBootstrapperD
         AppStorageManager.Apply();
 
         if (joinData.JoinType == GameJoinType.Unknown)
-            App.Logger.Warn("Unable to get join data");
+            App.Logger.Info("Unable to get join data");
 
         App.Logger.Info($"Join Type: {joinData.JoinType}");
         App.Logger.Info($"Join Origin: {joinData.JoinOrigin ?? "null"}");

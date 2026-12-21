@@ -7,6 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.Input;
+using Froststrap.RobloxInterfaces;
 using System.Web;
 using System.Windows.Input;
 
@@ -21,10 +22,6 @@ internal sealed class ActivityData : IDisposable
     private readonly SemaphoreSlim _serverQuerySemaphore = new(1, 1);
     private bool _disposed;
 
-    /// <summary>
-    /// If the current activity stems from an in-universe teleport, then this will be
-    /// set to the activity that corresponds to the initial game join
-    /// </summary>
     public ActivityData? RootActivity { get; set; }
 
     public long UniverseId
@@ -39,9 +36,6 @@ internal sealed class ActivityData : IDisposable
 
     public string Region { get; set; } = string.Empty;
 
-    /// <summary>
-    /// This will be empty unless the server joined is a private server
-    /// </summary>
     public string AccessCode { get; set; } = string.Empty;
 
     public long UserId { get; set; }
@@ -60,11 +54,28 @@ internal sealed class ActivityData : IDisposable
 
     public DateTime? StartTime { get; set; }
 
+    public string GameHistoryDescription
+    {
+        get
+        {
+            string desc = string.Format(
+                Locale.CurrentCulture,
+                "{0} • {1} {2} {3}",
+                UniverseDetails?.Data.Creator.Name,
+                TimeJoined.ToString("t", Locale.CurrentCulture),
+                Locale.CurrentCulture.Name.StartsWith("ja", StringComparison.OrdinalIgnoreCase) ? '~' : '-',
+                TimeLeft?.ToString("t", Locale.CurrentCulture)
+            );
+
+            if (ServerType != ServerType.Public)
+                desc += " • " + ServerType.ToTranslatedString();
+
+            return desc;
+        }
+    }
+
     // everything below here is optional strictly for corestraprpc interface, discord rich presence, or game history
 
-    /// <summary>
-    /// This is intended only for other people to use, i.e. context menu invite link, rich presence joining
-    /// </summary>
     public string RPCLaunchData { get; set; } = string.Empty;
 
     public UniverseDetails? UniverseDetails { get; set; }
@@ -75,12 +86,22 @@ internal sealed class ActivityData : IDisposable
 
     public event EventHandler<string>? OnDeleteRequested;
 
-    public ICommand RejoinServerCommand => new RelayCommand(() => RejoinServer(true));
+    public ICommand RejoinServerCommand => new RelayCommand(RejoinServer);
     public ICommand CopyDeeplinkCommand => new RelayCommand<Visual>(CopyDeeplink);
     public ICommand CopyServerIdCommand => new RelayCommand<Visual>(CopyServerId);
     public ICommand DeleteHistoryCommand => new RelayCommand(DeleteHistory);
 
-    // Removed the separate SemaphoreSlim field; using the one defined above.
+    public async Task<UniverseDetails?> EnsureUniverseDetailsAsync()
+    {
+        if (UniverseDetails is null)
+        {
+            await UniverseDetails.FetchSingle(UniverseId);
+
+            UniverseDetails = UniverseDetails.LoadFromCache(UniverseId);
+        }
+
+        return UniverseDetails;
+    }
 
     public string GetInviteDeeplink(bool launchData = true, DeeplinkType type = DeeplinkType.RobloxProtocol)
     {
@@ -166,7 +187,9 @@ internal sealed class ActivityData : IDisposable
         }
     }
 
-    public void RejoinServer(bool CloseRoblox = true)
+    public override string ToString() => $"{PlaceId}/{JobId}";
+
+    public void RejoinServer()
     {
         try
         {
@@ -174,14 +197,7 @@ internal sealed class ActivityData : IDisposable
 
             string robloxUri = GetInviteDeeplink(true);
 
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = robloxUri,
-                UseShellExecute = true
-            });
-
-            if (CloseRoblox)
-                CloseRobloxProcesses();
+            GameServers.LaunchDeeplink(robloxUri);
         }
         catch (Exception ex)
         {

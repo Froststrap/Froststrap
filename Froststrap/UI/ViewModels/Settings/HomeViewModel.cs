@@ -4,6 +4,7 @@
 
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
+using Froststrap.Enums;
 using Froststrap.Integrations;
 using Froststrap.Integrations.AccountManager;
 using Froststrap.Localisation;
@@ -116,6 +117,7 @@ internal sealed class HomeViewModel : NotifyPropertyChangedViewModel, IDisposabl
     public ICommand JoinFriendCommand { get; }
     public ICommand ViewFriendProfileCommand { get; }
     public ICommand JoinGameCommand { get; }
+    public ICommand OpenGamePageCommand { get; }
     public ICommand VisitPageCommand { get; }
     public ICommand RefreshCommand { get; }
     public ICommand RejoinLastServerCommand { get; }
@@ -170,6 +172,12 @@ internal sealed class HomeViewModel : NotifyPropertyChangedViewModel, IDisposabl
                 _isJoiningBestRegion = false;
                 OnPropertyChanged(nameof(CanJoinBestRegion));
             }
+        });
+
+        OpenGamePageCommand = new RelayCommand<QuickPlayGameItem>(item =>
+        {
+            if (item != null)
+                Process.Start(new ProcessStartInfo($"https://www.roblox.com/games/{item.PlaceId}") { UseShellExecute = true });
         });
 
         ViewServersCommand = new RelayCommand<QuickPlayGameItem>(async item =>
@@ -335,7 +343,7 @@ internal sealed class HomeViewModel : NotifyPropertyChangedViewModel, IDisposabl
             var displayNames = await namesTask;
 
             var universes = presence.Values
-                .Where(p => p.UserPresenceType == 2 && (p.UniverseId ?? 0) > 0)
+                .Where(p => p.UserPresenceType == UserPresenceType.InGame && (p.UniverseId ?? 0) > 0)
                 .Select(p => p.UniverseId!.Value).Distinct().ToList();
 
             var iconMap = new Dictionary<long, string>();
@@ -439,7 +447,7 @@ internal sealed class HomeViewModel : NotifyPropertyChangedViewModel, IDisposabl
 
     private static FriendItem CreateFriendItem(FriendEntry f, UserPresence? p, Dictionary<long, string> headshots, Dictionary<long, string> names)
     {
-        int type = p?.UserPresenceType ?? 0;
+        int type = (int)(p?.UserPresenceType ?? UserPresenceType.Offline);
         string displayName = names.GetValueOrDefault(f.Id) ?? "";
 
         return new FriendItem
@@ -465,7 +473,7 @@ internal sealed class HomeViewModel : NotifyPropertyChangedViewModel, IDisposabl
 
     private static void PatchFriendItem(FriendItem item, UserPresence? p, Dictionary<long, string> iconMap)
     {
-        int type = p?.UserPresenceType ?? 0;
+        int type = (int)(p?.UserPresenceType ?? UserPresenceType.Offline);
 
         item.PresenceType = type;
         item.GameName = type == 2 ? (p?.LastLocation ?? "") : "";

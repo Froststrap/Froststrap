@@ -430,7 +430,6 @@
   "Menu_Deployment_AutoUpdateSober": "Atualizar automaticamente o Sober",
   "Menu_Deployment_Channel_Description": "Escolha o canal de implantação. Não altere essa configuração, a menos que saiba o que está fazendo.",
   "Menu_Deployment_Channel_OutOfDate": "Este canal está desatualizado e, provavelmente, não está mais sendo atualizado. Por favor, use outro canal.",
-  "Menu_Deployment_DomainValidation": "Você digitou um domínio inválido\nPor favor, não mexa nisso se não souber o que está fazendo",
   "Menu_Deployment_FailedToLoadChannelData": "Não foi possível carregar os dados do canal.",
   "Menu_Deployment_MultiThread_Description": "Especifique o número de threads a ser usado para o download. Isso afeta apenas o Studio no Linux.",
   "Menu_Deployment_MultiThread_Title": "Download em múltiplos threads",

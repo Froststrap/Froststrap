@@ -410,7 +410,6 @@
   "Menu_Deployment_AutoUpdateSober": "Perbarui Sober Secara Otomatis",
   "Menu_Deployment_Channel_Description": "Pilih saluran penyebaran; jangan ubah kecuali Anda benar-benar tahu apa yang Anda lakukan.",
   "Menu_Deployment_Channel_OutOfDate": "Saluran ini sudah ketinggalan zaman, dan kemungkinan besar tidak lagi diperbarui. Silakan gunakan saluran lain.",
-  "Menu_Deployment_DomainValidation": "Anda memasukkan domain yang tidak valid\nHarap jangan mengutak-atik ini jika Anda tidak tahu apa yang sedang Anda lakukan",
   "Menu_Deployment_FailedToLoadChannelData": "Gagal memuat data saluran.",
   "Menu_Deployment_MultiThread_Description": "Tentukan jumlah thread yang digunakan untuk mengunduh; hanya berlaku untuk Studio di Linux.",
   "Menu_Deployment_MultiThread_Title": "Unduhan Multi-Thread",

@@ -5,12 +5,25 @@
 using System.Text.Encodings.Web;
 using Froststrap.Enums.AppStoragePresets;
 using System.Text.Json.Nodes;
+using Froststrap.Clients.Model;
+using Froststrap.RobloxInterfaces;
 
 namespace Froststrap;
 
 internal static class AppStorageManager
 {
-    public static string FileLocation => App.Clients.Player.Install.AppStoragePath!;
+    public static string FileLocation
+    {
+        get
+        {
+            string path = App.Clients.Player.Install.AppStoragePath!;
+
+            if (Deployment.IsDefaultRobloxDomain || App.Clients.Player.Layout.Shape == ExecutableShape.ExternalManaged)
+                return path;
+
+            return Path.Combine(Path.GetDirectoryName(path)!, $"{Deployment.RobloxDomain}_{Path.GetFileName(path)}");
+        }
+    }
 
     private static readonly JsonSerializerOptions SerializerOptions = new()
     {

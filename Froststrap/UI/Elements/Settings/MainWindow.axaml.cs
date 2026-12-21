@@ -139,8 +139,8 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
         if (showAlreadyRunningWarning)
             ShowAlreadyRunningNotification();
 
-        gbs.Opacity = _viewModel.GBSEnabled ? 1 : 0.5;
-        gbs.IsEnabled = _viewModel.GBSEnabled;
+        App.GlobalSettings.LoadedChanged += OnGlobalSettingsLoadedChanged;
+        UpdateGbsEnabled();
 
         LoadState();
 
@@ -160,6 +160,20 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
 
             _ = PrewarmPagesAsync();
         }, DispatcherPriority.Loaded);
+    }
+
+    private void OnGlobalSettingsLoadedChanged(object? sender, EventArgs e)
+    {
+        Dispatcher.UIThread.Post(UpdateGbsEnabled);
+    }
+
+    private void UpdateGbsEnabled()
+    {
+        _viewModel?.RefreshGbsEnabled();
+
+        bool enabled = _viewModel?.GBSEnabled ?? App.GlobalSettings.Loaded;
+        gbs.Opacity = enabled ? 1 : 0.5;
+        gbs.IsEnabled = enabled;
     }
 
     private static List<string> GetPrewarmPages()
@@ -525,6 +539,22 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
     {
         if (e.InvokedItemContainer is FANavigationViewItem navItem && navItem.Tag is string tag)
         {
+            if (tag == "about")
+            {
+                _viewModel?.OpenAboutCommand.Execute(null);
+
+                if (_viewModel != null)
+                {
+                    string page = _viewModel.SelectedPage;
+
+                    Dispatcher.UIThread.Post(
+                        () => UpdateSelectedNavigationViewItem(page),
+                        DispatcherPriority.Loaded);
+                }
+
+                return;
+            }
+
             if (_viewModel != null && _viewModel.SelectedPage == tag)
             {
                 return;
@@ -1014,7 +1044,7 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
 
         _viewModel?.Dispose();
     }
-    
+
     #region Event Handlers
 
     private async void MainWindow_Closing(object? sender, CancelEventArgs e)
@@ -1051,6 +1081,7 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
 
     private void MainWindow_Closed(object? sender, EventArgs e)
     {
+        App.GlobalSettings.LoadedChanged -= OnGlobalSettingsLoadedChanged;
         Dispose();
 
         if (_remoteDataHandler != null)
@@ -1064,6 +1095,13 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
         NotificationManager = null;
         Instance = null;
         App.SettingsOpen = false;
+
+        _ = Task.Run(() =>
+        {
+            GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+            GC.WaitForPendingFinalizers();
+            GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+        }, CancellationToken.None);
 
         App.Logger.Info("Settings window closed");
     }

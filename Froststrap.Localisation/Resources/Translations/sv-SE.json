@@ -422,7 +422,6 @@
   "Menu_Deployment_AutoUpdateSober": "Uppdatera Sober automatiskt",
   "Menu_Deployment_Channel_Description": "Välj distributionskanal. Ändra inte inställningen om du inte vet vad du gör.",
   "Menu_Deployment_Channel_OutOfDate": "Den här kanalen är föråldrad och uppdateras troligen inte längre. Använd gärna en annan kanal.",
-  "Menu_Deployment_DomainValidation": "Du har angett en ogiltig domän\nRör inte detta om du inte vet vad du gör",
   "Menu_Deployment_FailedToLoadChannelData": "Det gick inte att ladda kanaldata.",
   "Menu_Deployment_MultiThread_Description": "Ange hur många trådar som ska användas vid nedladdning. Gäller endast Studio på Linux.",
   "Menu_Deployment_MultiThread_Title": "Nedladdning med flera trådar",

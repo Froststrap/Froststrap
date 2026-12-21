@@ -431,7 +431,6 @@
   "Menu_Deployment_AutoUpdateSober": "Actualizar Sober automáticamente",
   "Menu_Deployment_Channel_Description": "Elige el canal de implementación. No lo cambies a menos que sepas lo que estás haciendo.",
   "Menu_Deployment_Channel_OutOfDate": "Este canal está desactualizado y es probable que ya no se actualice. Por favor, utiliza otro canal.",
-  "Menu_Deployment_DomainValidation": "Has introducido un dominio no válido\nPor favor, no toques esto si no sabes lo que estás haciendo",
   "Menu_Deployment_FailedToLoadChannelData": "No se han podido cargar los datos del canal.",
   "Menu_Deployment_MultiThread_Description": "Especifica el número de subprocesos que se utilizan para la descarga. Solo afecta a Studio en Linux.",
   "Menu_Deployment_MultiThread_Title": "Descarga multihilo",

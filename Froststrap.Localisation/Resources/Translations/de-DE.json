@@ -419,7 +419,6 @@
   "Menu_Deployment_AutoUpdateSober": "„Sober“ automatisch aktualisieren",
   "Menu_Deployment_Channel_Description": "Wählen Sie den Bereitstellungskanal aus. Ändern Sie die Einstellung nur, wenn Sie genau wissen, was Sie tun.",
   "Menu_Deployment_Channel_OutOfDate": "Dieser Kanal ist veraltet und wird wahrscheinlich nicht mehr aktualisiert. Bitte nutzen Sie einen anderen Kanal.",
-  "Menu_Deployment_DomainValidation": "Sie haben eine ungültige Domain eingegeben.\nBitte ändern Sie hier nichts, wenn Sie nicht wissen, was Sie tun.",
   "Menu_Deployment_FailedToLoadChannelData": "Die Kanaldaten konnten nicht geladen werden.",
   "Menu_Deployment_MultiThread_Description": "Geben Sie die Anzahl der Threads an, die für den Download verwendet werden sollen. Dies betrifft nur Studio unter Linux.",
   "Menu_Deployment_MultiThread_Title": "Download mit mehreren Threads",

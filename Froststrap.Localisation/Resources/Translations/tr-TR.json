@@ -436,7 +436,6 @@
   "Menu_Deployment_AutoUpdateSober": "Sober'ı Otomatik Olarak Güncelle",
   "Menu_Deployment_Channel_Description": "Dağıtım kanalını seçin; ne yaptığınızı tam olarak bilmiyorsanız bu ayarı değiştirmeyin.",
   "Menu_Deployment_Channel_OutOfDate": "Bu kanal güncelliğini yitirmiştir ve muhtemelen artık güncellenmemektedir. Lütfen başka bir kanal kullanın.",
-  "Menu_Deployment_DomainValidation": "Geçersiz bir alan adı girdiniz\nNe yaptığınızı bilmiyorsanız lütfen bu ayarla uğraşmayın",
   "Menu_Deployment_FailedToLoadChannelData": "Kanal verileri yüklenemedi.",
   "Menu_Deployment_MultiThread_Description": "İndirme işlemi için kullanılacak iş parçacığı sayısını belirtin. Yalnızca Linux üzerinde çalışan Studio sürümlerini etkiler.",
   "Menu_Deployment_MultiThread_Title": "Çoklu İş Parçacıklı İndirme",

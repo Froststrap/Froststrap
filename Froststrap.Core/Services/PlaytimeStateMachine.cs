@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
+using Froststrap.Enums;
 using Froststrap.Models.APIs.Roblox;
 using System.Diagnostics;
 
@@ -59,7 +60,7 @@ internal sealed class PlaytimeStateMachine
             return actions;
         }
 
-        if (presence.UserPresenceType == 2) // InGame
+        if (presence.UserPresenceType == UserPresenceType.InGame)
         {
             if (presence.UniverseId is not > 0 || presence.PlaceId is not > 0)
             {

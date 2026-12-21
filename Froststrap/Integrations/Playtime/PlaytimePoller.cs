@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
+using Froststrap.Enums;
 using Froststrap.Integrations.AccountManager;
 using Froststrap.Models.APIs.Roblox;
 using Froststrap.Services;
@@ -140,7 +141,7 @@ internal sealed class PlaytimePoller : IDisposable
                 await ApplyActionAsync(action, ct);
             }
 
-            if (presence?.UserPresenceType != 2 && !_stateMachine.HasOpenSession(account.UserId))
+            if (presence?.UserPresenceType != UserPresenceType.InGame && !_stateMachine.HasOpenSession(account.UserId))
                 await _db.ConfirmUnconfirmedSessionsAsync(account.UserId, ct);
         }
 

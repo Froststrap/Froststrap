@@ -433,7 +433,6 @@
   "Menu_Deployment_AutoUpdateSober": "A Sober automatikus frissítése",
   "Menu_Deployment_Channel_Description": "Válassza ki a telepítési csatornát! Ne módosítsa, hacsak nem tudja pontosan, mit csinál!",
   "Menu_Deployment_Channel_OutOfDate": "Ez a csatorna elavult, és valószínűleg már nem frissítik. Kérjük, használjon egy másik csatornát.",
-  "Menu_Deployment_DomainValidation": "Érvénytelen domainnevet adott meg\nKérjük, ne nyúljon ehhez, ha nem tudja, mit csinál!",
   "Menu_Deployment_FailedToLoadChannelData": "A csatornaadatok betöltése nem sikerült.",
   "Menu_Deployment_MultiThread_Description": "Adja meg a letöltéshez használt szálak számát. Ez csak a Linuxon futó Studio verzióra vonatkozik.",
   "Menu_Deployment_MultiThread_Title": "Többszálas letöltés",

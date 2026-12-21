@@ -434,7 +434,6 @@
   "Menu_Deployment_AutoUpdateSober": "Sober’i automaatne uuendamine",
   "Menu_Deployment_Channel_Description": "Valige kasutuselevõtu kanal. Ärge seda muutke, kui te ei tea täpselt, mida teete.",
   "Menu_Deployment_Channel_OutOfDate": "See kanal on aegunud ja seda tõenäoliselt enam ei uuendata. Palun kasutage mõnda teist kanalit.",
-  "Menu_Deployment_DomainValidation": "Sisestasite kehtetu domeeni\nPalun ärge seda muutke, kui te ei tea, mida teete",
   "Menu_Deployment_FailedToLoadChannelData": "Kanali andmete laadimine ebaõnnestus.",
   "Menu_Deployment_MultiThread_Description": "Määrake allalaadimiseks kasutatav protsesside arv. See kehtib ainult Linuxi versiooni Studio puhul.",
   "Menu_Deployment_MultiThread_Title": "Mitme protsessiga allalaadimine",

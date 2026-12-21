@@ -439,7 +439,6 @@
   "Menu_Deployment_AutoUpdateSober": "Автоматичне оновлення Sober",
   "Menu_Deployment_Channel_Description": "Виберіть канал розгортання. Не змінюйте налаштування, якщо не впевнені, що робите.",
   "Menu_Deployment_Channel_OutOfDate": "Цей канал застарів і, ймовірно, більше не оновлюється. Будь ласка, скористайтеся іншим каналом.",
-  "Menu_Deployment_DomainValidation": "Ви ввели недійсний домен\nБудь ласка, не змінюйте це, якщо не знаєте, що робите",
   "Menu_Deployment_FailedToLoadChannelData": "Не вдалося завантажити дані каналу.",
   "Menu_Deployment_MultiThread_Description": "Вкажіть кількість потоків, що використовуються для завантаження. Це стосується лише Studio під Linux.",
   "Menu_Deployment_MultiThread_Title": "Завантаження у багатопотоковому режимі",

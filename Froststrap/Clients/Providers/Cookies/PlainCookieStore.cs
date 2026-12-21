@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
+using Froststrap.Clients.Contracts;
 using Froststrap.Clients.Model;
 
 namespace Froststrap.Clients.Providers.Cookies;
@@ -10,15 +11,18 @@ internal sealed class PlainCookieStore(Func<ClientInstall> install) : CookieStor
 {
     public override string? CookiesPath => Install.CookiesDirectory;
 
-    public override Task<string> ReadAuthCookieAsync() => LoadLinuxCookies(CookiesPath!);
+    public override Task<StoredCookies> ReadAsync() => LoadLinuxCookies(CookiesPath!);
 
     public override bool WriteAuthCookie(string plainCookie) => WriteLinuxCookieFile(plainCookie, CookiesPath!);
 
-    private static async Task<string> LoadLinuxCookies(string cookiesPath)
+    private static async Task<StoredCookies> LoadLinuxCookies(string cookiesPath)
     {
-        string cookieText = await File.ReadAllTextAsync(cookiesPath);
+        string cookieText = await ReadTextShared(cookiesPath);
         if (string.IsNullOrWhiteSpace(cookieText))
-            return string.Empty;
+            return new StoredCookies(string.Empty, string.Empty);
+
+        string authCookie = string.Empty;
+        string tracker = string.Empty;
 
         var cookieParts = cookieText.Split(';', StringSplitOptions.RemoveEmptyEntries);
         foreach (var part in cookieParts)
@@ -29,11 +33,15 @@ internal sealed class PlainCookieStore(Func<ClientInstall> install) : CookieStor
             {
                 string name = trimmed[..eqIndex].Trim();
                 string value = trimmed[(eqIndex + 1)..].Trim();
-                if (name == ".ROBLOSECURITY")
-                    return value;
+
+                if (name == AuthCookieName)
+                    authCookie = value;
+                else if (name == TrackerCookieName)
+                    tracker = value;
             }
         }
-        return string.Empty;
+
+        return new StoredCookies(authCookie, tracker);
     }
 
     private static bool WriteLinuxCookieFile(string plainCookie, string filePath)

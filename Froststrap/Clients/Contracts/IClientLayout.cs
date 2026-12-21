@@ -43,6 +43,12 @@ internal interface IClientLayout
 
     string? SigningTeamId { get; }
 
+    DistributorType Distributor { get; }
+
+    string CdnPath { get; }
+
+    bool SupportsCustomChannels { get; }
+
     CookieFormat CookieFormat { get; }
 
     ChannelStore ChannelStore { get; }

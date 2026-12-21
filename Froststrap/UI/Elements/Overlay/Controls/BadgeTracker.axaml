@@ -1,0 +1,229 @@
+﻿<!--
+    SPDX-FileCopyrightText: 2026 Froststrap
+
+    SPDX-License-Identifier: MPL-2.0
+-->
+
+<UserControl
+    x:Class="Froststrap.UI.Elements.Overlay.Controls.BadgeTracker"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:Froststrap.UI.Elements.Controls"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:resources="using:Froststrap.Localisation"
+    xmlns:ui="using:FluentAvalonia.UI.Controls"
+    xmlns:vm="clr-namespace:Froststrap.UI.ViewModels.Overlay.Controls"
+    xmlns:models="clr-namespace:Froststrap.Models.Overlay"
+    x:DataType="vm:BadgeTrackerViewModel"
+    d:DesignHeight="560"
+    d:DesignWidth="820"
+    mc:Ignorable="d">
+
+    <Grid RowDefinitions="Auto,Auto,*">
+
+        <Grid
+            Grid.Row="0"
+            MinHeight="32"
+            Margin="0,0,0,8"
+            ColumnDefinitions="*,Auto">
+
+            <TextBlock
+                Grid.Column="0"
+                VerticalAlignment="Center"
+                FontSize="13"
+                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                Text="{Binding DisplayText}"
+                TextTrimming="CharacterEllipsis"
+                TextWrapping="Wrap" />
+
+            <StackPanel
+                Grid.Column="1"
+                Margin="12,0,0,0"
+                VerticalAlignment="Center"
+                Orientation="Horizontal">
+
+                <controls:IconButton
+                    VerticalAlignment="Center"
+                    Command="{Binding RefreshCommand}"
+                    Content="{x:Static resources:Strings.Menu_Overlay_Refresh}"
+                    Icon="RefreshCw"
+                    IsEnabled="{Binding CanRefresh}"
+                    IsVisible="{Binding ShowSummary}" />
+
+                <controls:IconButton
+                    Margin="8,0,0,0"
+                    VerticalAlignment="Center"
+                    Command="{Binding CancelRemoveCommand}"
+                    Content="{x:Static resources:Strings.Common_Cancel}"
+                    Icon="X"
+                    IsVisible="{Binding IsConfirming}" />
+
+                <controls:IconButton
+                    Classes="Danger"
+                    Margin="8,0,0,0"
+                    VerticalAlignment="Center"
+                    Command="{Binding ConfirmRemoveCommand}"
+                    Content="{x:Static resources:Strings.Menu_Overlay_Badges_Remove}"
+                    Icon="Trash"
+                    IsVisible="{Binding IsConfirming}" />
+            </StackPanel>
+        </Grid>
+
+        <ProgressBar
+            Grid.Row="1"
+            Height="3"
+            Margin="0,4,0,2"
+            Maximum="100"
+            Value="{Binding CompletionPercentage, Mode=OneWay}" />
+
+        <Grid Grid.Row="2">
+            <ui:FAProgressRing
+                Width="32"
+                Height="32"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                IsIndeterminate="True"
+                IsVisible="{Binding ShowProgressRing}" />
+
+            <TextBlock
+                MaxWidth="320"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                FontSize="13"
+                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                IsVisible="{Binding ShowEmptyState}"
+                Text="{Binding EmptyText}"
+                TextAlignment="Center"
+                TextWrapping="Wrap" />
+
+            <ItemsControl
+                Margin="0,4,-8,0"
+                ItemsSource="{Binding Badges}">
+                <ItemsControl.Template>
+                    <ControlTemplate>
+                        <ScrollViewer Padding="0,0,8,0" VerticalScrollBarVisibility="Auto">
+                            <ItemsPresenter ItemsPanel="{TemplateBinding ItemsPanel}" />
+                        </ScrollViewer>
+                    </ControlTemplate>
+                </ItemsControl.Template>
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <VirtualizingStackPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="models:Badge">
+                        <Border
+                            Margin="0,0,0,6"
+                            Padding="10"
+                            Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8">
+                            <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+
+                                <Border
+                                    Grid.Column="0"
+                                    Width="56"
+                                    Height="56"
+                                    VerticalAlignment="Top"
+                                    Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                    ClipToBounds="True"
+                                    CornerRadius="6">
+                                    <Image
+                                        Width="56"
+                                        Height="56"
+                                        RenderOptions.BitmapInterpolationMode="LowQuality"
+                                        Source="{Binding IconBitmap}"
+                                        Stretch="UniformToFill" />
+                                </Border>
+
+                                <StackPanel
+                                    Grid.Column="1"
+                                    Margin="12,0,12,0"
+                                    VerticalAlignment="Center">
+                                    <TextBlock
+                                        FontSize="14"
+                                        FontWeight="SemiBold"
+                                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                        Text="{Binding Name}"
+                                        TextTrimming="CharacterEllipsis" />
+
+                                    <TextBlock
+                                        MaxHeight="34"
+                                        Margin="0,4,0,0"
+                                        FontSize="12"
+                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                        Text="{Binding Description}"
+                                        TextTrimming="CharacterEllipsis"
+                                        TextWrapping="Wrap" />
+
+                                    <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
+                                        <TextBlock FontSize="11" Foreground="{DynamicResource TextFillColorTertiaryBrush}">
+                                            <Run Text="{x:Static resources:Strings.Menu_Overlay_Badges_Rarity}" />
+                                            <Run Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding RarityText, Mode=OneWay}" />
+                                        </TextBlock>
+                                        <TextBlock
+                                            Margin="16,0,0,0"
+                                            FontSize="11"
+                                            Foreground="{DynamicResource TextFillColorTertiaryBrush}">
+                                            <Run Text="{x:Static resources:Strings.Menu_Overlay_Badges_Today}" />
+                                            <Run Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding PastDayAwardedText, Mode=OneWay}" />
+                                        </TextBlock>
+                                        <TextBlock
+                                            Margin="16,0,0,0"
+                                            FontSize="11"
+                                            Foreground="{DynamicResource TextFillColorTertiaryBrush}">
+                                            <Run Text="{x:Static resources:Strings.Menu_Overlay_Badges_Total}" />
+                                            <Run Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding AwardedCountText, Mode=OneWay}" />
+                                        </TextBlock>
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <Border
+                                    Grid.Column="2"
+                                    Padding="8,4"
+                                    VerticalAlignment="Center"
+                                    Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                    CornerRadius="4"
+                                    IsVisible="{Binding AwardedKnown}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <ic:Lucide
+                                            Width="12"
+                                            Height="12"
+                                            Margin="0,0,6,0"
+                                            Icon="Trophy" />
+                                        <TextBlock
+                                            VerticalAlignment="Center"
+                                            FontSize="11"
+                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                            Text="{Binding StatusText}" />
+                                    </StackPanel>
+                                </Border>
+
+                                <controls:IconButton
+                                    Grid.Column="3"
+                                    Classes="Danger"
+                                    Width="32"
+                                    Height="32"
+                                    Margin="8,0,0,0"
+                                    Padding="0"
+                                    VerticalAlignment="Center"
+                                    Command="{Binding $parent[ItemsControl].((vm:BadgeTrackerViewModel)DataContext).RemoveCommand}"
+                                    CommandParameter="{Binding}"
+                                    Icon="Trash"
+                                    IconSize="14"
+                                    IsEnabled="{Binding $parent[ItemsControl].((vm:BadgeTrackerViewModel)DataContext).CanEdit}"
+                                    IsVisible="{Binding CanRemove}"
+                                    ToolTip.Tip="{x:Static resources:Strings.Menu_Overlay_Badges_RemoveTooltip}" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Grid>
+    </Grid>
+</UserControl>

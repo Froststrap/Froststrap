@@ -440,7 +440,6 @@
   "Menu_Deployment_AutoUpdateSober": "Soberを自動的に更新する",
   "Menu_Deployment_Channel_Description": "デプロイ先を選択してください。何が起きるのか理解していない限り、変更しないでください。",
   "Menu_Deployment_Channel_OutOfDate": "このチャンネルは情報が古くなっており、おそらく更新されなくなっていると思われます。別のチャンネルをご利用ください。",
-  "Menu_Deployment_DomainValidation": "無効なドメインが入力されました\n操作内容を理解していない場合は、絶対にいじらないでください",
   "Menu_Deployment_FailedToLoadChannelData": "チャンネルデータの読み込みに失敗しました。",
   "Menu_Deployment_MultiThread_Description": "ダウンロードに使用するスレッド数を指定します。Linux版のStudioにのみ影響します。",
   "Menu_Deployment_MultiThread_Title": "マルチスレッドダウンロード",

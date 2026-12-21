@@ -23,11 +23,12 @@ namespace Froststrap
         public LaunchFlag GameShortcutFlag { get; } = new();
         public LaunchFlag ConsoleFlag { get; } = new();
         public LaunchFlag NoGpuFlag { get; } = new();
+        public LaunchFlag DiscordJoinFlag { get; } = new();
 
 #if DEBUG
         public static bool BypassUpdateCheck => true;
 #else
-        public static bool BypassUpdateCheck => BackgroundUpdate.IsCurrentProcess;
+        public static bool BypassUpdateCheck => BackgroundUpdate.IsCurrentProcess || App.LaunchSettings.DiscordJoinFlag.Active;
 #endif
 
         public bool Silent { get; set; }
@@ -63,6 +64,7 @@ namespace Froststrap
             SettingsFlag.Active = cli.Settings;
             NoLaunchFlag.Active = cli.NoLaunch;
             TestModeFlag.Active = cli.TestMode;
+            DiscordJoinFlag.Active = cli.DiscordJoin;
             UpgradeFlag.Active = cli.Upgrade;
             ForceFlag.Active = cli.Force;
             ConsoleFlag.Active = cli.ShowConsole;

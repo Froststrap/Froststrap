@@ -42,6 +42,7 @@ SPDX-License-Identifier: MPL-2.0
 
     <PackageFlags>--lib --no-default-features --features modgenerator/ffi -p notify -p modgenerator</PackageFlags>
     <PackageFlags Condition="$([MSBuild]::IsOSPlatform('OSX'))">--lib --no-default-features --features modgenerator/ffi -p notify -p modgenerator -p mobileappreg -p virtualdisplay</PackageFlags>
+    <PackageFlags Condition="$([MSBuild]::IsOSPlatform('Linux'))">--lib --no-default-features --features modgenerator/ffi -p notify -p modgenerator -p overlay_layer</PackageFlags> <!-- TODO: add macOS support for overlay -->
   </PropertyGroup>
 
   <ItemGroup>
@@ -51,6 +52,8 @@ SPDX-License-Identifier: MPL-2.0
                Condition="$([MSBuild]::IsOSPlatform('OSX'))" />
     <NativeLib Include="$(RustTargetDir)/libmobileappreg.dylib"
                Condition="$([MSBuild]::IsOSPlatform('OSX'))" />
+    <NativeLib Include="$(RustTargetDir)/libfroststrap_overlay_layer.so"
+               Condition="$([MSBuild]::IsOSPlatform('Linux'))" />
   </ItemGroup>
 
   <Target Name="BuildBackend" BeforeTargets="BeforeBuild">

@@ -420,7 +420,6 @@
   "Menu_Deployment_AutoUpdateSober": "Opdater Sober automatisk",
   "Menu_Deployment_Channel_Description": "Vælg distributionskanal. Du bør ikke ændre indstillingen, medmindre du ved, hvad du gør.",
   "Menu_Deployment_Channel_OutOfDate": "Denne kanal er forældet og bliver sandsynligvis ikke længere opdateret. Brug venligst en anden kanal.",
-  "Menu_Deployment_DomainValidation": "Du har indtastet et ugyldigt domæne\nDu bør ikke rode med dette, hvis du ikke ved, hvad du laver",
   "Menu_Deployment_FailedToLoadChannelData": "Det lykkedes ikke at indlæse kanaldata.",
   "Menu_Deployment_MultiThread_Description": "Angiv den trådantal, der skal bruges til download. Gælder kun Studio på Linux.",
   "Menu_Deployment_MultiThread_Title": "Download med flere tråde",

@@ -438,7 +438,6 @@
   "Menu_Deployment_AutoUpdateSober": "自動更新 Sober",
   "Menu_Deployment_Channel_Description": "選擇部署管道，除非您清楚自己在做什麼，否則請勿更改。",
   "Menu_Deployment_Channel_OutOfDate": "此頻道已過時，且很可能不再更新。請改用其他頻道。",
-  "Menu_Deployment_DomainValidation": "您輸入的網域無效\n如果您不確定自己在做什麼，請不要隨意更改此設定",
   "Menu_Deployment_FailedToLoadChannelData": "無法載入頻道資料。",
   "Menu_Deployment_MultiThread_Description": "指定下載時使用的執行緒數，此設定僅適用於 Linux 版的 Studio。",
   "Menu_Deployment_MultiThread_Title": "多執行緒下載",

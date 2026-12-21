@@ -435,7 +435,6 @@
   "Menu_Deployment_AutoUpdateSober": "Automatyczna aktualizacja programu Sober",
   "Menu_Deployment_Channel_Description": "Wybierz kanał wdrożenia. Nie zmieniaj tego ustawienia, chyba że wiesz, co robisz.",
   "Menu_Deployment_Channel_OutOfDate": "Ten kanał jest nieaktualny i prawdopodobnie nie jest już aktualizowany. Proszę skorzystać z innego kanału.",
-  "Menu_Deployment_DomainValidation": "Wpisałeś nieprawidłową domenę\nProszę, nie zmieniaj tego, jeśli nie wiesz, co robisz",
   "Menu_Deployment_FailedToLoadChannelData": "Nie udało się załadować danych kanału.",
   "Menu_Deployment_MultiThread_Description": "Określ liczbę wątków wykorzystywanych do pobierania. Dotyczy wyłącznie programu Studio w systemie Linux.",
   "Menu_Deployment_MultiThread_Title": "Pobieranie wielowątkowe",

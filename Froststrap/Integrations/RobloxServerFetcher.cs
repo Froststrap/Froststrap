@@ -3,12 +3,34 @@
 // SPDX-License-Identifier: MPL-2.0
 
 using System.Net.Http.Headers;
+using Froststrap.RobloxInterfaces;
 
 namespace Froststrap.Integrations
 {
     internal sealed class RobloxServerFetcher : IDisposable
     {
+        private static readonly Lazy<HttpClient> _sharedClient = new(CreateSharedClient);
+        private static readonly Lazy<RobloxServerFetcher> _sharedInstance = new(() => new RobloxServerFetcher());
+
+        public static RobloxServerFetcher Shared => _sharedInstance.Value;
+
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "Deliberate: the handler is owned and disposed by the shared HttpClient")]
+        private static HttpClient CreateSharedClient()
+        {
+            var handler = new SocketsHttpHandler
+            {
+                PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+                MaxConnectionsPerServer = 20
+            };
+
+            var client = new HttpClient(handler);
+            client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("Roblox/Froststrap");
+            return client;
+        }
+
         private readonly HttpClient _client;
+
         private Dictionary<int, string>? _datacenterIdToRegion;
         private List<string>? _regionList;
         private List<DatacenterEntry>? _datacenterEntries;
@@ -43,24 +65,23 @@ namespace Froststrap.Integrations
 
         public RobloxServerFetcher()
         {
-            SocketsHttpHandler? handler = new SocketsHttpHandler
-            {
-                PooledConnectionLifetime = TimeSpan.FromMinutes(5),
-                MaxConnectionsPerServer = 20
-            };
+            _client = _sharedClient.Value;
+        }
 
-            try
+        public static void WarmUp()
+        {
+            _ = Task.Run(async () =>
             {
-                _client = new HttpClient(handler);
-                handler = null;
-            }
-            finally
-            {
-                handler?.Dispose();
-            }
-
-            _client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-            _client.DefaultRequestHeaders.UserAgent.ParseAdd("Roblox/Froststrap");
+                try
+                {
+                    using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+                    using var req = new HttpRequestMessage(HttpMethod.Head, new Uri(DatacenterUrl));
+                    using var resp = await _sharedClient.Value.SendAsync(req, cts.Token).ConfigureAwait(false);
+                }
+                catch
+                {
+                }
+            });
         }
 
         private static string BuildRegionKey(string? city, string? country)
@@ -83,7 +104,8 @@ namespace Froststrap.Integrations
                 var json = await _client.GetStringAsync(new Uri(DatacenterUrl), cancellationToken);
                 var datacenterEntries = JsonHelper.Deserialize<List<DatacenterEntry>>(json);
 
-                if (datacenterEntries == null) return null;
+                if (datacenterEntries == null)
+                    return null;
 
                 var map = new Dictionary<int, string>();
                 var regions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -94,9 +116,7 @@ namespace Froststrap.Integrations
                     regions.Add(regionKey);
 
                     foreach (var id in entry.DataCenterIds)
-                    {
                         map[id] = regionKey;
-                    }
                 }
 
                 _regionList = [.. regions.OrderBy(r => r, StringComparer.OrdinalIgnoreCase)];
@@ -176,7 +196,7 @@ namespace Froststrap.Integrations
                         Id = s.ServerId!,
                         Region = displayRegion,
                         DataCenterId = s.DatacenterId,
-                        FirstSeen = s.FirstSeen,
+                        FirstSeen = s.FirstSeenUtc,
                         Playing = 0,
                         MaxPlayers = 0,
                         PlayerTokens = []
@@ -229,7 +249,7 @@ namespace Froststrap.Integrations
                         Id = s.ServerId,
                         Region = displayRegion,
                         DataCenterId = s.DatacenterId,
-                        FirstSeen = s.FirstSeen,
+                        FirstSeen = s.FirstSeenUtc,
                         Playing = 0,
                         MaxPlayers = 0,
                         PlayerTokens = []
@@ -409,7 +429,7 @@ namespace Froststrap.Integrations
                         }
 
                         server.DataCenterId = detail.DatacenterId;
-                        server.FirstSeen = detail.FirstSeen == default ? null : detail.FirstSeen;
+                        server.FirstSeen = detail.FirstSeenUtc;
                         server.Region = ResolveRegionDisplay(
                             detail.DatacenterId,
                             detail.City,
@@ -579,14 +599,14 @@ namespace Froststrap.Integrations
 
         public async Task<string?> ResolveCookieAsync()
         {
-            var accountManagerCookie = await GetCookieFromAccountManagerAsync();
+            string? accountManagerCookie = await GetCookieFromAccountManagerAsync();
             if (!string.IsNullOrWhiteSpace(accountManagerCookie) && await ValidateCookieAsync(accountManagerCookie))
             {
                 App.Logger.Info("Using valid cookie from Account Manager.");
                 return accountManagerCookie;
             }
 
-            var cookiesManagerCookie = await GetCookieFromCookiesManagerAsync();
+            string? cookiesManagerCookie = await GetCookieFromCookiesManagerAsync();
             if (!string.IsNullOrWhiteSpace(cookiesManagerCookie) && await ValidateCookieAsync(cookiesManagerCookie))
             {
                 App.Logger.Info("Using valid cookie from Cookies Manager.");
@@ -834,75 +854,25 @@ namespace Froststrap.Integrations
             string selectedRegion,
             CancellationToken cancellationToken = default)
         {
-            var startedAtUtc = DateTime.UtcNow;
-
-            try
-            {
-                if (string.IsNullOrEmpty(selectedRegion))
-                    return new ServerSelectionResult();
-
-                App.Logger.Info($"Searching for alive server in {selectedRegion} (timeout {MatchmakingTimeout.TotalSeconds}s)");
-
-                string? cookie = await ResolveCookieAsync();
-                if (string.IsNullOrEmpty(cookie))
-                    App.Logger.Warn("No valid cookie for server liveliness checks.");
-
-                var (servers, _) = await FetchServersByRegionAsync(placeId, selectedRegion, null, cancellationToken: cancellationToken);
-                if (servers.Count == 0)
-                    return new ServerSelectionResult();
-
-                var sorted = servers.OrderBy(s => s.FirstSeen).ToList();
-
-                if (string.IsNullOrEmpty(cookie))
-                {
-                    var best = sorted[0];
-                    return new ServerSelectionResult
-                    {
-                        ServerId = best.Id,
-                        Region = best.Region,
-                        Rank = 1,
-                        FirstSeen = best.FirstSeen
-                    };
-                }
-
-                int probesDone = 0;
-                foreach (var server in sorted)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-
-                    if (DateTime.UtcNow - startedAtUtc >= MatchmakingTimeout)
-                    {
-                        App.Logger.Warn($"Matchmaking timeout reached in {selectedRegion} after {probesDone} probe(s).");
-                        return new ServerSelectionResult();
-                    }
-
-                    probesDone++;
-                    bool alive = await IsServerAliveAsync(placeId, server.Id, cookie, cancellationToken);
-                    if (alive)
-                    {
-                        App.Logger.Info($"Found alive server in {selectedRegion} after {probesDone} probe(s) in {(DateTime.UtcNow - startedAtUtc).TotalSeconds:F1}s.");
-                        return new ServerSelectionResult
-                        {
-                            ServerId = server.Id,
-                            Region = server.Region,
-                            Rank = 1,
-                            FirstSeen = server.FirstSeen
-                        };
-                    }
-                }
-
-                App.Logger.Warn($"No alive server found in {selectedRegion} after {probesDone} probe(s).");
+            if (string.IsNullOrEmpty(selectedRegion))
                 return new ServerSelectionResult();
-            }
-            catch (OperationCanceledException)
-            {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                App.Logger.Error(ex, "Failed to find best server in selected region");
-                return new ServerSelectionResult();
-            }
+
+            var result = await FindBestServerInRegionAsync(placeId, [selectedRegion], cancellationToken);
+
+            if (result.Found)
+                result.Rank = 1;
+
+            return result;
+        }
+
+        private static async Task<bool> ConfirmJoinAsync(string? region)
+        {
+            var answer = await Frontend.ShowMessageBox(
+                $"Found server in {region}.\nDo you want to join?",
+                MessageBoxImage.Question,
+                MessageBoxButton.YesNo);
+
+            return answer == MessageBoxResult.Yes;
         }
 
         public async Task<bool> JoinBestServerAsync(
@@ -913,71 +883,36 @@ namespace Froststrap.Integrations
             try
             {
                 string selectedRegion = App.Settings.Prop.SelectedRegion ?? "";
+                var result = new ServerSelectionResult();
 
                 if (!string.IsNullOrEmpty(selectedRegion) &&
                     !selectedRegion.Equals(Strings.Common_Auto, StringComparison.OrdinalIgnoreCase))
                 {
-                    var result = await FindBestServerInSelectedRegionAsync(
-                        placeId,
-                        selectedRegion,
-                        cancellationToken);
+                    result = await FindBestServerInSelectedRegionAsync(placeId, selectedRegion, cancellationToken);
+                }
 
-                    if (result.Found)
+                if (!result.Found)
+                {
+                    var topRegions = await GetClosestRegionsForAutoModeAsync(cancellationToken);
+                    if (topRegions.Count == 0)
                     {
-                        if (showConfirmation)
-                        {
-                            var confirmResult = await Frontend.ShowMessageBox(
-                                $"Found server in {result.Region}.\nDo you want to join?",
-                                MessageBoxImage.Question,
-                                MessageBoxButton.YesNo);
-                            if (confirmResult != MessageBoxResult.Yes)
-                                return false;
-                        }
+                        await Frontend.ShowMessageBox("Could not determine your location for Auto mode. Please try again later.", MessageBoxImage.Warning);
+                        return false;
+                    }
 
-                        string robloxUri = $"roblox://experiences/start?placeId={placeId}&gameInstanceId={result.ServerId}";
-                        Process.Start(new ProcessStartInfo
-                        {
-                            FileName = robloxUri,
-                            UseShellExecute = true
-                        });
-                        return true;
+                    result = await FindBestServerInRegionAsync(placeId, topRegions, cancellationToken);
+
+                    if (!result.Found)
+                    {
+                        await Frontend.ShowMessageBox($"Could not find a suitable server within {MatchmakingTimeout.TotalSeconds} seconds.", MessageBoxImage.Information);
+                        return false;
                     }
                 }
 
-                var topRegions = await GetClosestRegionsForAutoModeAsync(cancellationToken);
-                if (topRegions.Count == 0)
-                {
-                    await Frontend.ShowMessageBox("Could not determine your location for Auto mode. Please try again later.", MessageBoxImage.Warning);
+                if (showConfirmation && !await ConfirmJoinAsync(result.Region))
                     return false;
-                }
 
-                var autoResult = await FindBestServerInRegionAsync(
-                    placeId,
-                    topRegions,
-                    cancellationToken);
-
-                if (!autoResult.Found)
-                {
-                    await Frontend.ShowMessageBox($"Could not find a suitable server within {MatchmakingTimeout.TotalSeconds} seconds.", MessageBoxImage.Information);
-                    return false;
-                }
-
-                if (showConfirmation)
-                {
-                    var confirmResult = await Frontend.ShowMessageBox(
-                        $"Found server in {autoResult.Region}.\nDo you want to join?",
-                        MessageBoxImage.Question,
-                        MessageBoxButton.YesNo);
-                    if (confirmResult != MessageBoxResult.Yes)
-                        return false;
-                }
-
-                string robloxUriAuto = $"roblox://experiences/start?placeId={placeId}&gameInstanceId={autoResult.ServerId}";
-                Process.Start(new ProcessStartInfo
-                {
-                    FileName = robloxUriAuto,
-                    UseShellExecute = true
-                });
+                GameServers.Join(placeId, result.ServerId);
                 return true;
             }
             catch (Exception ex)
@@ -997,10 +932,6 @@ namespace Froststrap.Integrations
         {
             if (!_disposed)
             {
-                if (disposing)
-                {
-                    _client?.Dispose();
-                }
                 _disposed = true;
             }
         }

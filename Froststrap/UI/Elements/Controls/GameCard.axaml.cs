@@ -26,6 +26,7 @@ namespace Froststrap.UI.Elements.Controls
     internal interface IGameMenuActions
     {
         ICommand JoinGameCommand { get; }
+        ICommand OpenGamePageCommand { get; }
         ICommand RejoinLastServerCommand { get; }
         ICommand JoinBestRegionCommand { get; }
         ICommand ViewServersCommand { get; }
@@ -152,6 +153,13 @@ namespace Froststrap.UI.Elements.Controls
                 actions.JoinGameCommand.Execute(item);
 
             ClosePop();
+        }
+
+        private void OnCardClick(object? sender, RoutedEventArgs e)
+        {
+            var actions = FindActions();
+            if (actions != null && DataContext is QuickPlayGameItem item)
+                actions.OpenGamePageCommand.Execute(item);
         }
 
         protected override void OnPointerEntered(PointerEventArgs e)

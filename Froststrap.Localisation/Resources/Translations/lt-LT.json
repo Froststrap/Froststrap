@@ -442,7 +442,6 @@
   "Menu_Deployment_AutoUpdateSober": "Automatiškai atnaujinti „Sober“",
   "Menu_Deployment_Channel_Description": "Pasirinkite diegimo kanalą. Nekeiskite, nebent žinote, ką darote.",
   "Menu_Deployment_Channel_OutOfDate": "Šis kanalas yra pasenęs ir, tikėtina, jau nebėra atnaujinamas. Prašome naudoti kitą kanalą.",
-  "Menu_Deployment_DomainValidation": "Įvedėte neteisingą domeno vardą\nJei nežinote, ką darote, geriau to nelieskite",
   "Menu_Deployment_FailedToLoadChannelData": "Nepavyko įkelti kanalo duomenų.",
   "Menu_Deployment_MultiThread_Description": "Nurodykite atsisiuntimui naudojamą sriegių skaičių. Tai taikoma tik „Studio“ programai, veikiančiai „Linux“ sistemoje.",
   "Menu_Deployment_MultiThread_Title": "Atsisiuntimas keliomis srautais",

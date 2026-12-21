@@ -29,7 +29,8 @@ SPDX-License-Identifier: MPL-2.0
             Padding="0"
             Background="Transparent"
             BorderThickness="0"
-            ClickMode="Press">
+            ClickMode="Press"
+            Click="OnCardClick">
             <Button.Styles>
                 <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
                     <Setter Property="Background" Value="Transparent" />

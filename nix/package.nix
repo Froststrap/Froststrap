@@ -6,6 +6,7 @@
   buildDotnetModule,
   makeRustPlatform,
   rustPlatform,
+  makeDesktopItem,
   pkg-config,
   fontconfig,
   freetype,
@@ -91,6 +92,23 @@ let
     xcbutil
     glib
   ];
+
+  desktopItem = makeDesktopItem {
+    name = "froststrap-launcher"; # needed because for some reason on startup froststrap sets NoDisplay=true into ~/.local/share/applications/froststrap.desktop which takes priority
+    desktopName = "Froststrap";
+    comment = "A cross-platform Roblox bootstrapper, focused on performance and customization.";
+    exec = "froststrap %u";
+    icon = "froststrap";
+    terminal = false;
+    startupNotify = true;
+    categories = [ "Game" ];
+    mimeTypes = [
+      "x-scheme-handler/roblox"
+      "x-scheme-handler/roblox-player"
+      "x-scheme-handler/roblox-studio"
+      "x-scheme-handler/roblox-studio-auth"
+    ];
+  };
 in
 buildDotnetModule {
   inherit
@@ -165,7 +183,10 @@ buildDotnetModule {
         runHook preInstall
         mkdir -p $out/lib/froststrap $out/bin
         cp -r build/publish/. $out/lib/froststrap/
-        install -Dm644 build/dist/froststrap.desktop $out/share/applications/froststrap.desktop
+        # installed as froststrap-launcher.desktop: Froststrap writes NoDisplay=true into the user's own
+        # ~/.local/share/applications/froststrap.desktop, which would otherwise hide a same-named entry
+        install -Dm644 ${desktopItem}/share/applications/froststrap-launcher.desktop $out/share/applications/froststrap-launcher.desktop
+        sed -i -E '/^Categories=/ s/([^;])$/\1;/' $out/share/applications/froststrap-launcher.desktop
         install -Dm644 ${src}/build/icon512.png $out/share/icons/hicolor/512x512/apps/froststrap.png
         runHook postInstall
       '';

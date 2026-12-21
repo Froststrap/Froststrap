@@ -418,7 +418,6 @@
   "Menu_Deployment_AutoUpdateSober": "Sober automatisch bijwerken",
   "Menu_Deployment_Channel_Description": "Kies het implementatiekanaal. Wijzig dit niet, tenzij je weet wat je doet.",
   "Menu_Deployment_Channel_OutOfDate": "Dit kanaal is verouderd en wordt waarschijnlijk niet meer bijgewerkt. Gebruik alstublieft een ander kanaal.",
-  "Menu_Deployment_DomainValidation": "Je hebt een ongeldig domein ingevoerd\nRaak hier alsjeblieft niet aan als je niet weet wat je doet",
   "Menu_Deployment_FailedToLoadChannelData": "Het laden van de kanaalgegevens is mislukt.",
   "Menu_Deployment_MultiThread_Description": "Geef het aantal threads op dat wordt gebruikt voor het downloaden. Dit geldt alleen voor Studio op Linux.",
   "Menu_Deployment_MultiThread_Title": "Downloaden via meerdere threads",

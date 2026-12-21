@@ -7,6 +7,7 @@ using Avalonia.Threading;
 using System.Diagnostics.CodeAnalysis;
 using Froststrap.Clients.Model;
 using Froststrap.Integrations;
+using Froststrap.Integrations.Discord;
 using Avalonia.Controls.ApplicationLifetimes;
 using Froststrap.UI.Elements.Dialogs;
 using Froststrap.UI.Elements.Onboarding;
@@ -16,6 +17,8 @@ namespace Froststrap;
 
 internal static class LaunchHandler
 {
+    private static int _launchStarted;
+
     public static void ProcessNextAction(NextAction action)
     {
         switch (action)
@@ -27,16 +30,18 @@ internal static class LaunchHandler
 
             case NextAction.LaunchRoblox:
                 App.Logger.Info("Opening Roblox");
+                Interlocked.Exchange(ref _launchStarted, 1);
                 _ = LaunchRoblox(LaunchMode.Player);
                 break;
 
             case NextAction.LaunchRobloxStudio:
                 App.Logger.Info("Opening Roblox Studio");
+                Interlocked.Exchange(ref _launchStarted, 1);
                 _ = LaunchRoblox(LaunchMode.Studio);
                 break;
 
             default:
-                if (App.Bootstrapper is not null || Volatile.Read(ref activeSession) is not null)
+                if (Volatile.Read(ref _launchStarted) == 1 || App.Bootstrapper is not null || Volatile.Read(ref activeSession) is not null)
                 {
                     App.Logger.Info("Not closing, Roblox is still being launched or watched");
                     break;
@@ -68,6 +73,11 @@ internal static class LaunchHandler
         {
             App.Logger.Info("Opening settings");
             LaunchSettings(quitIfAlreadyRunning: true);
+        }
+        else if (App.LaunchSettings.DiscordJoinFlag.Active)
+        {
+            App.Logger.Info("Joining from Discord");
+            await LaunchDiscordJoin();
         }
         else if (App.LaunchSettings.RobloxLaunchMode != LaunchMode.None)
         {
@@ -130,6 +140,8 @@ internal static class LaunchHandler
                 {
                     App.FrostRPC = new FroststrapRichPresence();
                 }
+
+                RobloxServerFetcher.WarmUp();
             };
 
             activationCts = new CancellationTokenSource();
@@ -448,6 +460,13 @@ internal static class LaunchHandler
 
             App.Logger.Info("Handing off to the session");
 
+            _ = Task.Run(() =>
+            {
+                GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+                GC.WaitForPendingFinalizers();
+                GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+            }, CancellationToken.None);
+
             // the session owns this process from here on, so only bail out of it if it refused to start
             bool handedOff = await Dispatcher.UIThread.InvokeAsync(() => LaunchSession(sessionData));
 
@@ -523,6 +542,28 @@ internal static class LaunchHandler
         }, TaskScheduler.Default);
 
         return true;
+    }
+
+    public static async Task LaunchDiscordJoin()
+    {
+        try
+        {
+            string? secret = await DiscordInvites.WaitForJoinSecret();
+
+            if (secret is null || !DiscordInvites.Join(secret))
+            {
+                App.Logger.Info("No invite to join, opening Roblox");
+                Process.Start(Paths.Process, "--player");
+            }
+        }
+        catch (Exception ex)
+        {
+            App.Logger.Error(ex, "Failed to handle the Discord invite");
+        }
+        finally
+        {
+            App.Terminate();
+        }
     }
 
     private static void EndLaunch()

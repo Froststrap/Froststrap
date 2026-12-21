@@ -211,11 +211,33 @@ internal sealed class FastFlagManager : JsonManager<Dictionary<string, object>>
         bool result = base.Load(alertFailure);
         OriginalProp = new(Prop);
 
-        // default only: a value the user set (e.g. in the editor) is kept. Saved now, or it
-        // counts as an unsaved change nobody made
-        if (GetPreset("Rendering.ManualFullscreen") is null)
+        bool changed = false;
+
+        switch (App.Settings.Prop.FullscreenMode)
         {
-            SetPreset("Rendering.ManualFullscreen", "False");
+            case FullscreenMode.Exclusive:
+                if (GetPreset("Rendering.ManualFullscreen") != "False")
+                {
+                    SetPreset("Rendering.ManualFullscreen", "False");
+                    changed = true;
+                }
+                break;
+
+            case FullscreenMode.Borderless:
+                if (GetPreset("Rendering.ManualFullscreen") is not null)
+                {
+                    SetPreset("Rendering.ManualFullscreen", null);
+                    changed = true;
+                }
+                break;
+
+            case FullscreenMode.Normal:
+            default:
+                break;
+        }
+
+        if (changed)
+        {
             Save();
         }
 

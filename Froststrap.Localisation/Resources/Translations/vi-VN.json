@@ -438,7 +438,6 @@
   "Menu_Deployment_AutoUpdateSober": "Tự động cập nhật Sober",
   "Menu_Deployment_Channel_Description": "Chọn kênh triển khai. Đừng thay đổi trừ khi bạn biết rõ mình đang làm gì.",
   "Menu_Deployment_Channel_OutOfDate": "Kênh này đã lỗi thời và có thể không còn được cập nhật nữa. Vui lòng sử dụng một kênh khác.",
-  "Menu_Deployment_DomainValidation": "Bạn đã nhập tên miền không hợp lệ\nXin đừng can thiệp vào phần này nếu bạn không biết mình đang làm gì",
   "Menu_Deployment_FailedToLoadChannelData": "Không thể tải dữ liệu kênh.",
   "Menu_Deployment_MultiThread_Description": "Chỉ định số luồng được sử dụng để tải xuống. Chỉ áp dụng cho Studio trên Linux.",
   "Menu_Deployment_MultiThread_Title": "Tải xuống đa luồng",

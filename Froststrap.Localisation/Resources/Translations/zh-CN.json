@@ -440,7 +440,6 @@
   "Menu_Deployment_AutoUpdateSober": "自动更新 Sober",
   "Menu_Deployment_Channel_Description": "选择部署渠道，除非您清楚自己在做什么，否则请勿更改。",
   "Menu_Deployment_Channel_OutOfDate": "该频道已过时，可能不再更新。请使用其他频道。",
-  "Menu_Deployment_DomainValidation": "您输入的域名无效\n如果您不清楚自己在做什么，请不要随意更改此设置",
   "Menu_Deployment_FailedToLoadChannelData": "无法加载频道数据。",
   "Menu_Deployment_MultiThread_Description": "指定下载所用的线程数，仅影响 Linux 版 Studio。",
   "Menu_Deployment_MultiThread_Title": "多线程下载",

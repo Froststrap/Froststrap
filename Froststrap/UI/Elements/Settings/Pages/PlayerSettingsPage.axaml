@@ -28,6 +28,27 @@ SPDX-License-Identifier: MPL-2.0
                 Margin="0,4,0,4" />
 
             <controls:OptionControl
+                Header="{l:Tr Menu_Channel_ClientDistribution_Title}"
+                Description="{l:Tr Menu_Channel_ClientDistribution_Description}"
+                IsVisible="{x:Static gv:GlobalViewModel.IsWindowsOrMacOS}">
+                <ComboBox
+                    Width="200"
+                    ItemsSource="{Binding ClientDistributions, Mode=OneTime}"
+                    SelectedItem="{Binding SelectedDistribution, Mode=TwoWay}" />
+            </controls:OptionControl>
+
+            <controls:OptionControl
+                Header="{l:Tr Menu_Channel_RobloxDomain_Title}"
+                Description="{l:Tr Menu_Channel_RobloxDomain_Description}"
+                IsVisible="{x:Static gv:GlobalViewModel.IsWindowsOrMacOS}">
+                <TextBox
+                    Width="200"
+                    Padding="10,5"
+                    PlaceholderText="roblox.com"
+                    Text="{Binding RobloxDomain, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
+            </controls:OptionControl>
+
+            <controls:OptionControl
                 Header="{l:Tr Menu_Deployment_LinuxPlayerRuntime_Title}"
                 Description="{l:Tr Menu_Deployment_LinuxPlayerRuntime_Description}"
                 IsVisible="{x:Static gv:GlobalViewModel.IsLinux}">

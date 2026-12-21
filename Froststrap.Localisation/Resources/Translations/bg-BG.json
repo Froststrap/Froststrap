@@ -438,7 +438,6 @@
   "Menu_Deployment_AutoUpdateSober": "Автоматично актуализиране на Sober",
   "Menu_Deployment_Channel_Description": "Изберете канал за разгръщане. Не го променяйте, освен ако не сте сигурни какво правите.",
   "Menu_Deployment_Channel_OutOfDate": "Този канал е остарял и вероятно вече не се актуализира. Моля, използвайте друг канал.",
-  "Menu_Deployment_DomainValidation": "Въведохте невалиден домейн\nМоля, не пипайте това, ако не знаете какво правите",
   "Menu_Deployment_FailedToLoadChannelData": "Не успяхме да заредим данните за канала.",
   "Menu_Deployment_MultiThread_Description": "Посочете броя на нишките, използвани за изтегляне. Това важи само за Studio под Linux.",
   "Menu_Deployment_MultiThread_Title": "Изтегляне с множество нишки",
