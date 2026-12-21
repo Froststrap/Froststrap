@@ -133,17 +133,38 @@ static class Paths
 
         string exeName = OperatingSystem.IsWindows() ? $"{ProjectInfo.Name}.exe" : ProjectInfo.Name;
 
-        Directory.CreateDirectory(ConfigRoot);
-        Directory.CreateDirectory(DataRoot);
+        EnsureDirectory(ConfigRoot);
+        EnsureDirectory(DataRoot);
 
         // Also ensure common per-user dirs exist
-        Directory.CreateDirectory(Path.GetDirectoryName(SavedFlagProfiles) ?? SavedFlagProfiles);
-        Directory.CreateDirectory(CustomCursors);
-        Directory.CreateDirectory(CustomThemes);
-        Directory.CreateDirectory(Modifications);
-        Directory.CreateDirectory(Downloads);
-        Directory.CreateDirectory(Versions);
-        Directory.CreateDirectory(Cache);
-        Directory.CreateDirectory(Logs);
+        EnsureDirectory(Path.GetDirectoryName(SavedFlagProfiles) ?? SavedFlagProfiles);
+        EnsureDirectory(CustomCursors);
+        EnsureDirectory(CustomThemes);
+        EnsureDirectory(Modifications);
+        EnsureDirectory(Downloads);
+        EnsureDirectory(Versions);
+        EnsureDirectory(Cache);
+        EnsureDirectory(Logs);
+    }
+
+    /// <summary>
+    /// Creates a directory, moving aside anything at the path that is not a directory
+    /// (a file, a broken symlink or a macOS alias). Otherwise Directory.CreateDirectory
+    /// throws "already exists" and the app crashes on startup.
+    /// </summary>
+    private static void EnsureDirectory(string path)
+    {
+        if (Directory.Exists(path))
+            return;
+
+        // File.Exists is false for a broken symlink, so check the entry itself too
+        var entry = new FileInfo(path);
+        if (entry.Exists || entry.LinkTarget is not null)
+        {
+            string backup = $"{path}.bak-{DateTime.Now:yyyyMMdd-HHmmss}";
+            entry.MoveTo(backup);
+        }
+
+        Directory.CreateDirectory(path);
     }
 }
