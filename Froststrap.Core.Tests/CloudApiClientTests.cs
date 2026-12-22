@@ -17,7 +17,7 @@ public sealed class CloudApiClientTests
     private static readonly DateTimeOffset Future = DateTimeOffset.UtcNow.AddDays(1);
 
     [Fact]
-    public async Task RegisterDevice_UsesStagingHeadersAndExactRequestShape()
+    public async Task RegisterDevice_UsesProductionHeadersAndExactRequestShape()
     {
         HttpRequestMessage? captured = null;
         string? body = null;
@@ -32,7 +32,7 @@ public sealed class CloudApiClientTests
         var result = await api.RegisterDeviceAsync(new CloudRegisterRequest("Gaming PC", "linux", "2.1.0"));
 
         result.Value!.AccountId.Should().Be("account-id");
-        captured!.RequestUri!.ToString().Should().StartWith("https://staging-api.froststrap.xyz/v1/auth/register");
+        captured!.RequestUri!.ToString().Should().StartWith("https://api.froststrap.xyz/v1/auth/register");
         captured.Headers.Accept.Should().ContainSingle(x => x.MediaType == "application/json");
         Guid.TryParse(captured.Headers.GetValues("x-request-id").Single(), out _).Should().BeTrue();
         captured.Content!.Headers.ContentType!.MediaType.Should().Be("application/json");
@@ -51,14 +51,40 @@ public sealed class CloudApiClientTests
         using var http = new HttpClient(new CallbackHandler((_, _) => Task.FromResult(Json(HttpStatusCode.Created, RegistrationJson()))));
         var auth = new CloudAuthService(db, new CloudApiClient(http), store);
 
-        var account = await auth.RegisterDeviceAsync(CloudEnvironment.Staging,
+        var account = await auth.RegisterDeviceAsync(CloudEnvironment.Production,
             new CloudRegisterRequest("Gaming PC", "linux", "2.1.0", "123456789"));
 
         account.AccountId.Should().Be("account-id");
         account.DeviceId.Should().Be("device-id");
         account.RobloxUserId.Should().BeNull();
         (await db.GetCloudAccountsAsync()).Should().ContainSingle(x => x.AccountId == "account-id");
-        (await store.GetAsync("staging", "account-id", "device-id"))!.RefreshToken.Should().Be("refresh");
+        (await store.GetAsync("production", "account-id", "device-id"))!.RefreshToken.Should().Be("refresh");
+    }
+
+    [Fact]
+    public async Task ExplicitStagingEnvironment_UsesStagingBaseUri()
+    {
+        HttpRequestMessage? captured = null;
+        using var http = new HttpClient(new CallbackHandler((request, _) =>
+        {
+            captured = request;
+            return Task.FromResult(Json(HttpStatusCode.OK, """{"devices":[]}"""));
+        }));
+        var api = new CloudApiClient(http, CloudEnvironment.Staging);
+
+        await api.GetDevicesAsync("access");
+
+        api.Environment.Should().Be(CloudEnvironment.Staging);
+        captured!.RequestUri!.ToString().Should().Be("https://staging-api.froststrap.xyz/v1/devices");
+    }
+
+    [Fact]
+    public void DefaultClient_SelectsProductionEnvironment()
+    {
+        using var http = new HttpClient(new CallbackHandler((_, _) => throw new InvalidOperationException()));
+        var api = new CloudApiClient(http);
+
+        api.Environment.Should().Be(CloudEnvironment.Production);
     }
 
     [Fact]

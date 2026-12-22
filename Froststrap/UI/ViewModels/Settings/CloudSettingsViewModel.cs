@@ -15,7 +15,7 @@ internal sealed record CloudTotalViewModel(long UniverseId, long TotalSeconds, s
 
 internal sealed class CloudSettingsViewModel : NotifyPropertyChangedViewModel
 {
-    private readonly CloudEnvironment[] _environments = [CloudEnvironment.Staging, CloudEnvironment.Production];
+    private readonly CloudEnvironment[] _environments = [CloudEnvironment.Production];
     private CloudServices? _services;
     private CloudEnvironment _selectedEnvironment;
     private CloudAccountRecord? _selectedAccount;
@@ -44,6 +44,7 @@ internal sealed class CloudSettingsViewModel : NotifyPropertyChangedViewModel
         get => _selectedEnvironment;
         set
         {
+            if (value != CloudEnvironment.Production) return;
             if (!SetProperty(ref _selectedEnvironment, value)) return;
             if (SelectedAccount != null)
                 App.Settings.Prop.CloudActiveAccountIds[CloudAuthService.EnvironmentName(_selectedEnvironment)] = SelectedAccount.AccountId;
@@ -104,7 +105,12 @@ internal sealed class CloudSettingsViewModel : NotifyPropertyChangedViewModel
     public CloudSettingsViewModel()
     {
         _services = App.CloudServices;
-        _selectedEnvironment = App.Settings.Prop.CloudApiEnvironment;
+        _selectedEnvironment = CloudEnvironment.Production;
+        if (App.Settings.Prop.CloudApiEnvironment != CloudEnvironment.Production)
+        {
+            App.Settings.Prop.CloudApiEnvironment = CloudEnvironment.Production;
+            App.Settings.Save();
+        }
         _deviceName = Environment.MachineName.Length > 64 ? Environment.MachineName[..64] : Environment.MachineName;
         _robloxUserId = AccountManager.Shared.ActiveAccount?.UserId.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
         _enableSync = App.Settings.Prop.EnablePlaytimeTracking;

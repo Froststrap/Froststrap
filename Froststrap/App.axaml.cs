@@ -793,6 +793,13 @@ internal sealed partial class App : Application
             Settings.Save();
         }
 
+        if (Settings.Prop.CloudApiEnvironment != Froststrap.Services.CloudEnvironment.Production)
+        {
+            Logger.Info($"Migrating Cloud API environment '{Settings.Prop.CloudApiEnvironment}' to Production");
+            Settings.Prop.CloudApiEnvironment = Froststrap.Services.CloudEnvironment.Production;
+            Settings.Save();
+        }
+
         string locale = Locale.Normalise(Settings.Prop.Locale);
         if (locale != Settings.Prop.Locale)
         {

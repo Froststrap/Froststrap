@@ -33,7 +33,7 @@ internal sealed class CloudApiClient
     private readonly HttpClient _httpClient;
     private readonly Uri _baseUri;
 
-    public CloudApiClient(HttpClient httpClient, CloudEnvironment environment = CloudEnvironment.Staging, Uri? baseUri = null)
+    public CloudApiClient(HttpClient httpClient, CloudEnvironment environment = CloudEnvironment.Production, Uri? baseUri = null)
     {
         _httpClient = httpClient;
         Environment = environment;
