@@ -1,0 +1,11 @@
+[package]
+name = "froststrap"
+version = "2.1.0"
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+libloading.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true

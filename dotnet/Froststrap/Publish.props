@@ -13,7 +13,6 @@ SPDX-License-Identifier: MPL-2.0
     <TrimmerSingleWarn>false</TrimmerSingleWarn>
     <UseSizeOptimizedLinq>true</UseSizeOptimizedLinq>
     <StackTraceSupport>true</StackTraceSupport>
-    <EventSourceSupport>true</EventSourceSupport>
     <IlcFoldIdenticalMethodBodies>true</IlcFoldIdenticalMethodBodies>
     <ServerGarbageCollection>false</ServerGarbageCollection>
     <EnableHWIntrinsic>false</EnableHWIntrinsic>

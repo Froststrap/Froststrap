@@ -1,14 +1,14 @@
 [submodule "FluentAvalonia"]
-	path = FluentAvalonia
+	path = dotnet/FluentAvalonia
 	url = https://github.com/Froststrap/FluentAvalonia.git
 [submodule "virtualdisplay"]
-	path = backend/virtualdisplay
+	path = dotnet/backend/virtualdisplay
 	url = https://github.com/Froststrap/virtualdisplay
 [submodule "modgenerator"]
-	path = backend/modgenerator
+	path = dotnet/backend/modgenerator
 	url = https://github.com/Froststrap/mod-generator.git
 	branch = rust-impl
 [submodule "velopack"]
-	path = backend/velopack
+	path = dotnet/backend/velopack
 	url = https://github.com/Froststrap/velopack
 	branch = develop

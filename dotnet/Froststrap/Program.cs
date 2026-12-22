@@ -9,6 +9,8 @@ using Froststrap.Backend;
 using Froststrap.Startup;
 using Froststrap.Cli;
 using Froststrap.Utility;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 namespace Froststrap;
 
@@ -18,7 +20,20 @@ sealed class Program
 
     internal static readonly Stopwatch StartupTimer = Stopwatch.StartNew();
 
-    [STAThread]
+    [UnmanagedCallersOnly(
+        EntryPoint = "cslfroststrap_main",
+        CallConvs = new[] { typeof(CallConvCdecl) }
+    )]
+    public static unsafe int NativeMain(int argc, byte** argv)
+    {
+        string[] args = new string[argc];
+
+        for (int i = 0; i < argc; i++)
+            args[i] = Marshal.PtrToStringUTF8((IntPtr)argv[i]) ?? "";
+
+        return Main(args);
+    }
+
     public static int Main(string[] args)
     {
         AppInitializer.InitializeNativeResolvers();

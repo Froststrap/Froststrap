@@ -27,7 +27,6 @@ SPDX-License-Identifier: MPL-2.0
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <NeutralLanguage>en</NeutralLanguage>
     <Description>A Fishstrap fork</Description>
-    <ApplicationIcon>../build/win.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <WindowsPackageType>None</WindowsPackageType>
   </PropertyGroup>
