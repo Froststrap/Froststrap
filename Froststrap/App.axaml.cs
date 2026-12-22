@@ -230,7 +230,7 @@ internal sealed partial class App : Application
     {
         var db = new Froststrap.Services.PlaytimeDb();
         PlaytimeDatabase = db;
-        var cloudServices = new CloudServices(db, HttpClient);
+        var cloudServices = new CloudServices(db, HttpClient, syncEnabled: () => Settings.Prop.CloudSyncEnabled);
         CloudServices = cloudServices;
 
         string environment = Froststrap.Services.CloudAuthService.EnvironmentName(Settings.Prop.CloudApiEnvironment);

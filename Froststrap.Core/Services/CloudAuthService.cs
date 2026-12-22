@@ -127,7 +127,7 @@ internal sealed class CloudAuthService
     {
         if (_credentialFailures.ContainsKey(CredentialKey(account))) return null;
         var state = await _db.GetCloudSyncStateAsync(account.Environment, account.AccountId, ct);
-        if (string.Equals(state?.Status, "reauth-required", StringComparison.Ordinal)) return null;
+        if (string.Equals(state?.Status, CloudAccountStatuses.ReauthenticationRequired, StringComparison.Ordinal)) return null;
         return await _credentials.GetAsync(account.Environment, account.AccountId, account.DeviceId, ct);
     }
 
@@ -150,6 +150,11 @@ internal sealed class CloudAuthService
             try
             {
                 result = await _api.RefreshAsync(current.RefreshToken, ct);
+            }
+            catch (CloudApiException ex) when (CloudAccountStatuses.TryMapApiErrorCode(ex.ErrorCode, out string syncStatus, out _))
+            {
+                await MarkSyncStateAsync(account, syncStatus, ex.ErrorCode, ct);
+                throw;
             }
             catch (Exception ex)
             {
@@ -185,12 +190,15 @@ internal sealed class CloudAuthService
         }
     }
 
-    private async Task MarkReauthenticationRequiredAsync(CloudAccountRecord account, string errorCode, CancellationToken ct)
+    private Task MarkReauthenticationRequiredAsync(CloudAccountRecord account, string errorCode, CancellationToken ct)
+        => MarkSyncStateAsync(account, CloudAccountStatuses.ReauthenticationRequired, errorCode, ct);
+
+    private async Task MarkSyncStateAsync(CloudAccountRecord account, string status, string errorCode, CancellationToken ct)
     {
         var previous = await _db.GetCloudSyncStateAsync(account.Environment, account.AccountId, ct);
         await _db.SetCloudSyncStateAsync(new CloudSyncStateRecord(
             account.Environment, account.AccountId, previous?.LastSuccessfulSyncAt,
-            DateTimeOffset.UtcNow.ToUnixTimeSeconds(), "reauth-required", errorCode), ct);
+            DateTimeOffset.UtcNow.ToUnixTimeSeconds(), status, errorCode), ct);
     }
 
     private async Task InvalidateCredentialsAfterRefreshFailureAsync(CloudAccountRecord account, string errorCode, CancellationToken ct)

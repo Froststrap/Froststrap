@@ -40,6 +40,7 @@ namespace Froststrap.Models.Persistable
         public bool PlaytimeCounter { get; set; } = true;
         public bool EnablePlaytimeTracking { get; set; } = true;
         public CloudEnvironment CloudApiEnvironment { get; set; } = CloudEnvironment.Production;
+        public bool CloudSyncEnabled { get; set; } = true;
         public Dictionary<string, string> CloudActiveAccountIds { get; set; } = [];
         public TrayDoubleClickAction DoubleClickAction { get; set; } = TrayDoubleClickAction.ServerInfo;
         public bool UseDisableAppPatch { get; set; }

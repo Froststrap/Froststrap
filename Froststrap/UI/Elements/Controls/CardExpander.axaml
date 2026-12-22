@@ -22,57 +22,72 @@ SPDX-License-Identifier: MPL-2.0
                                Padding="0"
                                Margin="0,4">
                     <StackPanel>
-                        <ToggleButton Name="HeaderButton"
-                                      MinHeight="{DynamicResource SettingsRowHeaderMinHeight}"
-                                      Padding="16,12"
-                                      Background="Transparent"
-                                      BorderThickness="0"
-                                      HorizontalAlignment="Stretch"
-                                      IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
-                            <ToggleButton.Template>
-                                <ControlTemplate>
-                                    <Border Background="{TemplateBinding Background}"
-                                            Padding="{TemplateBinding Padding}">
-                                        <Grid ColumnDefinitions="*,Auto,Auto"
-                                              RowDefinitions="Auto,Auto"
-                                              VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding $parent[controls:CardExpander].Header}"
-                                                       VerticalAlignment="Center"
-                                                       FontSize="14"
-                                                       FontWeight="SemiBold"
-                                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                                       TextWrapping="Wrap" />
-                                            <controls:MarkdownTextBlock Grid.Row="1"
-                                                                        Margin="0,3,0,0"
-                                                                        MarkdownText="{Binding $parent[controls:CardExpander].Description}"
-                                                                        FontSize="12"
-                                                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                                        IsVisible="{Binding $parent[controls:CardExpander].Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                        <Grid>
+                            <ToggleButton Name="HeaderButton"
+                                          MinHeight="{DynamicResource SettingsRowHeaderMinHeight}"
+                                          Background="Transparent"
+                                          BorderThickness="0"
+                                          HorizontalAlignment="Stretch"
+                                          IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate>
+                                        <Border Background="{TemplateBinding Background}"
+                                                Padding="{TemplateBinding Padding}" />
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <Grid ColumnDefinitions="Auto,*,Auto,Auto"
+                                  RowDefinitions="Auto,Auto"
+                                  Margin="16,12"
+                                  VerticalAlignment="Center">
+                                <ic:Lucide Grid.Column="0"
+                                           Grid.RowSpan="2"
+                                           Icon="{Binding $parent[controls:CardExpander].Icon}"
+                                           Width="18"
+                                           Height="18"
+                                           Margin="0,0,12,0"
+                                           VerticalAlignment="Center"
+                                           IsHitTestVisible="False"
+                                           IsVisible="{Binding $parent[controls:CardExpander].Icon, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                <TextBlock Grid.Column="1"
+                                           Text="{Binding $parent[controls:CardExpander].Header}"
+                                           VerticalAlignment="Center"
+                                           FontSize="14"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                           TextWrapping="Wrap"
+                                           IsHitTestVisible="False" />
+                                <controls:MarkdownTextBlock Grid.Row="1"
+                                                            Grid.Column="1"
+                                                            Margin="0,3,0,0"
+                                                            MarkdownText="{Binding $parent[controls:CardExpander].Description}"
+                                                            FontSize="12"
+                                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                            IsHitTestVisible="False"
+                                                            IsVisible="{Binding $parent[controls:CardExpander].Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
 
-                                            <ContentPresenter Grid.Column="1"
-                                                              Grid.RowSpan="{Binding $parent[controls:CardExpander].Description, Converter={x:Static controls:RowLayout.SpanForDescription}}"
-                                                              Content="{Binding $parent[controls:CardExpander].HeaderContent}"
-                                                              Margin="0,0,12,0"
-                                                              VerticalAlignment="Center" />
+                                <ContentPresenter Grid.Column="2"
+                                                  Grid.RowSpan="{Binding $parent[controls:CardExpander].Description, Converter={x:Static controls:RowLayout.SpanForDescription}}"
+                                                  Content="{Binding $parent[controls:CardExpander].HeaderContent}"
+                                                  Margin="0,0,12,0"
+                                                  VerticalAlignment="Center" />
 
-                                            <ic:Lucide Name="ExpanderIcon"
-                                                       Icon="ChevronDown"
-                                                       Width="14"
-                                                       Height="14"
-                                                       Grid.Column="2"
-                                                       Grid.RowSpan="{Binding $parent[controls:CardExpander].Description, Converter={x:Static controls:RowLayout.SpanForDescription}}"
-                                                       VerticalAlignment="Center">
-                                                <ic:Lucide.Transitions>
-                                                    <Transitions>
-                                                        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.2" Easing="CubicEaseOut"/>
-                                                    </Transitions>
-                                                </ic:Lucide.Transitions>
-                                            </ic:Lucide>
-                                        </Grid>
-                                    </Border>
-                                </ControlTemplate>
-                            </ToggleButton.Template>
-                        </ToggleButton>
+                                <ic:Lucide Name="ExpanderIcon"
+                                           Icon="ChevronDown"
+                                           Width="14"
+                                           Height="14"
+                                           Grid.Column="3"
+                                           Grid.RowSpan="{Binding $parent[controls:CardExpander].Description, Converter={x:Static controls:RowLayout.SpanForDescription}}"
+                                           VerticalAlignment="Center"
+                                           IsHitTestVisible="False">
+                                    <ic:Lucide.Transitions>
+                                        <Transitions>
+                                            <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.2" Easing="CubicEaseOut"/>
+                                        </Transitions>
+                                    </ic:Lucide.Transitions>
+                                </ic:Lucide>
+                            </Grid>
+                        </Grid>
 
                         <Border Name="PART_ContentContainer"
                                 BorderBrush="{TemplateBinding BorderBrush}"

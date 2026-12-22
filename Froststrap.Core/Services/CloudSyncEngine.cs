@@ -17,16 +17,25 @@ internal sealed class CloudSyncEngine : IDisposable
     private readonly PlaytimeDb _db;
     private readonly Func<CloudEnvironment, CloudAuthService> _authFactory;
     private readonly Action<Exception>? _errorHandler;
+    private readonly Func<bool>? _isEnabled;
+    private readonly CloudEnvironment? _environmentFilter;
     private readonly SemaphoreSlim _syncLock = new(1, 1);
     private readonly CancellationTokenSource _stop = new();
     private Task? _loop;
     private bool _disposed;
 
-    public CloudSyncEngine(PlaytimeDb db, Func<CloudEnvironment, CloudAuthService> authFactory, Action<Exception>? errorHandler = null)
+    public CloudSyncEngine(
+        PlaytimeDb db,
+        Func<CloudEnvironment, CloudAuthService> authFactory,
+        Action<Exception>? errorHandler = null,
+        Func<bool>? isEnabled = null,
+        CloudEnvironment? environmentFilter = null)
     {
         _db = db;
         _authFactory = authFactory;
         _errorHandler = errorHandler;
+        _isEnabled = isEnabled;
+        _environmentFilter = environmentFilter;
     }
 
     public void Start()
@@ -38,6 +47,9 @@ internal sealed class CloudSyncEngine : IDisposable
 
     public async Task<CloudSyncResult> SyncNowAsync(CloudAccountRecord? selectedAccount = null, CancellationToken ct = default)
     {
+        if (_isEnabled?.Invoke() == false)
+            return new CloudSyncResult(0, 0, 0);
+
         if (!await _syncLock.WaitAsync(0, ct))
             return new CloudSyncResult(0, 0, 0, Busy: true);
 
@@ -53,6 +65,13 @@ internal sealed class CloudSyncEngine : IDisposable
             foreach (var group in accounts.GroupBy(account => (account.Environment, account.AccountId)))
             {
                 var environment = ParseEnvironment(group.Key.Environment);
+                if (_environmentFilter is { } filter && environment != filter)
+                    continue;
+
+                var existingState = await _db.GetCloudSyncStateAsync(group.Key.Environment, group.Key.AccountId, ct);
+                if (CloudAccountStatuses.IsTerminalSyncStatus(existingState?.Status))
+                    continue;
+
                 bool attempted = false;
                 foreach (var account in group.OrderByDescending(item => item.UpdatedAt))
                 {
@@ -92,7 +111,7 @@ internal sealed class CloudSyncEngine : IDisposable
                 if (!attempted)
                 {
                     var state = await _db.GetCloudSyncStateAsync(group.Key.Environment, group.Key.AccountId, ct);
-                    if (!string.Equals(state?.Status, "reauth-required", StringComparison.Ordinal))
+                    if (!CloudAccountStatuses.IsTerminalSyncStatus(state?.Status))
                         await SetStateAsync(group.Key.Environment, group.Key.AccountId, "unauthenticated", null, null, ct);
                 }
             }
@@ -107,11 +126,16 @@ internal sealed class CloudSyncEngine : IDisposable
 
     public async Task<bool> RefreshTotalsAsync(CloudAccountRecord account, CancellationToken ct = default)
     {
+        if (_isEnabled?.Invoke() == false)
+            return false;
+        var environment = ParseEnvironment(account.Environment);
+        if (_environmentFilter is { } filter && environment != filter)
+            return false;
         if (!await _syncLock.WaitAsync(0, ct))
             return false;
         try
         {
-            var auth = _authFactory(ParseEnvironment(account.Environment));
+            var auth = _authFactory(environment);
             long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             await RefreshTotalsIfNeededAsync(account, auth, now, force: true, ct);
             await SetStateAsync(account.Environment, account.AccountId, "idle", now, null, ct);
@@ -156,14 +180,19 @@ internal sealed class CloudSyncEngine : IDisposable
             {
                 throw;
             }
+            catch (CloudApiException ex) when (CloudAccountStatuses.TryMapApiErrorCode(ex.ErrorCode, out string syncStatus, out _))
+            {
+                await SetStateAsync(environment, accountId, syncStatus, previousState?.LastSuccessfulSyncAt, ex.ErrorCode, ct);
+                return new CloudSyncResult(0, 0, blockedCount);
+            }
             catch (CloudApiException ex) when (ex.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
             {
-                await SetStateAsync(environment, accountId, "reauth-required", previousState?.LastSuccessfulSyncAt, ex.ErrorCode, ct);
+                await SetStateAsync(environment, accountId, CloudAccountStatuses.ReauthenticationRequired, previousState?.LastSuccessfulSyncAt, ex.ErrorCode, ct);
                 throw new CloudAuthenticationException($"Cloud device authentication failed ({ex.ErrorCode}).");
             }
             catch (CloudAuthenticationException)
             {
-                await SetStateAsync(environment, accountId, "reauth-required", previousState?.LastSuccessfulSyncAt, "authentication_required", ct);
+                await SetStateAsync(environment, accountId, CloudAccountStatuses.ReauthenticationRequired, previousState?.LastSuccessfulSyncAt, "authentication_required", ct);
                 throw;
             }
             catch (Exception ex) when (IsPermanentEventFailure(ex))
@@ -200,13 +229,17 @@ internal sealed class CloudSyncEngine : IDisposable
         {
             throw;
         }
+        catch (CloudApiException ex) when (CloudAccountStatuses.TryMapApiErrorCode(ex.ErrorCode, out string syncStatus, out _))
+        {
+            await SetStateAsync(environment, accountId, syncStatus, previousState?.LastSuccessfulSyncAt, ex.ErrorCode, ct);
+        }
         catch (CloudApiException ex) when (ex.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
         {
-            await SetStateAsync(environment, accountId, "reauth-required", previousState?.LastSuccessfulSyncAt, ex.ErrorCode, ct);
+            await SetStateAsync(environment, accountId, CloudAccountStatuses.ReauthenticationRequired, previousState?.LastSuccessfulSyncAt, ex.ErrorCode, ct);
         }
         catch (CloudAuthenticationException)
         {
-            await SetStateAsync(environment, accountId, "reauth-required", previousState?.LastSuccessfulSyncAt, "authentication_required", ct);
+            await SetStateAsync(environment, accountId, CloudAccountStatuses.ReauthenticationRequired, previousState?.LastSuccessfulSyncAt, "authentication_required", ct);
         }
         catch (Exception ex) when (IsRetryable(ex))
         {
@@ -305,9 +338,9 @@ internal sealed class CloudSyncEngine : IDisposable
     }
 
     private static CloudEnvironment ParseEnvironment(string environment)
-        => string.Equals(environment, "production", StringComparison.Ordinal)
-            ? CloudEnvironment.Production
-            : CloudEnvironment.Staging;
+        => string.Equals(environment, "staging", StringComparison.Ordinal)
+            ? CloudEnvironment.Staging
+            : CloudEnvironment.Production;
 
     private static bool IsPermanentEventFailure(Exception ex)
         => ex is CloudApiException api

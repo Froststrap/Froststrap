@@ -203,6 +203,7 @@ public sealed class CloudApiClientTests
             return Task.FromResult(Json(HttpStatusCode.Unauthorized,
                 """{"error":{"code":"token_expired","message":"Expired.","requestId":"expired"}}"""));
         }));
+        await db.SaveCloudAccountAsync(key);
         var auth = new CloudAuthService(db, new CloudApiClient(http), store);
 
         var error = await Assert.ThrowsAsync<CloudAuthenticationException>(() => auth.GetDevicesAsync(key));
@@ -210,6 +211,36 @@ public sealed class CloudApiClientTests
         error.Message.Should().Contain("Link this device again");
         originalCalls.Should().Be(1);
         (await store.GetAsync(key.Environment, key.AccountId, key.DeviceId)).Should().BeNull();
+        var state = await db.GetCloudSyncStateAsync(key.Environment, key.AccountId);
+        state!.Status.Should().Be(CloudAccountStatuses.ReauthenticationRequired);
+        state.LastErrorCode.Should().Be("refresh_token_reuse");
+        (await auth.GetTokensAsync(key)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task SuspendedRefresh_PreservesDistinctAccountStatus()
+    {
+        using var db = NewDb();
+        var key = Account();
+        await db.SaveCloudAccountAsync(key);
+        var store = new MemoryCredentialStore();
+        await store.StoreAsync(key.Environment, key.AccountId, key.DeviceId, Tokens("access-old", "refresh-old"));
+        using var http = new HttpClient(new CallbackHandler((request, _) =>
+        {
+            if (request.RequestUri!.AbsolutePath == "/v1/auth/refresh")
+                return Task.FromResult(Json(HttpStatusCode.Forbidden,
+                    """{"error":{"code":"account_suspended","message":"Account is suspended.","requestId":"suspended"}}"""));
+            return Task.FromResult(Json(HttpStatusCode.Unauthorized,
+                """{"error":{"code":"token_expired","message":"Expired.","requestId":"expired"}}"""));
+        }));
+        var auth = new CloudAuthService(db, new CloudApiClient(http), store);
+
+        var error = await Assert.ThrowsAsync<CloudApiException>(() => auth.GetDevicesAsync(key));
+
+        error.ErrorCode.Should().Be("account_suspended");
+        var state = await db.GetCloudSyncStateAsync(key.Environment, key.AccountId);
+        state!.Status.Should().Be(CloudAccountStatuses.Suspended);
+        state.LastErrorCode.Should().Be("account_suspended");
     }
 
     [Fact]
@@ -255,6 +286,30 @@ public sealed class CloudApiClientTests
 
         methods.Should().Equal("GET /v1/devices", "DELETE /v1/devices/device-1");
         (await store.GetAsync(key.Environment, key.AccountId, key.DeviceId)).Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task FailedDeviceRevocation_PropagatesApiErrorAndKeepsCredentials()
+    {
+        using var db = NewDb();
+        var key = Account();
+        var store = new MemoryCredentialStore();
+        await store.StoreAsync(key.Environment, key.AccountId, key.DeviceId, Tokens("access", "refresh"));
+        using var http = new HttpClient(new CallbackHandler((request, _) =>
+        {
+            request.RequestUri!.AbsolutePath.Should().Be("/v1/devices/device-404");
+            return Task.FromResult(Json(HttpStatusCode.NotFound,
+                """{"error":{"code":"device_not_found","message":"Device not found.","requestId":"missing"}}"""));
+        }));
+        var auth = new CloudAuthService(db, new CloudApiClient(http), store);
+        await db.SaveCloudAccountAsync(key);
+
+        var error = await Assert.ThrowsAsync<CloudApiException>(() => auth.RevokeDeviceAsync(key, "device-404"));
+
+        error.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        error.ErrorCode.Should().Be("device_not_found");
+        (await store.GetAsync(key.Environment, key.AccountId, key.DeviceId)).Should().NotBeNull();
+        (await db.GetCloudSyncStateAsync(key.Environment, key.AccountId))!.Status.Should().Be("idle");
     }
 
     [Fact]

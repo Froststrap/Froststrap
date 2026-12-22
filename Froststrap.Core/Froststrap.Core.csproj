@@ -19,6 +19,7 @@ SPDX-License-Identifier: MPL-2.0
   <ItemGroup>
     <InternalsVisibleTo Include="froststrap" />
     <InternalsVisibleTo Include="Froststrap.Core.Tests" />
+    <InternalsVisibleTo Include="Froststrap.Tests" />
   </ItemGroup>
 
   <ItemGroup>
