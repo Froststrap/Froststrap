@@ -254,7 +254,11 @@ namespace Froststrap.UI.Elements.ContextMenu
             string deeplink = ActivityWatcher?.Data?.GetInviteDeeplink(true, DeeplinkType.RobloxProtocol)
                                ?? Strings.Menu_ContextMenu_NoData;
 
-            var topLevel = TopLevel.GetTopLevel(this);
+            // On Linux, NativeMenu runs outside Avalonia's visual tree, so get TopLevel from main window
+            var topLevel = Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop
+                ? TopLevel.GetTopLevel(desktop.MainWindow)
+                : TopLevel.GetTopLevel(this);
+
             if (topLevel?.Clipboard is IClipboard clipboard)
             {
                 await clipboard.SetTextAsync(deeplink);
