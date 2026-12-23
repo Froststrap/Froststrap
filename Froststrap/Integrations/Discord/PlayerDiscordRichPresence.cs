@@ -65,9 +65,10 @@ namespace Froststrap.Integrations.Discord
             _rpcClient.OnClose += (_, e) =>
                 App.Logger.Error($"Lost connection to Discord RPC - {e.Reason} ({e.Code})");
 
-            // Discord invite features (join/party) work on Windows and macOS
-            // On Linux, these can fail and break basic presence, so only enable on Windows/macOS
-            bool supportsInvites = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS();
+            // Discord invite features (join/party) work on all platforms
+            // On Windows/macOS: use IPC event subscription (Subscribe)
+            // On Linux: use URI scheme activation (handled in LaunchHandler)
+            bool supportsInvites = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() || OperatingSystem.IsLinux();
             bool registered = false;
 
             if (supportsInvites)
@@ -88,8 +89,8 @@ namespace Froststrap.Integrations.Discord
             }
 
             // Subscribe to Discord invite events on Windows/macOS only
-            // Wrap in try-catch to prevent crashes on Linux where URI scheme registration may not work
-            if (supportsInvites && registered)
+            // On Linux, we use URI scheme activation instead of IPC events
+            if (supportsInvites && registered && !OperatingSystem.IsLinux())
             {
                 try
                 {
@@ -104,7 +105,7 @@ namespace Froststrap.Integrations.Discord
         }
 
         private bool CanHost(ActivityData? activity) =>
-            activity is not null && DiscordInvites.CanHost(activity) && (OperatingSystem.IsWindows() || OperatingSystem.IsMacOS());
+            activity is not null && DiscordInvites.CanHost(activity);
 
         private void RespondToJoinRequest(JoinRequestMessage request)
         {

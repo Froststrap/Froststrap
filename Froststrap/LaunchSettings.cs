@@ -114,7 +114,18 @@ namespace Froststrap
             {
                 string arg = targets[0];
 
-                if (arg.StartsWith("roblox:", StringComparison.OrdinalIgnoreCase)
+                // Handle Discord join URI (Linux: discord-<appId>://discordjoin?secret=...)
+                if (arg.Contains("discordjoin", StringComparison.OrdinalIgnoreCase) && arg.Contains("://", StringComparison.Ordinal))
+                {
+                    Logger.Info("Got Discord join URI argument");
+                    if (DiscordInvites.ParseJoinSecretFromUri(arg) is { } secret)
+                    {
+                        DiscordJoinFlag.Active = true;
+                        DiscordJoinFlag.Data = secret;
+                    }
+                    startIdx = 1;
+                }
+                else if (arg.StartsWith("roblox:", StringComparison.OrdinalIgnoreCase)
                     || arg.StartsWith("roblox-player:", StringComparison.OrdinalIgnoreCase))
                 {
                     Logger.Info("Got Roblox player argument");

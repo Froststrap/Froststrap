@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 using System.Security.Cryptography;
+using System.Web;
 using Avalonia.Threading;
 using DiscordRPC;
 using DiscordRPC.IO;
@@ -68,10 +69,11 @@ namespace Froststrap.Integrations.Discord
 
         public static bool Register(DiscordRpcClient client)
         {
-            // URI scheme registration works on Windows and macOS
-            if (!OperatingSystem.IsWindows() && !OperatingSystem.IsMacOS())
+            // URI scheme registration works on Windows, macOS, and Linux
+            // On Linux, this creates a .desktop file for the URI scheme
+            if (!OperatingSystem.IsWindows() && !OperatingSystem.IsMacOS() && !OperatingSystem.IsLinux())
             {
-                App.Logger.Debug("Discord URI scheme registration skipped (not Windows or macOS)");
+                App.Logger.Debug("Discord URI scheme registration skipped (unsupported platform)");
                 return false;
             }
 
@@ -148,10 +150,17 @@ namespace Froststrap.Integrations.Discord
 
         public static async Task<string?> WaitForJoinSecret()
         {
-            // Discord invite waiting works on Windows and macOS (requires URI scheme registration and event subscription)
+            // Discord invite waiting via IPC events works on Windows and macOS
+            // On Linux, we use URI scheme activation instead (handled in LaunchHandler)
+            if (OperatingSystem.IsLinux())
+            {
+                App.Logger.Debug("WaitForJoinSecret skipped on Linux (using URI activation)");
+                return null;
+            }
+
             if (!OperatingSystem.IsWindows() && !OperatingSystem.IsMacOS())
             {
-                App.Logger.Debug("WaitForJoinSecret skipped (not Windows or macOS)");
+                App.Logger.Debug("WaitForJoinSecret skipped (unsupported platform)");
                 return null;
             }
 
@@ -219,6 +228,27 @@ namespace Froststrap.Integrations.Discord
                     App.Logger.Info("Discord didn't send an invite");
                     return null;
                 }
+            }
+        }
+
+        /// <summary>
+        /// Parses a Discord join secret from a URI (e.g., "discord-363445589247131668://discordjoin?secret=...")
+        /// </summary>
+        public static string? ParseJoinSecretFromUri(string uri)
+        {
+            try
+            {
+                if (!uri.Contains("discordjoin", StringComparison.OrdinalIgnoreCase))
+                    return null;
+
+                var uriBuilder = new UriBuilder(uri);
+                var query = System.Web.HttpUtility.ParseQueryString(uriBuilder.Query);
+                return query["secret"];
+            }
+            catch (Exception ex)
+            {
+                App.Logger.Error(ex, "Failed to parse Discord join secret from URI");
+                return null;
             }
         }
     }
