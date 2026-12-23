@@ -10,7 +10,7 @@ SPDX-License-Identifier: MPL-2.0
   <Import Project="Publish.props" />
 
   <PropertyGroup>
-    <AppVersion Condition="'$(AppVersion)' == ''">2.0.12</AppVersion>
+    <AppVersion Condition="'$(AppVersion)' == ''">2.1.0</AppVersion>
     <InfAppVersion Condition="'$(InfAppVersion)' == ''">$(AppVersion)</InfAppVersion>
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
