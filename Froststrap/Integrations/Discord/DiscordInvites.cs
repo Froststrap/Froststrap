@@ -68,6 +68,13 @@ namespace Froststrap.Integrations.Discord
 
         public static bool Register(DiscordRpcClient client)
         {
+            // URI scheme registration works on Windows and macOS
+            if (!OperatingSystem.IsWindows() && !OperatingSystem.IsMacOS())
+            {
+                App.Logger.Debug("Discord URI scheme registration skipped (not Windows or macOS)");
+                return false;
+            }
+
             try
             {
                 return client.RegisterUriScheme(null, JoinCommand);
@@ -141,6 +148,13 @@ namespace Froststrap.Integrations.Discord
 
         public static async Task<string?> WaitForJoinSecret()
         {
+            // Discord invite waiting works on Windows and macOS (requires URI scheme registration and event subscription)
+            if (!OperatingSystem.IsWindows() && !OperatingSystem.IsMacOS())
+            {
+                App.Logger.Debug("WaitForJoinSecret skipped (not Windows or macOS)");
+                return null;
+            }
+
             TaskCompletionSource<string> received = new(TaskCreationOptions.RunContinuationsAsynchronously);
             TaskCompletionSource subscribed = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -175,7 +189,14 @@ namespace Froststrap.Integrations.Discord
                 if (!initialized)
                     App.Logger.Warn("Could not connect to Discord yet, still waiting for an invite");
 
-                client.Subscribe(EventType.Join);
+                try
+                {
+                    client.Subscribe(EventType.Join);
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.Warn($"Failed to subscribe to Discord join events (non-fatal): {ex.Message}");
+                }
 
                 App.Logger.Info("Waiting for Discord to send the invite");
 
