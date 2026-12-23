@@ -211,7 +211,8 @@ namespace Froststrap.UI.Elements.ContextMenu
         private void ActivityWatcher_OnStudioPlaceOpened(object? sender, EventArgs e) => _studioPlaceJoinTime = DateTime.Now;
         private void ActivityWatcher_OnStudioPlaceClosed(object? sender, EventArgs e) => _studioPlaceJoinTime = null;
 
-        private void CloseSessionMenuItem_Click(object? sender, EventArgs e) => session?.Dispose();
+        private void CloseSessionMenuItem_Click(object? sender, EventArgs e) => 
+            Dispatcher.UIThread.Post(() => session?.Dispose());
 
         private void RichPresenceMenuItem_Click(object? sender, EventArgs e)
         {
@@ -219,8 +220,11 @@ namespace Froststrap.UI.Elements.ContextMenu
             {
                 bool isChecked = item.IsChecked;
 
-                session?.PlayerRichPresence?.SetVisibility(isChecked);
-                session?.StudioRichPresence?.SetVisibility(isChecked);
+                Dispatcher.UIThread.Post(() =>
+                {
+                    session?.PlayerRichPresence?.SetVisibility(isChecked);
+                    session?.StudioRichPresence?.SetVisibility(isChecked);
+                });
             }
         }
 
@@ -228,7 +232,7 @@ namespace Froststrap.UI.Elements.ContextMenu
         {
             if (sender is NativeMenuItem item)
             {
-                session?.Softkey?.SetEnabled(item.IsChecked);
+                Dispatcher.UIThread.Post(() => session?.Softkey?.SetEnabled(item.IsChecked));
             }
         }
 
@@ -236,7 +240,7 @@ namespace Froststrap.UI.Elements.ContextMenu
         {
 #if OVERLAY
             if (sender is NativeMenuItem item)
-                KeyOverlayService.SetSessionEnabled(item.IsChecked);
+                Dispatcher.UIThread.Post(() => KeyOverlayService.SetSessionEnabled(item.IsChecked));
 #endif
         }
 
@@ -265,21 +269,27 @@ namespace Froststrap.UI.Elements.ContextMenu
             }
         }
 
-        private void ServerDetailsMenuItem_Click(object? sender, EventArgs e) => ShowServerInformationWindow();
-        private void CloseRobloxMenuItem_Click(object? sender, EventArgs e) => session?.KillRobloxProcess();
+        private void ServerDetailsMenuItem_Click(object? sender, EventArgs e) => 
+            Dispatcher.UIThread.Post(ShowServerInformationWindow);
+        private void CloseRobloxMenuItem_Click(object? sender, EventArgs e) => 
+            Dispatcher.UIThread.Post(() => session?.KillRobloxProcess());
 
-        private void OpenSettingsMenuItem_Click(object? sender, EventArgs e) => LaunchHandler.LaunchSettings();
+        private void OpenSettingsMenuItem_Click(object? sender, EventArgs e) => 
+            Dispatcher.UIThread.Post(LaunchHandler.LaunchSettings);
 
         private void JoinLastServerMenuItem_Click(object? sender, EventArgs e)
         {
-            if (ActivityWatcher is null) return;
-            if (_gameHistoryWindow is null)
+            Dispatcher.UIThread.Post(() =>
             {
-                _gameHistoryWindow = new(ActivityWatcher);
-                _gameHistoryWindow.Closed += (_, _) => _gameHistoryWindow = null;
-            }
-            if (!_gameHistoryWindow.IsVisible) _gameHistoryWindow.Show();
-            else _gameHistoryWindow.Activate();
+                if (ActivityWatcher is null) return;
+                if (_gameHistoryWindow is null)
+                {
+                    _gameHistoryWindow = new(ActivityWatcher);
+                    _gameHistoryWindow.Closed += (_, _) => _gameHistoryWindow = null;
+                }
+                if (!_gameHistoryWindow.IsVisible) _gameHistoryWindow.Show();
+                else _gameHistoryWindow.Activate();
+            });
         }
 
         private async void AutoJoinRegionMenuItem_Click(object? sender, EventArgs e)
