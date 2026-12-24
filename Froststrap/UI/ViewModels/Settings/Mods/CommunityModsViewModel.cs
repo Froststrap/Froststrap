@@ -290,7 +290,9 @@ namespace Froststrap.UI.ViewModels.Settings.Mods
         {
             await Task.Run(() =>
             {
-                string tempExtract = Path.Combine(Path.GetTempPath(), "Froststrap", Guid.NewGuid().ToString());
+                string destinationParent = Path.GetDirectoryName(Path.GetFullPath(dest))!;
+                Directory.CreateDirectory(destinationParent);
+                string tempExtract = Path.Combine(destinationParent, $".froststrap-import-{Guid.NewGuid():N}");
                 Directory.CreateDirectory(tempExtract);
 
                 try
