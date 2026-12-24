@@ -3,11 +3,13 @@
 // SPDX-License-Identifier: MPL-2.0
 
 using System.Numerics;
+using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 using SkiaSharp;
 
 namespace Froststrap.UI.Elements.Controls;
@@ -17,20 +19,25 @@ internal sealed class Avatar3DView : Control
     private const int RenderWidth = 1024;
     private const int RenderHeight = 320;
     private const float DragSensitivity = 0.7f;
+    private const float MinPitchDegrees = -85f;
+    private const float MaxPitchDegrees = 85f;
 
     public static readonly StyledProperty<Avatar3DModel?> ModelProperty =
         AvaloniaProperty.Register<Avatar3DView, Avatar3DModel?>(nameof(Model));
 
-    private Bitmap? _bitmap;
+    private WriteableBitmap? _bitmap;
     private float _yawDegrees;
+    private float _pitchDegrees;
     private bool _dragging;
     private double _dragStartX;
+    private double _dragStartY;
     private float _dragStartYaw;
+    private float _dragStartPitch;
 
     public Avatar3DView()
     {
         ClipToBounds = true;
-        Cursor = new Cursor(StandardCursorType.SizeWestEast);
+        Cursor = new Cursor(StandardCursorType.SizeAll);
         RenderOptions.SetBitmapInterpolationMode(this, BitmapInterpolationMode.HighQuality);
     }
 
@@ -48,26 +55,66 @@ internal sealed class Avatar3DView : Control
     private void OnModelChanged()
     {
         _yawDegrees = 0f;
+        _pitchDegrees = 0f;
         _dragging = false;
         RenderModel();
     }
 
     private void RenderModel()
     {
-        Bitmap? nextBitmap = null;
-
-        if (Model is { } model)
+        if (Model is not { } model)
         {
-            using SKBitmap skBitmap = Avatar3DRenderer.Render(model, _yawDegrees, RenderWidth, RenderHeight);
-            using SKImage image = SKImage.FromBitmap(skBitmap);
-            using SKData data = image.Encode(SKEncodedImageFormat.Png, 100);
-            using Stream stream = new MemoryStream(data.ToArray());
-            nextBitmap = new Bitmap(stream);
+            _bitmap?.Dispose();
+            _bitmap = null;
+            InvalidateVisual();
+            return;
         }
 
-        _bitmap?.Dispose();
-        _bitmap = nextBitmap;
+        _bitmap ??= new WriteableBitmap(
+            new PixelSize(RenderWidth, RenderHeight),
+            new Avalonia.Vector(96, 96),
+            PixelFormat.Bgra8888,
+            AlphaFormat.Premul);
+
+        int[] pixels = Avatar3DRenderer.Render(
+            model,
+            _yawDegrees,
+            _pitchDegrees,
+            RenderWidth,
+            RenderHeight,
+            GetOutlineColor());
+
+        using (ILockedFramebuffer framebuffer = _bitmap.Lock())
+        {
+            int rowBytes = RenderWidth * sizeof(int);
+
+            if (framebuffer.RowBytes == rowBytes)
+            {
+                Marshal.Copy(pixels, 0, framebuffer.Address, pixels.Length);
+            }
+            else
+            {
+                for (int y = 0; y < RenderHeight; y++)
+                    Marshal.Copy(pixels, y * RenderWidth, IntPtr.Add(framebuffer.Address, y * framebuffer.RowBytes), RenderWidth);
+            }
+        }
+
         InvalidateVisual();
+    }
+
+    private static int GetOutlineColor()
+    {
+        uint r = 255, g = 255, b = 255;
+
+        if (Application.Current?.FindResource("TextFillColorPrimaryBrush") is ISolidColorBrush brush)
+        {
+            Color color = brush.Color;
+            r = color.R;
+            g = color.G;
+            b = color.B;
+        }
+
+        return unchecked((int)(0xFF000000u | (r << 16) | (g << 8) | b));
     }
 
     public override void Render(DrawingContext context)
@@ -106,8 +153,11 @@ internal sealed class Avatar3DView : Control
             return;
 
         _dragging = true;
-        _dragStartX = e.GetPosition(this).X;
+        Point position = e.GetPosition(this);
+        _dragStartX = position.X;
+        _dragStartY = position.Y;
         _dragStartYaw = _yawDegrees;
+        _dragStartPitch = _pitchDegrees;
         e.Pointer.Capture(this);
         e.Handled = true;
     }
@@ -119,8 +169,12 @@ internal sealed class Avatar3DView : Control
         if (!_dragging)
             return;
 
-        double x = e.GetPosition(this).X;
-        _yawDegrees = _dragStartYaw + (float)(x - _dragStartX) * DragSensitivity;
+        Point position = e.GetPosition(this);
+        _yawDegrees = _dragStartYaw + (float)(position.X - _dragStartX) * DragSensitivity;
+        _pitchDegrees = Math.Clamp(
+            _dragStartPitch + (float)(position.Y - _dragStartY) * DragSensitivity,
+            MinPitchDegrees,
+            MaxPitchDegrees);
         RenderModel();
         e.Handled = true;
     }
@@ -162,14 +216,20 @@ internal sealed class Avatar3DView : Control
 
 internal static class Avatar3DRenderer
 {
-    public static SKBitmap Render(Avatar3DModel model, float yawDegrees, int width, int height)
+    private const int OutlineRadius = 2;
+
+    public static int[] Render(Avatar3DModel model, float yawDegrees, float pitchDegrees, int width, int height, int outlineColor)
     {
-        var pixels = new SKColor[width * height];
+        var pixels = new int[width * height];
         var invZBuffer = new float[width * height];
+        var opaque = new bool[width * height];
 
         float yaw = yawDegrees * (MathF.PI / 180f);
         float cos = MathF.Cos(yaw);
         float sin = MathF.Sin(yaw);
+        float pitch = pitchDegrees * (MathF.PI / 180f);
+        float cosPitch = MathF.Cos(pitch);
+        float sinPitch = MathF.Sin(pitch);
 
         Vector3 forward = Vector3.Normalize(-model.CameraDirection);
         Vector3 right = Vector3.Cross(Vector3.UnitY, forward);
@@ -196,10 +256,14 @@ internal static class Avatar3DRenderer
         for (int i = 0; i < vertexCount; i++)
         {
             Vector3 relative = model.Vertices[i] - model.Center;
-            Vector3 rotated = new(
+            Vector3 yawed = new(
                 relative.X * cos + relative.Z * sin,
                 relative.Y,
                 -relative.X * sin + relative.Z * cos);
+            Vector3 rotated = new(
+                yawed.X,
+                yawed.Y * cosPitch - yawed.Z * sinPitch,
+                yawed.Y * sinPitch + yawed.Z * cosPitch);
 
             rotatedVertices[i] = rotated;
 
@@ -315,14 +379,48 @@ internal static class Avatar3DRenderer
                     byte g = (byte)Math.Clamp((int)(color.Green * brightness), 0, 255);
                     byte b = (byte)Math.Clamp((int)(color.Blue * brightness), 0, 255);
 
-                    pixels[index] = new SKColor(r, g, b, 255);
+                    pixels[index] = unchecked((int)(0xFF000000u | ((uint)r << 16) | ((uint)g << 8) | b));
+                    opaque[index] = true;
                 }
             }
         }
 
-        var bitmap = new SKBitmap(width, height, SKColorType.Rgba8888, SKAlphaType.Premul);
-        bitmap.Pixels = pixels;
-        return bitmap;
+        int radiusSquared = OutlineRadius * OutlineRadius;
+
+        for (int y = 0; y < height; y++)
+        {
+            int row = y * width;
+
+            for (int x = 0; x < width; x++)
+            {
+                if (!opaque[row + x])
+                    continue;
+
+                int minY = Math.Max(0, y - OutlineRadius);
+                int maxY = Math.Min(height - 1, y + OutlineRadius);
+                int minX = Math.Max(0, x - OutlineRadius);
+                int maxX = Math.Min(width - 1, x + OutlineRadius);
+
+                for (int oy = minY; oy <= maxY; oy++)
+                {
+                    int dy = oy - y;
+                    int outlineRow = oy * width;
+
+                    for (int ox = minX; ox <= maxX; ox++)
+                    {
+                        int dx = ox - x;
+                        if (dx * dx + dy * dy > radiusSquared)
+                            continue;
+
+                        int outlineIndex = outlineRow + ox;
+                        if (!opaque[outlineIndex])
+                            pixels[outlineIndex] = outlineColor;
+                    }
+                }
+            }
+        }
+
+        return pixels;
     }
 
     private static float Cross2D(float ax, float ay, float bx, float by, float cx, float cy) =>

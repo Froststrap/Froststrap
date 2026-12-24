@@ -331,7 +331,7 @@ SPDX-License-Identifier: MPL-2.0
                 BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                 BorderThickness="1">
                 <Grid RowDefinitions="160,Auto">
-                    <Border Grid.Row="0" ClipToBounds="True" Background="#000000">
+                    <Border Grid.Row="0" ClipToBounds="True" Background="Transparent">
                         <Panel>
                             <Image
                                 utility:RemoteImage.SourceUrl="{Binding ProfileAvatarUrl}"
