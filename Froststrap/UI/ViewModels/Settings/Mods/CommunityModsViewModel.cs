@@ -113,7 +113,7 @@ namespace Froststrap.UI.ViewModels.Settings.Mods
 
         private void ApplyFilters()
         {
-            var query = SearchQuery.ToUpperInvariant().Trim();
+            var query = SearchQuery.Trim();
 
             var filtered = _allMods.Where(mod =>
                 (ActiveFilter == null || mod.ModType == ActiveFilter) &&
