@@ -104,14 +104,8 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware, ID
     public string SelectedPage
     {
         get => _selectedPage;
-        set
-        {
-            if (SetProperty(ref _selectedPage, value))
-                OnPropertyChanged(nameof(ShowTopAccountSelector));
-        }
+        set => SetProperty(ref _selectedPage, value);
     }
-
-    public bool ShowTopAccountSelector => SelectedPage != "home";
 
     private LocalizedText _currentPageTitle = new(() => Strings.Menu_Integrations_Title);
     public string CurrentPageTitle => _currentPageTitle.ToString();
