@@ -33,6 +33,15 @@ internal sealed class HomeViewModel : NotifyPropertyChangedViewModel, IDisposabl
     private int _friendsSeq;
     private int _recentSeq;
     private int _newsSeq;
+    private int _profileSeq;
+    private string _profileDisplayName = "";
+    private string _profileUsername = "";
+    private string _profileAvatarUrl = "";
+    private string _profileHeadshotUrl = "";
+    private Avatar3DModel? _avatarModel;
+    private int _profileFriendsCount;
+    private int _profileFollowersCount;
+    private int _profileFollowingCount;
     private bool _friendsBusy;
     private bool _friendsReloadPending;
     private bool _friendsReloadShowSpinner;
@@ -108,6 +117,13 @@ internal sealed class HomeViewModel : NotifyPropertyChangedViewModel, IDisposabl
 #pragma warning restore CA1822
     public bool CanJoinBestRegion => HasActiveAccount && !_isJoiningBestRegion;
 
+    public string ProfileDisplayName => _profileDisplayName;
+    public string ProfileUsername => _profileUsername;
+    public string ProfileAvatarUrl => _profileAvatarUrl;
+    public string ProfileHeadshotUrl => _profileHeadshotUrl;
+    public Avatar3DModel? AvatarModel => _avatarModel;
+    public bool HasAvatarModel => _avatarModel != null;
+
     public bool IsGamePageOpen
     {
         get => _isGamePageOpen;
@@ -124,7 +140,12 @@ internal sealed class HomeViewModel : NotifyPropertyChangedViewModel, IDisposabl
     public bool HasRecentGames => RecentGames.Count > 0;
     public bool ShowFriendsEmpty => !IsFriendsLoading && !HasFriends;
     public bool ShowRecentEmpty => !IsRecentLoading && !HasRecentGames;
-    public int FriendCount => Friends.Count;
+    public int FriendCount => _profileFriendsCount > 0 ? _profileFriendsCount : Friends.Count;
+    public int FollowersCount => _profileFollowersCount;
+    public int FollowingCount => _profileFollowingCount;
+    public string FriendsBadgeText => string.Format(CultureInfo.CurrentCulture, Strings.Menu_Home_FriendsCount, FriendCount);
+    public string FollowersBadgeText => string.Format(CultureInfo.CurrentCulture, Strings.Menu_Home_FollowersCount, FollowersCount);
+    public string FollowingBadgeText => string.Format(CultureInfo.CurrentCulture, Strings.Menu_Home_FollowingCount, FollowingCount);
     public int OnlineCount => Friends.Count(f => f.IsOnline);
     public string OnlineText => string.Format(CultureInfo.CurrentCulture, Strings.Menu_Home_OnlineCount, OnlineCount);
 
@@ -255,6 +276,7 @@ internal sealed class HomeViewModel : NotifyPropertyChangedViewModel, IDisposabl
 
         RefreshCommand = new RelayCommand(() =>
         {
+            _ = LoadProfileAsync();
             _ = LoadFriendsAsync(showSpinner: true);
             _ = LoadRecentAsync();
             _ = LoadNewsAsync();
@@ -266,11 +288,13 @@ internal sealed class HomeViewModel : NotifyPropertyChangedViewModel, IDisposabl
             Dispatcher.UIThread.InvokeAsync(() =>
             {
                 OnPropertyChanged(nameof(IsLoggedIn));
+                ResetProfile();
                 Friends = [];
                 _friendsById.Clear();
                 RecentGames = [];
                 NotifyFriendsChanged();
                 NotifyRecentChanged();
+                _ = LoadProfileAsync();
                 _ = LoadFriendsAsync(showSpinner: true);
                 _ = LoadRecentAsync();
             });
@@ -281,6 +305,7 @@ internal sealed class HomeViewModel : NotifyPropertyChangedViewModel, IDisposabl
         _presenceTimer.Tick += (_, _) => _ = LoadFriendsAsync(showSpinner: false);
         _presenceTimer.Start();
 
+        _ = LoadProfileAsync();
         _ = LoadFriendsAsync(showSpinner: true);
         _ = LoadRecentAsync();
         _ = LoadNewsAsync();
@@ -291,8 +316,153 @@ internal sealed class HomeViewModel : NotifyPropertyChangedViewModel, IDisposabl
         OnPropertyChanged(nameof(HasFriends));
         OnPropertyChanged(nameof(ShowFriendsEmpty));
         OnPropertyChanged(nameof(FriendCount));
+        OnPropertyChanged(nameof(FriendsBadgeText));
         OnPropertyChanged(nameof(OnlineCount));
         OnPropertyChanged(nameof(OnlineText));
+    }
+
+    private void ResetProfile()
+    {
+        _profileDisplayName = "";
+        _profileUsername = "";
+        _profileAvatarUrl = "";
+        _profileHeadshotUrl = "";
+        _avatarModel = null;
+        _profileFriendsCount = 0;
+        _profileFollowersCount = 0;
+        _profileFollowingCount = 0;
+        NotifyProfileChanged();
+    }
+
+    private void NotifyProfileChanged()
+    {
+        OnPropertyChanged(nameof(ProfileDisplayName));
+        OnPropertyChanged(nameof(ProfileUsername));
+        OnPropertyChanged(nameof(ProfileAvatarUrl));
+        OnPropertyChanged(nameof(ProfileHeadshotUrl));
+        OnPropertyChanged(nameof(AvatarModel));
+        OnPropertyChanged(nameof(HasAvatarModel));
+        OnPropertyChanged(nameof(FriendCount));
+        OnPropertyChanged(nameof(FollowersCount));
+        OnPropertyChanged(nameof(FollowingCount));
+        OnPropertyChanged(nameof(FriendsBadgeText));
+        OnPropertyChanged(nameof(FollowersBadgeText));
+        OnPropertyChanged(nameof(FollowingBadgeText));
+    }
+
+    private async Task LoadProfileAsync()
+    {
+        int seq = Interlocked.Increment(ref _profileSeq);
+        AccountManagerAccount? account = AccountManager.Shared?.ActiveAccount;
+
+        if (account == null)
+        {
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                if (seq == _profileSeq)
+                    ResetProfile();
+            });
+            return;
+        }
+
+        await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            if (seq != _profileSeq)
+                return;
+
+            _profileDisplayName = account.DisplayName;
+            _profileUsername = $"@{account.Username}";
+            OnPropertyChanged(nameof(ProfileDisplayName));
+            OnPropertyChanged(nameof(ProfileUsername));
+        });
+
+        string? securityCookie = AccountManager.Shared?.GetRoblosecurityForUser(account.UserId);
+
+        Task<string> avatarTask = FetchProfileThumbnailUrlAsync(account.UserId, fullBody: true);
+        Task<string> headshotTask = FetchProfileThumbnailUrlAsync(account.UserId, fullBody: false);
+        Task<Avatar3DModel?> avatar3DTask = Avatar3DModel.LoadAsync(account.UserId, securityCookie);
+        Task<int> friendsTask = FetchProfileCountAsync($"v1/users/{account.UserId}/friends/count");
+        Task<int> followersTask = FetchProfileCountAsync($"v1/users/{account.UserId}/followers/count");
+        Task<int> followingTask = FetchProfileCountAsync($"v1/users/{account.UserId}/followings/count");
+
+        await Task.WhenAll(avatarTask, headshotTask, friendsTask, followersTask, followingTask);
+
+        if (seq != _profileSeq)
+            return;
+
+        string avatarUrl = await avatarTask;
+        string headshotUrl = await headshotTask;
+        int friendsCount = await friendsTask;
+        int followersCount = await followersTask;
+        int followingCount = await followingTask;
+
+        await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            if (seq != _profileSeq)
+                return;
+
+            _profileAvatarUrl = avatarUrl;
+            _profileHeadshotUrl = headshotUrl;
+            _profileFriendsCount = friendsCount;
+            _profileFollowersCount = followersCount;
+            _profileFollowingCount = followingCount;
+            NotifyProfileChanged();
+        });
+
+        _ = ApplyAvatar3DAsync(avatar3DTask, seq);
+    }
+
+    private async Task ApplyAvatar3DAsync(Task<Avatar3DModel?> avatarTask, int seq)
+    {
+        Avatar3DModel? model = await avatarTask;
+        if (seq != _profileSeq)
+            return;
+
+        await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            if (seq != _profileSeq)
+                return;
+
+            _avatarModel = model;
+            OnPropertyChanged(nameof(AvatarModel));
+            OnPropertyChanged(nameof(HasAvatarModel));
+        });
+    }
+
+    private static async Task<string> FetchProfileThumbnailUrlAsync(long userId, bool fullBody)
+    {
+        try
+        {
+            string path = fullBody
+                ? $"v1/users/avatar?userIds={userId}&size=720x720&format=Png&isCircular=false"
+                : $"v1/users/avatar-headshot?userIds={userId}&size=420x420&format=Png&isCircular=true";
+
+            ApiArrayResponse<ThumbnailResponse>? response = await Http.GetJson<ApiArrayResponse<ThumbnailResponse>>(
+                UrlBuilder.BuildApiUrl("thumbnails", path));
+
+            return response?.Data?.FirstOrDefault(x => x.TargetId == userId)?.ImageUrl
+                ?? response?.Data?.FirstOrDefault()?.ImageUrl
+                ?? "";
+        }
+        catch (Exception ex)
+        {
+            App.Logger.Error($"Home profile thumbnail fetch failed: {ex.Message}");
+            return "";
+        }
+    }
+
+    private static async Task<int> FetchProfileCountAsync(string path)
+    {
+        try
+        {
+            ProfileCountResponse? response = await Http.GetJson<ProfileCountResponse>(UrlBuilder.BuildApiUrl("friends", path));
+            return response?.Count ?? 0;
+        }
+        catch (Exception ex)
+        {
+            App.Logger.Error($"Home profile count fetch failed: {ex.Message}");
+            return 0;
+        }
     }
 
     private void NotifyRecentChanged()
@@ -814,6 +984,11 @@ internal sealed class FriendItem : INotifyPropertyChanged
 internal sealed class FriendsListResponse
 {
     [JsonPropertyName("data")] public List<FriendEntry>? Data { get; set; }
+}
+
+internal sealed class ProfileCountResponse
+{
+    [JsonPropertyName("count")] public int Count { get; set; }
 }
 
 internal sealed class FriendEntry

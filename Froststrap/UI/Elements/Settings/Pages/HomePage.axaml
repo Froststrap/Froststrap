@@ -297,6 +297,24 @@ SPDX-License-Identifier: MPL-2.0
         </DataTemplate>
     </UserControl.Resources>
 
+    <UserControl.Styles>
+        <Style Selector="Border.ProfileBadge">
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.ProfileBadge TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </UserControl.Styles>
+
     <Grid>
         <ScrollViewer
             HorizontalScrollBarVisibility="Disabled"
@@ -304,16 +322,112 @@ SPDX-License-Identifier: MPL-2.0
             IsVisible="{Binding !IsGamePageOpen}">
             <StackPanel Margin="14,10" Spacing="20">
 
-            <!-- accounts -->
-            <StackPanel Spacing="10">
-                <TextBlock
-                    Text="{x:Static resources:Strings.Menu_Home_Accounts}"
-                    FontSize="18"
-                    FontWeight="SemiBold" />
-                <settings:AccountSelectorView
-                    LargeLayout="True"
-                    DropdownDirection="Down" />
-            </StackPanel>
+            <!-- profile -->
+            <Border
+                IsVisible="{Binding IsLoggedIn}"
+                CornerRadius="14"
+                ClipToBounds="True"
+                Background="{DynamicResource ControlFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                BorderThickness="1">
+                <Grid RowDefinitions="160,Auto">
+                    <Border Grid.Row="0" ClipToBounds="True" Background="#000000">
+                        <Panel>
+                            <Image
+                                utility:RemoteImage.SourceUrl="{Binding ProfileAvatarUrl}"
+                                Height="160"
+                                Stretch="Uniform"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Bottom"
+                                IsVisible="{Binding !HasAvatarModel}"
+                                RenderOptions.BitmapInterpolationMode="HighQuality" />
+                            <controls:Avatar3DView
+                                Model="{Binding AvatarModel}"
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Stretch"
+                                IsVisible="{Binding HasAvatarModel}" />
+                        </Panel>
+                    </Border>
+
+                    <Grid Grid.Row="1" Margin="20,0,20,16" ColumnDefinitions="Auto,*">
+                        <Border
+                            Grid.Column="0"
+                            Width="108"
+                            Height="108"
+                            CornerRadius="54"
+                            Margin="0,-54,18,0"
+                            VerticalAlignment="Top"
+                            ClipToBounds="True"
+                            Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                            BorderBrush="{DynamicResource SystemAccentColor}"
+                            BorderThickness="3">
+                            <Panel>
+                                <ic:Lucide
+                                    Icon="User"
+                                    Height="40"
+                                    Width="40"
+                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    IsVisible="{Binding ProfileHeadshotUrl, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                                <Image
+                                    utility:RemoteImage.SourceUrl="{Binding ProfileHeadshotUrl}"
+                                    Stretch="UniformToFill"
+                                    IsVisible="{Binding ProfileHeadshotUrl, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                    RenderOptions.BitmapInterpolationMode="HighQuality" />
+                            </Panel>
+                        </Border>
+
+                        <StackPanel Grid.Column="1" Margin="0,6,0,0" Spacing="4">
+                            <TextBlock
+                                Text="{Binding ProfileDisplayName}"
+                                FontSize="24"
+                                FontWeight="Bold"
+                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                TextTrimming="CharacterEllipsis" />
+                            <TextBlock
+                                Text="{Binding ProfileUsername}"
+                                FontSize="14"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                TextTrimming="CharacterEllipsis" />
+                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
+                                <Border Classes="ProfileBadge">
+                                    <TextBlock Text="{Binding FriendsBadgeText}" />
+                                </Border>
+                                <Border Classes="ProfileBadge">
+                                    <TextBlock Text="{Binding FollowersBadgeText}" />
+                                </Border>
+                                <Border Classes="ProfileBadge">
+                                    <TextBlock Text="{Binding FollowingBadgeText}" />
+                                </Border>
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <Border
+                IsVisible="{Binding !IsLoggedIn}"
+                Padding="20"
+                CornerRadius="14"
+                Background="{DynamicResource ControlFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                BorderThickness="1">
+                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center">
+                    <ic:Lucide
+                        Icon="User"
+                        Height="20"
+                        Width="20"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        VerticalAlignment="Center" />
+                    <TextBlock
+                        Text="{x:Static resources:Strings.Menu_AccountSelector_NotLoggedIn}"
+                        FontSize="13"
+                        FontWeight="SemiBold"
+                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                        VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
 
             <!-- news -->
             <StackPanel Spacing="10" IsVisible="{Binding HasNews}">

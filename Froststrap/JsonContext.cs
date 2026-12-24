@@ -125,6 +125,8 @@ namespace Froststrap
     [JsonSerializable(typeof(ApiArrayResponse<SocialLink>))]
     [JsonSerializable(typeof(ApiArrayResponse<GameThumbnailResponse>))]
     [JsonSerializable(typeof(GameFavoritesRequest))]
+    [JsonSerializable(typeof(Froststrap.UI.ViewModels.Settings.ProfileCountResponse))]
+    [JsonSerializable(typeof(Avatar3DManifest))]
     internal partial class JsonContext : JsonSerializerContext
     {
     }
