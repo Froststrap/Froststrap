@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
 using Avalonia.Controls;
-using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
 using System.Collections.ObjectModel;
