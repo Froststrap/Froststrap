@@ -221,6 +221,24 @@
                                             Foreground="#B3FFFFFF"
                                             Text="{x:Static resources:Strings.Menu_QuickPlay_Visits}" />
                                     </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="5">
+                                        <ic:Lucide
+                                            Width="16"
+                                            Height="16"
+                                            VerticalAlignment="Center"
+                                            Icon="Clock"
+                                            StrokeBrush="#DDFFFFFF" />
+                                        <TextBlock
+                                            VerticalAlignment="Center"
+                                            FontSize="13"
+                                            Foreground="White"
+                                            Text="{Binding PlaytimeDisplay}" />
+                                        <TextBlock
+                                            VerticalAlignment="Center"
+                                            FontSize="13"
+                                            Foreground="#B3FFFFFF"
+                                            Text="{x:Static resources:Strings.Menu_QuickPlay_GamePage_Playtime}" />
+                                    </StackPanel>
                                 </StackPanel>
 
                                 <WrapPanel Margin="0,10,0,0" ItemHeight="38">

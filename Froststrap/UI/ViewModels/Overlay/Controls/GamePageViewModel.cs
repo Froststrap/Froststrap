@@ -9,6 +9,7 @@ using FluentAvalonia.UI.Controls;
 using Froststrap.Integrations;
 using Froststrap.Integrations.AccountManager;
 using Froststrap.RobloxInterfaces;
+using Froststrap.Services;
 using Froststrap.UI.Elements.Settings;
 using Froststrap.UI.ViewModels.Dialogs;
 using LucideAvalonia.Enum;
@@ -55,6 +56,7 @@ namespace Froststrap.UI.ViewModels.Overlay.Controls
             Name = item.Name;
             Creator = item.Creator;
             IsVerified = item.IsVerified;
+            TotalPlaytimeSeconds = item.TotalPlaytimeSeconds;
 
             PlayCommand = new RelayCommand(Play);
             JoinBestRegionCommand = new AsyncRelayCommand(JoinBestRegionAsync, () => CanJoinBestRegion);
@@ -157,6 +159,19 @@ namespace Froststrap.UI.ViewModels.Overlay.Controls
             get => _favoritedCount;
             private set => SetProperty(ref _favoritedCount, value);
         }
+
+        private long _totalPlaytimeSeconds;
+        public long TotalPlaytimeSeconds
+        {
+            get => _totalPlaytimeSeconds;
+            private set
+            {
+                if (SetProperty(ref _totalPlaytimeSeconds, value))
+                    OnPropertyChanged(nameof(PlaytimeDisplay));
+            }
+        }
+
+        public string PlaytimeDisplay => QuickPlayGameItem.FormatPlaytime(TotalPlaytimeSeconds);
 
         private string _createdText = String.Empty;
         public string CreatedText
@@ -321,6 +336,7 @@ namespace Froststrap.UI.ViewModels.Overlay.Controls
             {
                 await ResolveUniverseAsync();
                 NotifyPlaceResolved();
+                await LoadPlaytimeAsync(_cts.Token);
                 await LoadDetailsAsync();
                 _ = LoadImagesAsync();
                 _ = LoadSocialLinksAsync();
@@ -352,6 +368,38 @@ namespace Froststrap.UI.ViewModels.Overlay.Controls
             {
                 UniverseId = resolved.Value;
                 OnPropertyChanged(nameof(UniverseId));
+            }
+        }
+
+        private async Task LoadPlaytimeAsync(CancellationToken token)
+        {
+            if (UniverseId == 0)
+                return;
+
+            AccountManagerAccount? activeAccount = AccountManager.Shared?.ActiveAccount;
+            if (activeAccount is null)
+                return;
+
+            try
+            {
+                using PlaytimeDb db = new();
+                List<PlaytimeDb.UniverseTotal> totals = await db.GetTotalsPerUniverseAsync(activeAccount.UserId, token);
+                long total = totals.FirstOrDefault(t => t.UniverseId == UniverseId)?.TotalSeconds ?? 0;
+
+                if (token.IsCancellationRequested)
+                    return;
+
+                await Dispatcher.UIThread.InvokeAsync(() =>
+                {
+                    if (!token.IsCancellationRequested)
+                        TotalPlaytimeSeconds = total;
+                });
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception ex)
+            {
+                App.Logger.Error($"Failed to load playtime for the experience {UniverseId}");
+                App.Logger.Error(ex);
             }
         }
 
