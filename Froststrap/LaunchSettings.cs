@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 using Froststrap.Cli;
+using Froststrap.Integrations.Discord;
 using NLog;
 
 namespace Froststrap

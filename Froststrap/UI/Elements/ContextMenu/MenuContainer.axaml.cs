@@ -270,12 +270,12 @@ namespace Froststrap.UI.Elements.ContextMenu
         }
 
         private void ServerDetailsMenuItem_Click(object? sender, EventArgs e) => 
-            Dispatcher.UIThread.Post(ShowServerInformationWindow);
+            Dispatcher.UIThread.Post(() => ShowServerInformationWindow());
         private void CloseRobloxMenuItem_Click(object? sender, EventArgs e) => 
             Dispatcher.UIThread.Post(() => session?.KillRobloxProcess());
 
         private void OpenSettingsMenuItem_Click(object? sender, EventArgs e) => 
-            Dispatcher.UIThread.Post(LaunchHandler.LaunchSettings);
+            Dispatcher.UIThread.Post(() => LaunchHandler.LaunchSettings());
 
         private void JoinLastServerMenuItem_Click(object? sender, EventArgs e)
         {
