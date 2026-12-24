@@ -1,0 +1,534 @@
+<!--
+    SPDX-FileCopyrightText: 2026 Froststrap
+
+    SPDX-License-Identifier: MPL-2.0
+-->
+
+<UserControl
+    x:Class="Froststrap.UI.Elements.Settings.Pages.IntegrationsPage"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Froststrap.UI.Elements.Controls"
+    xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
+    xmlns:l="using:Froststrap.UI.Localisation"
+    xmlns:resources="using:Froststrap.Localisation"
+    xmlns:overlay="using:Froststrap.UI.Elements.Overlay"
+    xmlns:vm="using:Froststrap.UI.ViewModels.Settings"
+    xmlns:gv="using:Froststrap.UI.ViewModels"
+    xmlns:models="using:Froststrap.Models"
+    x:DataType="vm:IntegrationsViewModel">
+
+    <ScrollViewer
+        Grid.Row="1"
+        VerticalScrollBarVisibility="Hidden"
+        IsScrollInertiaEnabled="True"
+    >
+        <StackPanel Margin="14,10">
+            <controls:SectionHeader
+                Title="{l:Tr Menu_Integrations_ActivityTracking}"
+                Description="{l:Tr Menu_Integrations_ActivityTracking_Description}"
+                Margin="0,4,0,4" />
+
+            <controls:CardExpander
+                Header="{l:Tr Menu_Integrations_EnableActivityTracking_Title}"
+                Description="{l:Tr Menu_Integrations_EnableActivityTracking_Description}"
+                IsExpanded="{Binding ActivityTrackingEnabled, Mode=OneWay}"
+                Classes="NoUserExpansion">
+                <controls:CardExpander.HeaderContent>
+                    <ToggleSwitch IsChecked="{Binding ActivityTrackingEnabled, Mode=TwoWay}" />
+                </controls:CardExpander.HeaderContent>
+                <StackPanel>
+                    <controls:CardExpander
+                        Header="{l:Tr ContextMenu_GameHistory_Title}"
+                        Description="{l:Tr Menu_Integrations_GameHistory_Description}"
+                        IsExpanded="{Binding ShowGameHistoryEnabled, Mode=OneWay}"
+                        Classes="NoUserExpansion">
+                        <controls:CardExpander.HeaderContent>
+                            <ToggleSwitch IsChecked="{Binding ShowGameHistoryEnabled, Mode=TwoWay}" />
+                        </controls:CardExpander.HeaderContent>
+                        <controls:OptionControl
+                            Header="{l:Tr Menu_Integrations_GameHistoryMenu_Title}"
+                            Description="{l:Tr Menu_Integrations_GameHistoryMenu_Description}">
+                            <Button Content="{l:Tr Menu_Integrations_GameHistory_View}" Command="{Binding OpenGameHistoryCommand}" />
+                        </controls:OptionControl>
+                    </controls:CardExpander>
+
+                    <controls:ToggleOption
+                        Header="{l:Tr Menu_Integrations_AutoRejoin_Title}"
+                        Description="{l:Tr Menu_Integrations_AutoRejoin_Description}"
+                        IsChecked="{Binding AutoRejoinEnabled}" />
+
+                    <controls:CardExpander
+                        Header="{l:Tr Menu_Integrations_PlaytimeCounter_Title}"
+                        Description="{l:Tr Menu_Integrations_PlaytimeCounter_Description}"
+                        IsExpanded="{Binding PlaytimeCounterEnabled, Mode=OneWay}"
+                        Classes="NoUserExpansion">
+                        <controls:CardExpander.HeaderContent>
+                            <ToggleSwitch IsChecked="{Binding PlaytimeCounterEnabled, Mode=TwoWay}" />
+                        </controls:CardExpander.HeaderContent>
+                        <StackPanel>
+                            <controls:CardExpander
+                                Icon="Cloud"
+                                Header="{l:Tr Menu_Integrations_Cloud_PlaytimeSync_Title}"
+                                Description="{l:Tr Menu_Integrations_Cloud_PlaytimeSync_Description}"
+                                IsExpanded="{Binding Cloud.IsExpanded, Mode=TwoWay}"
+                                IsEnabled="{Binding PlaytimeCounterEnabled}">
+                                <controls:CardExpander.HeaderContent>
+                                    <ToggleSwitch IsChecked="{Binding Cloud.EnableSync, Mode=TwoWay}" />
+                                </controls:CardExpander.HeaderContent>
+                                <StackPanel>
+                                    <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,10">
+                                        <TextBlock
+                                            Text="{l:Tr Menu_Integrations_Cloud_AccountSection}"
+                                            FontSize="14"
+                                            FontWeight="SemiBold"
+                                            VerticalAlignment="Center" />
+                                        <Border
+                                            Grid.Column="1"
+                                            Padding="8,2"
+                                            Background="{Binding Cloud.AccountStatusBackground}"
+                                            CornerRadius="10">
+                                            <TextBlock
+                                                Text="{Binding Cloud.AccountStatusText}"
+                                                Foreground="{Binding Cloud.AccountStatusForeground}"
+                                                FontSize="11"
+                                                FontWeight="SemiBold" />
+                                        </Border>
+                                    </Grid>
+
+                                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="5">
+                                        <TextBlock
+                                            Text="{l:Tr Menu_Integrations_Cloud_AccountId}"
+                                            FontSize="12"
+                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        <TextBlock
+                                            Grid.Column="1"
+                                            Text="{Binding Cloud.MaskedAccountId}"
+                                            FontSize="12"
+                                            FontWeight="SemiBold" />
+
+                                        <TextBlock
+                                            Grid.Row="1"
+                                            Text="{l:Tr Menu_Integrations_Cloud_LinkedDevices}"
+                                            FontSize="12"
+                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        <TextBlock
+                                            Grid.Row="1"
+                                            Grid.Column="1"
+                                            Text="{Binding Cloud.LinkedDevicesText}"
+                                            FontSize="12"
+                                            FontWeight="SemiBold" />
+
+                                        <TextBlock
+                                            Grid.Row="2"
+                                            Text="{l:Tr Menu_Integrations_Cloud_LastSynced}"
+                                            FontSize="12"
+                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        <TextBlock
+                                            Grid.Row="2"
+                                            Grid.Column="1"
+                                            Text="{Binding Cloud.LastSuccessfulSyncText}"
+                                            FontSize="12"
+                                            FontWeight="SemiBold" />
+                                    </Grid>
+
+                                    <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,12,0,0">
+                                        <ic:Lucide
+                                            Width="14"
+                                            Height="14"
+                                            Icon="{Binding Cloud.AccountStatusIcon}"
+                                            StrokeBrush="{Binding Cloud.AccountStatusMessageForeground}"
+                                            VerticalAlignment="Center" />
+                                        <TextBlock
+                                            Text="{Binding Cloud.AccountStatusMessage}"
+                                            Foreground="{Binding Cloud.AccountStatusMessageForeground}"
+                                            FontSize="12"
+                                            TextWrapping="Wrap"
+                                            VerticalAlignment="Center" />
+                                    </StackPanel>
+
+                                    <TextBlock
+                                        IsVisible="{Binding Cloud.HasErrorMessage}"
+                                        Margin="0,8,0,0"
+                                        Text="{Binding Cloud.ErrorMessage}"
+                                        Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                        FontSize="12"
+                                        TextWrapping="Wrap" />
+
+                                    <!-- A. Account overview -->
+                                    <StackPanel
+                                        Margin="0,12,0,0"
+                                        IsVisible="{Binding Cloud.CanLinkDevice}"
+                                        Spacing="8">
+                                        <TextBlock
+                                            Text="{l:Tr Menu_Integrations_Cloud_LinkDevice_Title}"
+                                            FontSize="13"
+                                            FontWeight="SemiBold" />
+                                        <TextBlock
+                                            Text="{l:Tr Menu_Integrations_Cloud_LinkDevice_Description}"
+                                            FontSize="12"
+                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                            TextWrapping="Wrap" />
+                                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                            <TextBox
+                                                Grid.Column="0"
+                                                PlaceholderText="{l:Tr Menu_Integrations_Cloud_DeviceName}"
+                                                Text="{Binding Cloud.DeviceName, Mode=TwoWay}" />
+                                            <TextBox
+                                                Grid.Column="1"
+                                                PlaceholderText="{l:Tr Menu_Integrations_Cloud_RobloxUserId}"
+                                                Text="{Binding Cloud.RobloxUserId, Mode=TwoWay}" />
+                                        </Grid>
+                                        <TextBox
+                                            PlaceholderText="{l:Tr Menu_Integrations_Cloud_LinkCode}"
+                                            Text="{Binding Cloud.LinkCode, Mode=TwoWay}" />
+                                        <controls:IconButton
+                                            Classes="Primary"
+                                            Icon="Link2"
+                                            Content="{l:Tr Menu_Integrations_Cloud_RegisterLink}"
+                                            Command="{Binding Cloud.RegisterOrLinkCommand}"
+                                            HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+
+                                    <Border
+                                        Height="1"
+                                        Margin="0,14,0,0"
+                                        Background="{DynamicResource ControlElevationBorderBrush}" />
+
+                                    <!-- B. Roblox account linking -->
+                                    <StackPanel
+                                        Margin="0,8,0,0"
+                                        IsVisible="{Binding ShowRobloxOAuthSection}"
+                                        Spacing="8">
+                                        <TextBlock
+                                            Text="{l:Tr Menu_Integrations_Cloud_robloxOAuthTitle}"
+                                            FontSize="13"
+                                            FontWeight="SemiBold" />
+                                        <TextBlock
+                                            Text="{l:Tr Menu_Integrations_Cloud_robloxOAuthDescription}"
+                                            FontSize="12"
+                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                            TextWrapping="Wrap" />
+
+                                    <StackPanel
+                                        Orientation="Horizontal"
+                                        Spacing="6"
+                                        Margin="0,8,0,0"
+                                        IsVisible="{Binding IsRobloxOAuthUnlinked}">
+                                        <controls:IconButton
+                                            Classes="Primary"
+                                            Icon="Link2"
+                                            Content="{l:Tr Menu_Integrations_Cloud_robloxOAuthLink}"
+                                            Command="{Binding Cloud.StartRobloxOAuthCommand}"
+                                            HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+
+                                    <StackPanel
+                                        Orientation="Horizontal"
+                                        Spacing="6"
+                                        Margin="0,8,0,0"
+                                        IsVisible="{Binding IsRobloxOAuthLinking}">
+                                        <controls:IconButton
+                                            IsEnabled="False"
+                                            Classes="Primary"
+                                            Icon="Loader2"
+                                            Content="{l:Tr Menu_Integrations_Cloud_robloxOAuthInProgress}"
+                                            HorizontalAlignment="Stretch" />
+                                        <controls:IconButton
+                                            Command="{Binding Cloud.CancelOAuthCommand}"
+                                            Icon="Close"
+                                            Content="{l:Tr Common_Cancel}"
+                                            HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+
+                                    <StackPanel
+                                        Orientation="Horizontal"
+                                        Spacing="6"
+                                        Margin="0,8,0,0"
+                                        IsVisible="{Binding IsRobloxOAuthLinked}">
+                                        <ic:Lucide
+                                            Width="14"
+                                            Height="14"
+                                            Icon="UserCheck"
+                                            StrokeBrush="{Binding Cloud.AccountStatusMessageForeground}"
+                                            VerticalAlignment="Center" />
+                                        <TextBlock
+                                            Text="{l:Tr Menu_Integrations_Cloud_robloxOAuthLinked}"
+                                            Foreground="{Binding Cloud.AccountStatusMessageForeground}"
+                                            VerticalAlignment="Center">
+                                            <TextBlock.Text>
+                                                <Binding Path="Cloud.LinkedRobloxUsername" StringFormat="{} {0}" />
+                                            </TextBlock.Text>
+                                        </TextBlock>
+                                        <controls:IconButton
+                                            Command="{Binding Cloud.UnlinkRobloxCommand}"
+ Icon="Close"
+                                            Content="{l:Tr Menu_Integrations_Cloud_robloxOAuthUnlink}"
+                                            HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+
+                                    <StackPanel
+                                        Orientation="Horizontal"
+                                        Spacing="6"
+                                        Margin="0,8,0,0"
+                                        IsVisible="{Binding Cloud.HasOAuthError}">
+                                        <controls:IconButton
+                                            Classes="Danger"
+                                            Icon="AlertCircle"
+                                            Content="{l:Tr Menu_Integrations_Cloud_OAuthError}"
+                                            HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+
+                                    <Border
+                                        Height="1"
+                                        Margin="0,14,0,0"
+                                        Background="{DynamicResource ControlElevationBorderBrush}" />
+
+                                    <!-- C. Playtime cloud sync -->
+                                    <StackPanel
+                                        Margin="0,12,0,0"
+                                        IsVisible="{Binding Cloud.IsExpanded}"
+                                        Spacing="8">
+                                        <ToggleSwitch
+                                            IsChecked="{Binding Cloud.EnableSync, Mode=TwoWay}" />
+                                        <TextBlock
+                                            Text="{l:Tr Menu_Integrations_Cloud_LastSynced}"
+                                            FontSize="12"
+                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        <TextBlock
+                                            Text="{Binding Cloud.LastSuccessfulSyncText}"
+                                            FontSize="12"
+                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        <StackPanel
+                                            Orientation="Horizontal"
+                                            Spacing="6"
+                                            Margin="0,8,0,0">
+                                            <TextBlock
+                                                Text="{l:Tr Menu_Integrations_Cloud_OutboxPending}"
+                                                FontSize="12"
+                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                            <TextBlock
+                                                Text="{Binding Cloud.OutboxPendingText}"
+                                                FontSize="12" />
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <!-- D. Playtime integrity totals -->
+                                    <StackPanel
+                                        Margin="0,12,0,0"
+                                        IsVisible="{Binding Cloud.IsExpanded}"
+                                        Spacing="8">
+                                        <TextBlock
+                                            Text="{l:Tr Menu_Integrations_Cloud_CloudTotals}"
+                                            FontSize="13"
+                                            FontWeight="SemiBold" />
+                                        <ItemsControl
+                                            ItemsSource="{Binding CloudTotals}"
+                                            Margin="0,4,0,0">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:CloudTotalViewModel">
+                                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                                        <TextBlock
+                                                            Text="{Binding DisplayTime}"
+                                                            FontSize="12"
+                                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                                        <TextBlock
+                                                            Text="{Binding TrustState}"
+                                                            FontSize="12"
+                                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                                        <TextBlock
+                                                            Text="{Binding LeaderboardEligible, Converter={StaticResource BoolToYesNoConverter}}"
+                                                            FontSize="12"
+                                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+
+                                    <!-- E. Linked devices -->
+                                    <StackPanel
+                                        Margin="0,12,0,0"
+                                        IsVisible="{Binding Cloud.Devices.Count > 0}"
+                                        Spacing="8">
+                                        <TextBlock
+                                            Text="{l:Tr Menu_Integrations_Cloud_ManageDevices}"
+                                            FontSize="13"
+                                            FontWeight="SemiBold" />
+                                        <ItemsControl
+                                            ItemsSource="{Binding Cloud.Devices}"
+                                            IsEnabled="{Binding Cloud.CanLinkDevice}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:CloudDeviceItem">
+                                                    <Border
+                                                        Margin="0,0,0,4"
+                                                        Padding="10,8"
+                                                        Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+                                                        CornerRadius="6">
+                                                        <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="4">
+                                                            <ic:Lucide
+                                                                Grid.RowSpan="2"
+                                                                Width="18"
+                                                                Height="18"
+                                                                Icon="Monitor"
+                                                                VerticalAlignment="Center" />
+                                                            <StackPanel Grid.Column="1" Spacing="2">
+                                                                <TextBlock
+                                                                    Text="{Binding Name}"
+                                                                    FontSize="13"
+                                                                    FontWeight="SemiBold"
+                                                                    TextTrimming="CharacterEllipsis" />
+                                                                <TextBlock
+                                                                    Text="{Binding DetailsText}"
+                                                                    FontSize="11"
+                                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                                    TextTrimming="CharacterEllipsis" />
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Column="2" HorizontalAlignment="Right" Spacing="4">
+                                                                <Border
+                                                                    Padding="7,1"
+                                                                    HorizontalAlignment="Right"
+                                                                    Background="{Binding StatusBackground}"
+                                                                    CornerRadius="10">
+                                                                    <TextBlock
+                                                                        Text="{Binding StatusText}"
+                                                                        Foreground="{Binding StatusForeground}"
+                                                                        FontSize="10"
+                                                                        FontWeight="SemiBold" />
+                                                                </Border>
+                                                                <Button
+                                                                    IsVisible="{Binding CanRevoke}"
+                                                                    Padding="0"
+                                                                    Background="Transparent"
+                                                                    BorderThickness="0"
+                                                                    Content="{l:Tr Menu_Integrations_Cloud_RevokeDevice}"
+                                                                    Command="{Binding $parent[ItemsControl].((vm:IntegrationsViewModel)DataContext).Cloud.RevokeDeviceCommand}"
+                                                                    CommandParameter="{Binding}"
+                                                                    Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                                                    FontSize="11" />
+                                                            </StackPanel>
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <TextBlock
+                                        IsVisible="{Binding Cloud.Devices.Count == 0}"
+                                        Margin="0,8,0,0"
+                                        Text="{l:Tr Menu_Integrations_Cloud_NoLinkedDevices}"
+                                        FontSize="12"
+                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+
+                                    <Border
+                                        Height="1"
+                                        Margin="0,14,0,0"
+                                        Background="{DynamicResource ControlElevationBorderBrush}" />
+
+                                    <Grid ColumnDefinitions="*,Auto" Margin="0,10,0,0">
+                                        <TextBlock
+                                            Text="{l:Tr Menu_Integrations_Cloud_AccountSupport}"
+                                            FontSize="14"
+                                            FontWeight="SemiBold"
+                                            VerticalAlignment="Center" />
+                                        <controls:Hyperlink
+                                            Grid.Column="1"
+                                            Url="{x:Static vm:CloudSettingsViewModel.DiscordInviteUrl}">
+                                            <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                                <TextBlock
+                                                    Text="{l:Tr Menu_Integrations_Cloud_SupportDiscord}"
+                                                    FontSize="12" />
+                                                <ic:Lucide Width="12" Height="12" Icon="ExternalLink" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </controls:Hyperlink>
+                                    </Grid>
+
+                                    <!-- Roblox OAuth Section -->
+                                    <StackPanel
+                                        Margin="0,12,0,0"
+                                        IsVisible="{Binding ShowRobloxOAuthSection}"
+                                        Spacing="8">
+                                        <TextBlock
+                                            Text="{l:Tr Menu_Integrations_Cloud_robloxOAuthTitle}"
+                                            FontSize="13"
+                                            FontWeight="SemiBold" />
+                                        <TextBlock
+                                            Text="{l:Tr Menu_Integrations_Cloud_robloxOAuthDescription}"
+                                            FontSize="12"
+                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                            TextWrapping="Wrap" />
+
+                                    <StackPanel
+                                        Orientation="Horizontal"
+                                        Spacing="6"
+                                        Margin="0,8,0,0"
+                                        IsVisible="{Binding IsRobloxOAuthUnlinked}">
+                                        <controls:IconButton
+                                            Classes="Primary"
+                                            Icon="Link2"
+                                            Content="{l:Tr Menu_Integrations_Cloud_robloxOAuthLink}"
+                                            Command="{Binding Cloud.StartRobloxOAuthCommand}"
+                                            HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+
+                                    <StackPanel
+                                        Orientation="Horizontal"
+                                        Spacing="6"
+                                        Margin="0,8,0,0"
+                                        IsVisible="{Binding IsRobloxOAuthLinking}">
+                                        <controls:IconButton
+                                            IsEnabled="False"
+                                            Classes="Primary"
+                                            Icon="Loader2"
+                                            Content="{l:Tr Menu_Integrations_Cloud_robloxOAuthInProgress}"
+                                            HorizontalAlignment="Stretch" />
+                                        <controls:IconButton
+                                            Command="{Binding Cloud.CancelOAuthCommand}"
+                                            Icon="Close"
+                                            Content="{l:Tr Common_Cancel}"
+                                            HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+
+                                    <StackPanel
+                                        Orientation="Horizontal"
+                                        Spacing="6"
+                                        Margin="0,8,0,0"
+                                        IsVisible="{Binding IsRobloxOAuthLinked}">
+                                        <ic:Lucide
+                                            Width="14"
+                                            Height="14"
+                                            Icon="UserCheck"
+                                            StrokeBrush="{Binding Cloud.AccountStatusMessageForeground}"
+                                            VerticalAlignment="Center" />
+                                        <TextBlock
+                                            Text="{l:Tr Menu_Integrations_Cloud_robloxOAuthLinked}"
+                                            Foreground="{Binding Cloud.AccountStatusMessageForeground}"
+                                            VerticalAlignment="Center">
+                                            <TextBlock.Text>
+                                                <Binding Path="Cloud.LinkedRobloxUsername" StringFormat="{} {0}" />
+                                            </TextBlock.Text>
+                                        </TextBlock>
+                                        <controls:IconButton
+                                            Command="{Binding Cloud.UnlinkRobloxCommand}"
+ Icon="Close"
+                                            Content="{l:Tr Menu_Integrations_Cloud_robloxOAuthUnlink}"
+                                            HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+
+                                    <StackPanel
+                                        Orientation="Horizontal"
+                                        Spacing="6"
+                                        Margin="0,8,0,0"
+                                        IsVisible="{Binding Cloud.HasOAuthError}">
+                                        <controls:IconButton
+                                            Classes="Danger"
+                                            Icon="AlertCircle"
+                                            Content="{l:Tr Menu_Integrations_Cloud_OAuthError}"
+                                            HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+
+                                    <Border
+                                        Height="1"
+                                        Margin="0,14,0,0"
+                                        Background="{DynamicResource ControlElevationBorderBrush}" />

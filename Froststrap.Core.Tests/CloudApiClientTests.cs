@@ -399,3 +399,100 @@ public sealed class CloudApiClientTests
         }
     }
 }
+
+[Fact]
+public async Task StartRobloxOAuth_ReturnsHandoffUrlAndState()
+{
+    using var http = new HttpClient(new CallbackHandler(async (request, ct) =>
+    {
+        return Json(HttpStatusCode.Created, """{"handoffUrl":"https://roblox.com/handoff","state":"abc123","expiresAt":"2030-01-01T00:00:00Z"}""");
+    }));
+    var api = new CloudApiClient(http);
+    var result = await api.StartRobloxOAuthAsync();
+
+    result.Value!.HandoffUrl.Should().Be("https://roblox.com/handoff");
+    result.Value.State.Should().Be("abc123");
+}
+
+[Fact]
+public async Task CompleteRobloxOAuth_ReturnsLinkedStatus()
+{
+    using var http = new HttpClient(new CallbackHandler(async (request, ct) =>
+    {
+        return Json(HttpStatusCode.OK, """{"status":"linked","identity":"RobloxUser"}""");
+    }));
+    var api = new CloudApiClient(http);
+    var result = await api.CompleteRobloxOAuthAsync("abc123");
+
+    result.Value!.Status.Should().Be("linked");
+    result.Value.Identity.Should().Be("RobloxUser");
+}
+
+[Fact]
+public async Task CompleteRobloxOAuth_ReturnsErrorStatus()
+{
+    using var http = new HttpClient(new CallbackHandler(async (request, ct) =>
+    {
+        return Json(HttpStatusCode.OK, """{"status":"error","errorCode":"state_expired"}""");
+    }));
+    var api = new CloudApiClient(http);
+    var result = await api.CompleteRobloxOAuthAsync("abc123");
+
+    result.Value!.Status.Should().Be("error");
+    result.Value.ErrorCode.Should().Be("state_expired");
+}
+
+[Fact]
+public async Task GetRobloxOAuthStatus_ReturnsVerifiedIdentity()
+{
+    using var http = new HttpClient(new CallbackHandler(async (request, ct) =>
+    {
+        return Json(HttpStatusCode.OK, """{"username":"KnownUser","displayName":"KnownDisplay","isLinked":true}""");
+    }));
+    var api = new CloudApiClient(http);
+    var result = await api.GetRobloxOAuthStatusAsync();
+
+    result.Value!.Username.Should().Be("KnownUser");
+    result.Value.DisplayName.Should().Be("KnownDisplay");
+    result.Value.IsLinked.Should().BeTrue();
+}
+
+[Fact]
+public async Task DeleteRobloxOAuth_ReturnsSuccess()
+{
+    using var http = new HttpClient(new CallbackHandler(async (request, ct) =>
+    {
+        var response = new HttpResponseMessage(HttpStatusCode.NoContent);
+        response.Headers.TryAddWithoutValidation("x-ratelimit-limit", "120");
+        response.Headers.TryAddWithoutValidation("x-ratelimit-remaining", "0");
+        return response;
+    }));
+    var api = new CloudApiClient(http);
+    var result = await api.DeleteRobloxOAuthAsync();
+
+    result.Value.Should().BeTrue();
+}
+
+[Fact]
+public async Task StartRobloxOAuth_InvalidState_Rejected()
+{
+    // Test that duplicate starts are rejected
+    using var http1 = new HttpClient(new CallbackHandler(async (request, ct) =>
+    {
+        return Json(HttpStatusCode.Created, """{"handoffUrl":"https://roblox.com/handoff","state":"state1","expiresAt":"2030-01-01T00:00:00Z"}""");
+    }));
+    using var http2 = new HttpClient(new CallbackHandler(async (request, ct) =>
+    {
+        return Json(HttpStatusCode.Created, """{"handoffUrl":"https://roblox.com/handoff","state":"state2","expiresAt":"2030-01-01T00:00:00Z"}""");
+    }));
+
+    var api1 = new CloudApiClient(http1);
+    var api2 = new CloudApiClient(http2);
+
+    // First start should succeed
+    var result1 = await api1.StartRobloxOAuthAsync();
+
+    // Second start should throw
+    var ex = await Assert.ThrowsAsync<CloudAuthenticationException>(() => api2.StartRobloxOAuthAsync());
+    ex.Message.Should().Contain("already in progress");
+}

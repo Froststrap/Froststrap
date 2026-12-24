@@ -121,6 +121,15 @@ internal static class CloudPlaytimeApiError
     public const string LegacyObservationConflict = "legacy_observation_conflict";
 }
 
+// Roblox OAuth error codes from the API contract.
+internal static class CloudRobloxApiError
+{
+    public const string StateExpired = "state_expired";
+    public const string Forbidden = "forbidden";
+    public const string InvalidState = "invalid_state";
+    public const string RateLimited = "rate_limited";
+}
+
 internal sealed record CloudPlaytimeCreditedSegment(
     DateTimeOffset StartedAt = default,
     DateTimeOffset EndedAt = default,
@@ -158,6 +167,24 @@ internal sealed record CloudPlaytimeTotal(
 internal sealed record CloudPlaytimeEligibility(
     string TrustState = "",
     bool LeaderboardEligible = false
+);
+
+internal sealed record CloudStartRobloxOAuthResponse(
+    string HandoffUrl,
+    string State,
+    DateTimeOffset ExpiresAt
+);
+
+internal sealed record CloudCompleteRobloxOAuthResponse(
+    string? Status,
+    string? Identity,
+    string? ErrorCode
+);
+
+internal sealed record CloudRobloxOAuthStatusResponse(
+    string? Username,
+    string? DisplayName,
+    bool IsLinked
 );
 
 internal sealed record CloudPlaytimeTotalsResponse(
@@ -210,4 +237,7 @@ internal sealed record CloudApiResult<T>(
 [JsonSerializable(typeof(CloudHealthResponse))]
 [JsonSerializable(typeof(CloudErrorEnvelope))]
 [JsonSerializable(typeof(CloudTokenSet))]
+[JsonSerializable(typeof(CloudStartRobloxOAuthResponse))]
+[JsonSerializable(typeof(CloudCompleteRobloxOAuthResponse))]
+[JsonSerializable(typeof(CloudRobloxOAuthStatusResponse))]
 internal partial class CloudApiJsonContext : JsonSerializerContext;
