@@ -1,8 +1,9 @@
-﻿// SPDX-FileCopyrightText: 2026 Froststrap
+// SPDX-FileCopyrightText: 2026 Froststrap
 //
 // SPDX-License-Identifier: MPL-2.0
 
 using Avalonia.Controls;
+using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
 using System.Collections.ObjectModel;
@@ -112,7 +113,7 @@ namespace Froststrap.UI.ViewModels.Settings.Mods
 
         private void ApplyFilters()
         {
-            var query = SearchQuery.Trim();
+            var query = SearchQuery.ToUpperInvariant().Trim();
 
             var filtered = _allMods.Where(mod =>
                 (ActiveFilter == null || mod.ModType == ActiveFilter) &&
@@ -135,7 +136,12 @@ namespace Froststrap.UI.ViewModels.Settings.Mods
         [RelayCommand]
         private async Task SearchModsAsync()
         {
-            await _searchCts!.CancelAsync();
+            if (_searchCts is not null)
+            {
+                await _searchCts.CancelAsync();
+                _searchCts.Dispose();
+            }
+                
             _searchCts = new CancellationTokenSource();
             try
             {
