@@ -154,7 +154,30 @@ internal sealed class CloudSyncEngine : IDisposable
         long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         var previousState = await _db.GetCloudSyncStateAsync(environment, accountId, ct);
         await SetStateAsync(environment, accountId, "syncing", previousState?.LastSuccessfulSyncAt, null, ct);
+        try
+        {
+            return await SyncAccountCoreAsync(account, auth, now, previousState?.LastSuccessfulSyncAt, ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            await EnsureSyncStateNotSyncingAsync(environment, accountId, previousState?.LastSuccessfulSyncAt, ex, ct);
+            throw;
+        }
+    }
 
+    private async Task<CloudSyncResult> SyncAccountCoreAsync(
+        CloudAccountRecord account,
+        CloudAuthService auth,
+        long now,
+        long? lastSuccess,
+        CancellationToken ct)
+    {
+        string environment = account.Environment;
+        string accountId = account.AccountId;
         var events = await _db.GetDueCloudEventsAsync(environment, accountId, now, 50, ct);
         int acknowledgedCount = 0;
         long acknowledgedSeconds = 0;
@@ -182,28 +205,28 @@ internal sealed class CloudSyncEngine : IDisposable
             }
             catch (CloudApiException ex) when (CloudAccountStatuses.TryMapApiErrorCode(ex.ErrorCode, out string syncStatus, out _))
             {
-                await SetStateAsync(environment, accountId, syncStatus, previousState?.LastSuccessfulSyncAt, ex.ErrorCode, ct);
+                await SetStateAsync(environment, accountId, syncStatus, lastSuccess, ex.ErrorCode, ct);
                 return new CloudSyncResult(0, 0, blockedCount);
             }
             catch (CloudApiException ex) when (ex.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
             {
-                await SetStateAsync(environment, accountId, CloudAccountStatuses.ReauthenticationRequired, previousState?.LastSuccessfulSyncAt, ex.ErrorCode, ct);
+                await SetStateAsync(environment, accountId, CloudAccountStatuses.ReauthenticationRequired, lastSuccess, ex.ErrorCode, ct);
                 throw new CloudAuthenticationException($"Cloud device authentication failed ({ex.ErrorCode}).");
             }
             catch (CloudAuthenticationException)
             {
-                await SetStateAsync(environment, accountId, CloudAccountStatuses.ReauthenticationRequired, previousState?.LastSuccessfulSyncAt, "authentication_required", ct);
+                await SetStateAsync(environment, accountId, CloudAccountStatuses.ReauthenticationRequired, lastSuccess, "authentication_required", ct);
                 throw;
             }
             catch (Exception ex) when (IsPermanentEventFailure(ex))
             {
-                string code = ex is CloudApiException apiError ? apiError.ErrorCode : "invalid_event";
+                string code = GetPermanentEventErrorCode(ex);
                 foreach (var item in events)
                 {
                     await _db.RecordCloudEventFailureAsync(item.EventId, item.AttemptCount + 1, null, code, blocked: true, ct);
                     blockedCount++;
                 }
-                await SetStateAsync(environment, accountId, "events-blocked", previousState?.LastSuccessfulSyncAt, code, ct);
+                await SetStateAsync(environment, accountId, "events-blocked", lastSuccess, code, ct);
                 return new CloudSyncResult(0, 0, blockedCount);
             }
             catch (Exception ex) when (IsRetryable(ex))
@@ -215,7 +238,7 @@ internal sealed class CloudSyncEngine : IDisposable
                     await _db.RecordCloudEventFailureAsync(item.EventId, item.AttemptCount + 1,
                         now + (long)Math.Ceiling(delay.TotalSeconds), GetErrorCode(ex), blocked: false, ct);
                 }
-                await SetStateAsync(environment, accountId, "retrying", previousState?.LastSuccessfulSyncAt, GetErrorCode(ex), ct);
+                await SetStateAsync(environment, accountId, "retrying", lastSuccess, GetErrorCode(ex), ct);
                 return new CloudSyncResult(0, 0, 0);
             }
         }
@@ -231,19 +254,22 @@ internal sealed class CloudSyncEngine : IDisposable
         }
         catch (CloudApiException ex) when (CloudAccountStatuses.TryMapApiErrorCode(ex.ErrorCode, out string syncStatus, out _))
         {
-            await SetStateAsync(environment, accountId, syncStatus, previousState?.LastSuccessfulSyncAt, ex.ErrorCode, ct);
+            await SetStateAsync(environment, accountId, syncStatus, lastSuccess, ex.ErrorCode, ct);
         }
         catch (CloudApiException ex) when (ex.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
         {
-            await SetStateAsync(environment, accountId, CloudAccountStatuses.ReauthenticationRequired, previousState?.LastSuccessfulSyncAt, ex.ErrorCode, ct);
+            await SetStateAsync(environment, accountId, CloudAccountStatuses.ReauthenticationRequired, lastSuccess, ex.ErrorCode, ct);
         }
         catch (CloudAuthenticationException)
         {
-            await SetStateAsync(environment, accountId, CloudAccountStatuses.ReauthenticationRequired, previousState?.LastSuccessfulSyncAt, "authentication_required", ct);
+            await SetStateAsync(environment, accountId, CloudAccountStatuses.ReauthenticationRequired, lastSuccess, "authentication_required", ct);
         }
-        catch (Exception ex) when (IsRetryable(ex))
+        // A malformed totals response only invalidates the cached totals; it is
+        // not an event-acknowledgement protocol failure, so the next refresh
+        // can still succeed. Keep it in the pre-existing stale-totals state.
+        catch (Exception ex) when (IsRetryable(ex) || ex is JsonException)
         {
-            await SetStateAsync(environment, accountId, "totals-stale", previousState?.LastSuccessfulSyncAt, GetErrorCode(ex), ct);
+            await SetStateAsync(environment, accountId, "totals-stale", lastSuccess, GetErrorCode(ex), ct);
         }
 
         return new CloudSyncResult(acknowledgedCount, acknowledgedSeconds, blockedCount);
@@ -260,19 +286,18 @@ internal sealed class CloudSyncEngine : IDisposable
         var totals = new List<CloudTotalRecord>();
         var cursors = new HashSet<long>();
         long? cursor = null;
+        string? trustState = null;
+        bool? leaderboardEligible = null;
         do
         {
             var page = await auth.GetPlaytimeAsync(account, 100, cursor, ct);
             var response = page.Value ?? throw new JsonException("Cloud playtime totals response was empty.");
-            totals.AddRange(response.Totals.Select(item => new CloudTotalRecord(
-                account.Environment,
-                account.AccountId,
-                item.UniverseId,
-                item.TotalSeconds,
-                item.FirstPlayedAt?.ToUnixTimeSeconds(),
-                item.LastPlayedAt?.ToUnixTimeSeconds(),
-                item.UpdatedAt.ToUnixTimeSeconds(),
-                now)));
+            if (response.Eligibility is { } eligibility)
+            {
+                trustState = eligibility.TrustState;
+                leaderboardEligible = eligibility.LeaderboardEligible;
+            }
+            totals.AddRange(response.Totals.Select(item => ToCloudTotalRecord(account, item, trustState, leaderboardEligible, now)));
             cursor = response.NextCursor;
             if (cursor.HasValue && !cursors.Add(cursor.Value))
                 throw new JsonException("Cloud playtime pagination repeated a cursor.");
@@ -280,6 +305,32 @@ internal sealed class CloudSyncEngine : IDisposable
         while (cursor.HasValue);
 
         await _db.ReplaceCloudTotalsAsync(account.Environment, account.AccountId, totals, ct);
+    }
+
+    private static CloudTotalRecord ToCloudTotalRecord(
+        CloudAccountRecord account,
+        CloudPlaytimeTotal item,
+        string? trustState,
+        bool? leaderboardEligible,
+        long cachedAt)
+    {
+        long credited = item.CreditedSeconds ?? item.TotalSeconds;
+        long observed = item.ObservedSeconds ?? 0;
+        long eligible = item.EligibleSeconds ?? (CloudPlaytimeTrustState.IsEligible(trustState) ? credited : 0);
+        return new CloudTotalRecord(
+            account.Environment,
+            account.AccountId,
+            item.UniverseId,
+            item.TotalSeconds,
+            item.FirstPlayedAt?.ToUnixTimeSeconds(),
+            item.LastPlayedAt?.ToUnixTimeSeconds(),
+            item.UpdatedAt.ToUnixTimeSeconds(),
+            cachedAt,
+            credited,
+            observed,
+            eligible,
+            trustState,
+            leaderboardEligible);
     }
 
     private async Task SetStateAsync(string environment, string accountId, string status, long? lastSuccess, string? error, CancellationToken ct)
@@ -290,35 +341,50 @@ internal sealed class CloudSyncEngine : IDisposable
             DateTimeOffset.UtcNow.ToUnixTimeSeconds(), status, error), ct);
     }
 
+    /// <summary>
+    /// Safety net: if an unexpected failure escaped while the sync state was
+    /// still "syncing", record a terminal failure state so the state machine
+    /// never stays stuck in "syncing".
+    /// </summary>
+    private async Task EnsureSyncStateNotSyncingAsync(
+        string environment,
+        string accountId,
+        long? lastSuccess,
+        Exception ex,
+        CancellationToken ct)
+    {
+        var current = await _db.GetCloudSyncStateAsync(environment, accountId, ct);
+        if (current is not null && !string.Equals(current.Status, "syncing", StringComparison.Ordinal))
+            return;
+        await SetStateAsync(environment, accountId, CloudAccountStatuses.Failed, lastSuccess, GetErrorCode(ex), ct);
+    }
+
     private static void ValidateAcknowledgement(List<CloudOutboxEvent> sent, CloudPlaytimeEventsResponse response)
     {
         if (response.Results.Count != sent.Count)
-            throw new JsonException("Cloud acknowledgement did not include every submitted event.");
+            throw new CloudProtocolException("Cloud acknowledgement did not include every submitted event.");
         var expected = sent.ToDictionary(item => item.EventId, StringComparer.Ordinal);
         var received = new HashSet<string>(StringComparer.Ordinal);
         int accepted = 0;
         int duplicates = 0;
-        long acceptedSeconds = 0;
         foreach (var result in response.Results)
         {
-            if (!expected.TryGetValue(result.EventId, out var item) || !received.Add(result.EventId))
-                throw new JsonException("Cloud acknowledgement included an unknown or duplicate event ID.");
-            if (string.Equals(result.Status, "accepted", StringComparison.Ordinal))
-            {
+            if (!expected.TryGetValue(result.EventId, out _))
+                throw new CloudProtocolException($"Cloud acknowledgement included an unknown event ID '{result.EventId}'.");
+            if (!received.Add(result.EventId))
+                throw new CloudProtocolException($"Cloud acknowledgement repeated event ID '{result.EventId}'.");
+            if (!CloudPlaytimeEventStatus.IsKnown(result.Status))
+                throw new CloudProtocolException($"Cloud acknowledgement returned an unknown status '{result.Status}'.");
+            if (CloudPlaytimeEventStatus.IsAcceptingCredit(result.Status))
                 accepted++;
-                acceptedSeconds += item.Seconds;
-            }
-            else if (string.Equals(result.Status, "duplicate", StringComparison.Ordinal))
-            {
+            else if (CloudPlaytimeEventStatus.IsDuplicate(result.Status))
                 duplicates++;
-            }
-            else
-            {
-                throw new JsonException("Cloud acknowledgement returned an unknown status.");
-            }
         }
-        if (accepted != response.Accepted || duplicates != response.Duplicates || acceptedSeconds != response.AcceptedSeconds)
-            throw new JsonException("Cloud acknowledgement summary did not match its event results.");
+        // acceptedSeconds is the account-wide net increase in credited union
+        // seconds; it is not derived from the submitted observed seconds, so
+        // it is intentionally not cross-checked here.
+        if (accepted != response.Accepted || duplicates != response.Duplicates)
+            throw new CloudProtocolException("Cloud acknowledgement summary did not match its event results.");
     }
 
     private async Task RunLoopAsync(CancellationToken ct)
@@ -343,22 +409,56 @@ internal sealed class CloudSyncEngine : IDisposable
             : CloudEnvironment.Production;
 
     private static bool IsPermanentEventFailure(Exception ex)
-        => ex is CloudApiException api
-            && (api.StatusCode == HttpStatusCode.BadRequest
+    {
+        if (ex is CloudApiException api)
+        {
+            return (api.StatusCode is HttpStatusCode.BadRequest
                 || api.StatusCode == HttpStatusCode.RequestEntityTooLarge
-                || api.StatusCode == HttpStatusCode.UnsupportedMediaType);
+                || api.StatusCode == HttpStatusCode.UnsupportedMediaType)
+                || (api.StatusCode == HttpStatusCode.Conflict
+                    && api.ErrorCode == CloudPlaytimeApiError.LegacyObservationConflict);
+        }
+
+        // A response that cannot be parsed or interpreted at all is a protocol
+        // violation, never a transient failure.
+        return ex is CloudProtocolException or JsonException;
+    }
 
     private static bool IsRetryable(Exception ex)
     {
-        if (ex is CloudApiException api && api.StatusCode is HttpStatusCode status)
-            return (int)status >= 500 || status == HttpStatusCode.RequestTimeout || status == HttpStatusCode.TooManyRequests;
+        if (ex is CloudApiException api)
+        {
+            if (api.StatusCode is HttpStatusCode status
+                && ((int)status >= 500 || status == HttpStatusCode.RequestTimeout || status == HttpStatusCode.TooManyRequests))
+            {
+                return true;
+            }
+            // Budget/contention failures are transient: the batch can succeed
+            // once other observations are credited.
+            return api.ErrorCode is CloudPlaytimeApiError.ReconciliationLimit
+                or CloudPlaytimeApiError.IngestUnavailable;
+        }
         if (ex is HttpRequestException requestError)
             return requestError.StatusCode == null;
-        return ex is TaskCanceledException or IOException or JsonException;
+        return ex is TaskCanceledException or IOException;
     }
 
+    private static string GetPermanentEventErrorCode(Exception ex)
+        => ex switch
+        {
+            CloudApiException apiError => apiError.ErrorCode,
+            CloudProtocolException or JsonException => "protocol_error",
+            _ => "invalid_event"
+        };
+
     private static string GetErrorCode(Exception ex)
-        => ex is CloudApiException api ? api.ErrorCode : ex is CloudAuthenticationException ? "authentication_required" : "network_error";
+        => ex switch
+        {
+            CloudApiException api => api.ErrorCode,
+            CloudAuthenticationException => "authentication_required",
+            JsonException or CloudProtocolException => "protocol_error",
+            _ => "network_error"
+        };
 
     private static TimeSpan GetRetryDelay(CloudApiException error)
     {

@@ -24,6 +24,16 @@ internal sealed class CloudApiException(
     public CloudRateLimitInfo RateLimit { get; } = rateLimit;
 }
 
+/// <summary>
+/// Thrown when a Cloud API response cannot be interpreted at all (for example
+/// malformed JSON, an unknown event status, or a summary that contradicts the
+/// event results). These failures are protocol violations, not transient
+/// errors, so they must never be retried indefinitely.
+/// </summary>
+internal sealed class CloudProtocolException(string message) : Exception(message)
+{
+}
+
 internal sealed class CloudApiClient
 {
     private const int MaxEventRequestBytes = 64 * 1024;

@@ -72,7 +72,71 @@ internal sealed record CloudPlaytimeEventRequest(
 );
 
 internal sealed record CloudPlaytimeEventsRequest(IReadOnlyList<CloudPlaytimeEventRequest> Events);
-internal sealed record CloudPlaytimeEventResult(string EventId, string Status);
+
+// Event result statuses are defined by the API contract (see backend/docs/API.md):
+// accepted, partially_credited, duplicate, rejected_overlap, rejected_daily_limit.
+internal static class CloudPlaytimeEventStatus
+{
+    public const string Accepted = "accepted";
+    public const string PartiallyCredited = "partially_credited";
+    public const string Duplicate = "duplicate";
+    public const string RejectedOverlap = "rejected_overlap";
+    public const string RejectedDailyLimit = "rejected_daily_limit";
+
+    private static readonly HashSet<string> KnownStatuses = new(StringComparer.Ordinal)
+    {
+        Accepted, PartiallyCredited, Duplicate, RejectedOverlap, RejectedDailyLimit
+    };
+
+    public static bool IsKnown(string? status)
+        => status is not null && KnownStatuses.Contains(status);
+
+    public static bool IsAcceptingCredit(string status)
+        => string.Equals(status, Accepted, StringComparison.Ordinal)
+            || string.Equals(status, PartiallyCredited, StringComparison.Ordinal);
+
+    public static bool IsDuplicate(string status)
+        => string.Equals(status, Duplicate, StringComparison.Ordinal);
+}
+
+// Trust states and eligibility rules from the playtime totals contract.
+internal static class CloudPlaytimeTrustState
+{
+    public const string Normal = "normal";
+    public const string ReviewedEligible = "reviewed_eligible";
+    public const string PendingReview = "pending_review";
+    public const string Disqualified = "disqualified";
+    public const string LegacyUnverified = "legacy_unverified";
+
+    public static bool IsEligible(string? trustState)
+        => string.Equals(trustState, Normal, StringComparison.Ordinal)
+            || string.Equals(trustState, ReviewedEligible, StringComparison.Ordinal);
+}
+
+// Error codes returned by the playtime ingest endpoints.
+internal static class CloudPlaytimeApiError
+{
+    public const string ReconciliationLimit = "playtime_reconciliation_limit";
+    public const string IngestUnavailable = "playtime_ingest_unavailable";
+    public const string LegacyObservationConflict = "legacy_observation_conflict";
+}
+
+internal sealed record CloudPlaytimeCreditedSegment(
+    DateTimeOffset StartedAt = default,
+    DateTimeOffset EndedAt = default,
+    long Seconds = 0
+);
+
+internal sealed record CloudPlaytimeEventResult(
+    string EventId = "",
+    string Status = "",
+    long ObservedSeconds = 0,
+    long CreditedSeconds = 0,
+    string? CreditStatus = null,
+    IReadOnlyList<CloudPlaytimeCreditedSegment>? CreditedSegments = null,
+    bool? PayloadMismatch = null
+);
+
 internal sealed record CloudPlaytimeEventsResponse(
     int Accepted,
     int Duplicates,
@@ -80,17 +144,26 @@ internal sealed record CloudPlaytimeEventsResponse(
     IReadOnlyList<CloudPlaytimeEventResult> Results
 );
 
-internal sealed record CloudPlaytimeTotalsResponse(
-    IReadOnlyList<CloudPlaytimeTotal> Totals,
-    long? NextCursor
+internal sealed record CloudPlaytimeTotal(
+    long UniverseId = 0,
+    long TotalSeconds = 0,
+    DateTimeOffset? FirstPlayedAt = null,
+    DateTimeOffset? LastPlayedAt = null,
+    DateTimeOffset UpdatedAt = default,
+    long? CreditedSeconds = null,
+    long? ObservedSeconds = null,
+    long? EligibleSeconds = null
 );
 
-internal sealed record CloudPlaytimeTotal(
-    long UniverseId,
-    long TotalSeconds,
-    DateTimeOffset? FirstPlayedAt,
-    DateTimeOffset? LastPlayedAt,
-    DateTimeOffset UpdatedAt
+internal sealed record CloudPlaytimeEligibility(
+    string TrustState = "",
+    bool LeaderboardEligible = false
+);
+
+internal sealed record CloudPlaytimeTotalsResponse(
+    IReadOnlyList<CloudPlaytimeTotal> Totals,
+    long? NextCursor,
+    CloudPlaytimeEligibility? Eligibility = null
 );
 
 internal sealed record CloudHealthResponse(
@@ -129,7 +202,11 @@ internal sealed record CloudApiResult<T>(
 [JsonSerializable(typeof(CloudDevicesResponse))]
 [JsonSerializable(typeof(CloudPlaytimeEventsRequest))]
 [JsonSerializable(typeof(CloudPlaytimeEventsResponse))]
+[JsonSerializable(typeof(CloudPlaytimeEventResult))]
+[JsonSerializable(typeof(CloudPlaytimeCreditedSegment))]
 [JsonSerializable(typeof(CloudPlaytimeTotalsResponse))]
+[JsonSerializable(typeof(CloudPlaytimeTotal))]
+[JsonSerializable(typeof(CloudPlaytimeEligibility))]
 [JsonSerializable(typeof(CloudHealthResponse))]
 [JsonSerializable(typeof(CloudErrorEnvelope))]
 [JsonSerializable(typeof(CloudTokenSet))]

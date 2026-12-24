@@ -19,6 +19,7 @@ internal static class CloudAccountStatuses
     public const string Suspended = "account-suspended";
     public const string DeletionPending = "account-deleted";
     public const string ReauthenticationRequired = "reauth-required";
+    public const string Failed = "failed";
 
     public static bool IsTerminalSyncStatus(string? status)
         => string.Equals(status, Suspended, StringComparison.Ordinal)
@@ -56,11 +57,15 @@ internal static class CloudAccountStatuses
             Suspended => CloudAccountStatus.Suspended,
             DeletionPending => CloudAccountStatus.DeletionPending,
             ReauthenticationRequired => CloudAccountStatus.SessionExpired,
-            "retrying" or "totals-stale" when string.Equals(state.LastErrorCode, "network_error", StringComparison.Ordinal)
+            "retrying" or "totals-stale" when IsAvailabilityErrorCode(state.LastErrorCode)
                 => CloudAccountStatus.Unavailable,
             _ => CloudAccountStatus.Active
         };
     }
+
+    private static bool IsAvailabilityErrorCode(string? errorCode)
+        => string.Equals(errorCode, "network_error", StringComparison.Ordinal)
+            || string.Equals(errorCode, "protocol_error", StringComparison.Ordinal);
 
     public static CloudAccountStatus FromException(Exception exception)
     {

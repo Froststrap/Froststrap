@@ -14,7 +14,15 @@ using Froststrap.Services;
 
 namespace Froststrap.UI.ViewModels.Settings;
 
-internal sealed record CloudTotalViewModel(long UniverseId, long TotalSeconds, string DisplayTime);
+internal sealed record CloudTotalViewModel(
+    long UniverseId,
+    long TotalSeconds,
+    string DisplayTime,
+    long ObservedSeconds = 0,
+    long CreditedSeconds = 0,
+    long EligibleSeconds = 0,
+    string? TrustState = null,
+    bool? LeaderboardEligible = null);
 
 internal sealed class CloudDeviceItem
 {
@@ -456,7 +464,15 @@ internal sealed class CloudSettingsViewModel : NotifyPropertyChangedViewModel
 
         CloudTotals.Clear();
         foreach (var total in await db.GetCloudTotalsAsync(account.Environment, account.AccountId))
-            CloudTotals.Add(new CloudTotalViewModel(total.UniverseId, total.TotalSeconds, FormatDuration(total.TotalSeconds)));
+            CloudTotals.Add(new CloudTotalViewModel(
+                total.UniverseId,
+                total.TotalSeconds,
+                FormatDuration(total.TotalSeconds),
+                total.ObservedSeconds,
+                total.CreditedSeconds,
+                total.EligibleSeconds,
+                total.TrustState,
+                total.LeaderboardEligible));
 
         if (AccountManager.Shared.ActiveAccount is { } activeRobloxAccount)
         {

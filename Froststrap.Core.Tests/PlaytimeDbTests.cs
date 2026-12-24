@@ -106,6 +106,54 @@ public sealed class PlaytimeDbTests : IDisposable
     }
 
     [Fact]
+    public async Task Migration_FromSchemaV2_AddsIntegrityTotalColumns()
+    {
+        var testDir = Path.Combine(Path.GetTempPath(), $"froststrap_playtime_v2_{Guid.NewGuid()}");
+        Directory.CreateDirectory(testDir);
+        var dbPath = Path.Combine(testDir, "playtime.db");
+        await using (var connection = new SqliteConnection($"Data Source={dbPath};Pooling=False;"))
+        {
+            await connection.OpenAsync();
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                CREATE TABLE cloud_totals (
+                    environment TEXT NOT NULL,
+                    account_id TEXT NOT NULL,
+                    universe_id INTEGER NOT NULL,
+                    total_seconds INTEGER NOT NULL,
+                    first_played_at INTEGER,
+                    last_played_at INTEGER,
+                    updated_at INTEGER NOT NULL,
+                    cached_at INTEGER NOT NULL,
+                    PRIMARY KEY(environment, account_id, universe_id)
+                );
+                PRAGMA user_version = 2;
+                """;
+            await command.ExecuteNonQueryAsync();
+        }
+
+        var db = new PlaytimeDb(testDir);
+        long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        await db.ReplaceCloudTotalsAsync("staging", "cloud-account", [
+            new CloudTotalRecord(
+                "staging", "cloud-account", 456, 600, null, null, now, now,
+                600, 750, 600, "normal", true)
+        ]);
+        var storedList = await db.GetCloudTotalsAsync("staging", "cloud-account");
+        storedList.Should().ContainSingle();
+        var stored = storedList[0];
+        stored.TotalSeconds.Should().Be(600);
+        stored.CreditedSeconds.Should().Be(600);
+        stored.ObservedSeconds.Should().Be(750);
+        stored.EligibleSeconds.Should().Be(600);
+        stored.TrustState.Should().Be("normal");
+        stored.LeaderboardEligible.Should().BeTrue();
+
+        db.Dispose();
+        if (Directory.Exists(testDir)) Directory.Delete(testDir, true);
+    }
+
+    [Fact]
     public async Task OpenSession_ThenTouch_UpdatesLastSeenAt()
     {
         // Arrange

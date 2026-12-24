@@ -11,7 +11,7 @@ namespace Froststrap.Services;
 
 internal sealed class PlaytimeDb : IDisposable
 {
-    private const int CurrentSchemaVersion = 2;
+    private const int CurrentSchemaVersion = 3;
     private const string DbFileName = "playtime.db";
 
     private readonly string _dbPath;
@@ -60,6 +60,12 @@ internal sealed class PlaytimeDb : IDisposable
         if (currentVersion == 1)
         {
             await MigrateSchemaV2Async(connection);
+            currentVersion = 2;
+        }
+
+        if (currentVersion == 2)
+        {
+            await MigrateSchemaV3Async(connection);
         }
     }
 
@@ -169,6 +175,31 @@ internal sealed class PlaytimeDb : IDisposable
                     cloud_account_id TEXT
                 );
                 PRAGMA user_version = 2;
+                """;
+            await cmd.ExecuteNonQueryAsync();
+            await tx.CommitAsync();
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            throw;
+        }
+    }
+
+    private static async Task MigrateSchemaV3Async(SqliteConnection connection)
+    {
+        await using var tx = (SqliteTransaction)await connection.BeginTransactionAsync();
+        try
+        {
+            using var cmd = connection.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = """
+                ALTER TABLE cloud_totals ADD COLUMN observed_seconds INTEGER NOT NULL DEFAULT 0;
+                ALTER TABLE cloud_totals ADD COLUMN credited_seconds INTEGER NOT NULL DEFAULT 0;
+                ALTER TABLE cloud_totals ADD COLUMN eligible_seconds INTEGER NOT NULL DEFAULT 0;
+                ALTER TABLE cloud_totals ADD COLUMN trust_state TEXT;
+                ALTER TABLE cloud_totals ADD COLUMN leaderboard_eligible INTEGER;
+                PRAGMA user_version = 3;
                 """;
             await cmd.ExecuteNonQueryAsync();
             await tx.CommitAsync();
@@ -306,18 +337,24 @@ internal sealed class PlaytimeDb : IDisposable
         {
             var conn = await GetConnectionAsync();
             using var cmd = conn.CreateCommand();
-            cmd.CommandText = "SELECT environment, account_id, universe_id, total_seconds, first_played_at, last_played_at, updated_at, cached_at FROM cloud_totals WHERE environment = $environment AND account_id = $accountId ORDER BY universe_id;";
+            cmd.CommandText = "SELECT environment, account_id, universe_id, total_seconds, first_played_at, last_played_at, updated_at, cached_at, observed_seconds, credited_seconds, eligible_seconds, trust_state, leaderboard_eligible FROM cloud_totals WHERE environment = $environment AND account_id = $accountId ORDER BY universe_id;";
             cmd.Parameters.AddWithValue("$environment", environment);
             cmd.Parameters.AddWithValue("$accountId", accountId);
             var results = new List<CloudTotalRecord>();
             using var reader = await cmd.ExecuteReaderAsync(ct);
             while (await reader.ReadAsync(ct))
             {
+                long observed = reader.GetInt64(8);
+                long credited = reader.GetInt64(9);
+                long eligible = reader.GetInt64(10);
+                string? trustState = await reader.IsDBNullAsync(11, ct) ? null : reader.GetString(11);
+                bool? leaderboardEligible = await reader.IsDBNullAsync(12, ct) ? null : (bool?)(reader.GetInt32(12) != 0);
                 results.Add(new CloudTotalRecord(
                     reader.GetString(0), reader.GetString(1), reader.GetInt64(2), reader.GetInt64(3),
                     await reader.IsDBNullAsync(4, ct) ? null : reader.GetInt64(4),
                     await reader.IsDBNullAsync(5, ct) ? null : reader.GetInt64(5),
-                    reader.GetInt64(6), reader.GetInt64(7)));
+                    reader.GetInt64(6), reader.GetInt64(7),
+                    credited, observed, eligible, trustState, leaderboardEligible));
             }
             return results;
         }
@@ -345,7 +382,7 @@ internal sealed class PlaytimeDb : IDisposable
             {
                 using var insert = conn.CreateCommand();
                 insert.Transaction = tx;
-                insert.CommandText = "INSERT INTO cloud_totals(environment, account_id, universe_id, total_seconds, first_played_at, last_played_at, updated_at, cached_at) VALUES($environment, $accountId, $universeId, $seconds, $first, $last, $updated, $cached);";
+                insert.CommandText = "INSERT INTO cloud_totals(environment, account_id, universe_id, total_seconds, first_played_at, last_played_at, updated_at, cached_at, observed_seconds, credited_seconds, eligible_seconds, trust_state, leaderboard_eligible) VALUES($environment, $accountId, $universeId, $seconds, $first, $last, $updated, $cached, $observed, $credited, $eligible, $trust, $leaderboard);";
                 insert.Parameters.AddWithValue("$environment", environment);
                 insert.Parameters.AddWithValue("$accountId", accountId);
                 insert.Parameters.AddWithValue("$universeId", total.UniverseId);
@@ -354,6 +391,11 @@ internal sealed class PlaytimeDb : IDisposable
                 insert.Parameters.AddWithValue("$last", total.LastPlayedAt ?? (object)DBNull.Value);
                 insert.Parameters.AddWithValue("$updated", total.UpdatedAt);
                 insert.Parameters.AddWithValue("$cached", total.CachedAt);
+                insert.Parameters.AddWithValue("$observed", total.ObservedSeconds);
+                insert.Parameters.AddWithValue("$credited", total.CreditedSeconds);
+                insert.Parameters.AddWithValue("$eligible", total.EligibleSeconds);
+                insert.Parameters.AddWithValue("$trust", total.TrustState ?? (object)DBNull.Value);
+                insert.Parameters.AddWithValue("$leaderboard", total.LeaderboardEligible is null ? (object)DBNull.Value : total.LeaderboardEligible.Value ? 1 : 0);
                 await insert.ExecuteNonQueryAsync(ct);
             }
             await tx.CommitAsync(ct);

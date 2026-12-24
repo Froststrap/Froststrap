@@ -32,7 +32,12 @@ internal sealed record CloudTotalRecord(
     long? FirstPlayedAt,
     long? LastPlayedAt,
     long UpdatedAt,
-    long CachedAt
+    long CachedAt,
+    long CreditedSeconds = 0,
+    long ObservedSeconds = 0,
+    long EligibleSeconds = 0,
+    string? TrustState = null,
+    bool? LeaderboardEligible = null
 );
 
 internal sealed record CloudOutboxStats(int EventCount, long Seconds, int BlockedEventCount);

@@ -47,7 +47,7 @@ public sealed class CloudSyncEngineTests : IDisposable
     }
 
     [Fact]
-    public async Task PartialAcknowledgement_KeepsEverySubmittedEventForIdempotentRetry()
+    public async Task MalformedAcknowledgement_BlocksEventWithoutEndlessRetry()
     {
         var item = await AddEventAsync();
         using var http = CreateClient((request, _) => Task.FromResult(request.RequestUri!.AbsolutePath == "/v1/playtime/events"
@@ -57,7 +57,16 @@ public sealed class CloudSyncEngineTests : IDisposable
 
         await engine.SyncNowAsync(_account);
 
-        (await _db.GetDueCloudEventsAsync("staging", _account.AccountId, long.MaxValue)).Should().ContainSingle(x => x.EventId == item.EventId);
+        // The server contract requires one result per submitted event, so a
+        // response without them is a protocol violation: the event is kept
+        // locally but is not retried forever.
+        var state = await _db.GetCloudSyncStateAsync("staging", _account.AccountId);
+        state!.Status.Should().Be("events-blocked");
+        state.LastErrorCode.Should().Be("protocol_error");
+        var stats = await _db.GetCloudOutboxStatsAsync("staging", _account.AccountId);
+        stats.EventCount.Should().Be(1);
+        stats.BlockedEventCount.Should().Be(1);
+        (await _db.GetDueCloudEventsAsync("staging", _account.AccountId, long.MaxValue)).Should().BeEmpty();
     }
 
     [Fact]
