@@ -1,5 +1,4 @@
 mod startup;
-mod logging;
 
 use std::ffi::CString;
 use libloading::os::unix::{Library, Symbol, RTLD_NOW, RTLD_GLOBAL};
