@@ -414,43 +414,6 @@ SPDX-License-Identifier: MPL-2.0
                                                TextAlignment="Center"
                                                HorizontalAlignment="Center"
                                                TextTrimming="CharacterEllipsis"/>
-
-                                    <!-- Manage Roblox Account pill -->
-                                    <Button Padding="16,8"
-                                            MinHeight="36"
-                                            CornerRadius="18"
-                                            BorderBrush="{DynamicResource SystemAccentColor}"
-                                            BorderThickness="1"
-                                            Background="Transparent"
-                                            Foreground="{DynamicResource SystemAccentColor}"
-                                            Command="{Binding OpenManageRobloxAccountCommand}"
-                                            HorizontalAlignment="Center"
-                                            HorizontalContentAlignment="Center"
-                                            VerticalContentAlignment="Center"
-                                            Cursor="Hand">
-                                        <Button.Styles>
-                                            <Style Selector="Button:pointerover /template/ ContentPresenter">
-                                                <Setter Property="Background" Value="{DynamicResource SystemAccentColor10}"/>
-                                                <Setter Property="Foreground" Value="{DynamicResource SystemAccentColor}"/>
-                                                <Setter Property="BorderBrush" Value="{DynamicResource SystemAccentColor}"/>
-                                            </Style>
-                                            <Style Selector="Button:pressed /template/ ContentPresenter">
-                                                <Setter Property="Background" Value="{DynamicResource SystemAccentColor10}"/>
-                                                <Setter Property="Foreground" Value="{DynamicResource SystemAccentColor}"/>
-                                                <Setter Property="BorderBrush" Value="{DynamicResource SystemAccentColor}"/>
-                                            </Style>
-                                        </Button.Styles>
-                                        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
-                                            <ic:Lucide Icon="Settings" Height="16" Width="16"
-                                                       Foreground="{DynamicResource SystemAccentColor}"
-                                                       VerticalAlignment="Center"/>
-                                            <TextBlock Text="{x:Static resources:Strings.Menu_AccountSelector_ManageRobloxAccount}"
-                                                       FontSize="12"
-                                                       FontWeight="SemiBold"
-                                                       Foreground="{DynamicResource SystemAccentColor}"
-                                                       VerticalAlignment="Center"/>
-                                        </StackPanel>
-                                    </Button>
                                 </StackPanel>
                             </Border>
 

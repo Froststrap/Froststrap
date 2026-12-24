@@ -625,24 +625,6 @@ namespace Froststrap.UI.ViewModels.Settings
                     LucideIconNames.Check);
             }
         }
-
-        [RelayCommand]
-        private void OpenManageRobloxAccount()
-        {
-            try
-            {
-                var psi = new System.Diagnostics.ProcessStartInfo
-                {
-                    FileName = "https://www.roblox.com/settings/account",
-                    UseShellExecute = true
-                };
-                System.Diagnostics.Process.Start(psi);
-            }
-            catch (Exception ex)
-            {
-                App.Logger.Error($"Failed to open Roblox account settings: {ex.Message}");
-            }
-        }
 #pragma warning restore CA1822
 
         #region Add Account Flow
