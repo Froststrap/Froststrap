@@ -74,8 +74,8 @@ namespace Froststrap.UI.Elements.Settings
             SidebarContent.ColumnDefinitions[1].Width = compact ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
             SidebarContent.HorizontalAlignment = compact ? Avalonia.Layout.HorizontalAlignment.Center : Avalonia.Layout.HorizontalAlignment.Stretch;
             SidebarAccountButton.Width = double.NaN;
-            SidebarAccountButton.Height = 48;
-            SidebarAccountButton.Padding = compact ? new Thickness(0) : new Thickness(8, 4);
+            SidebarAccountButton.Height = 56;
+            SidebarAccountButton.Padding = compact ? new Thickness(0, 8) : new Thickness(8);
             SidebarAccountButton.Margin = compact ? new Thickness(0, 8, 0, 4) : new Thickness(8, 8, 8, 4);
             SidebarAccountButton.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch;
             SidebarAccountButton.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top;
