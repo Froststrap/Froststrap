@@ -28,6 +28,7 @@ internal sealed class NewsEntry
     [JsonPropertyName("platforms")] public List<string> Platforms { get; set; } = new();
 
     public bool HasButtons => Buttons.Count > 0;
+    public bool HasImage => !string.IsNullOrWhiteSpace(Image);
 }
 
 internal sealed class NewsButton

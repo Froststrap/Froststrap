@@ -22,131 +22,6 @@ SPDX-License-Identifier: MPL-2.0
 
     <UserControl.Resources>
 
-        <!-- news card -->
-        <DataTemplate x:Key="NewsCardTemplate" x:DataType="vm:NewsCardViewModel">
-            <Border
-                Margin="2"
-                CornerRadius="14"
-                BorderThickness="2"
-                VerticalAlignment="Top"
-                BorderBrush="{Binding IsSelected, Converter={StaticResource NewsSelectionBorderConverter}}">
-                <Button
-                    Width="360"
-                    Margin="2,0"
-                    Padding="0"
-                    Background="Transparent"
-                    BorderThickness="0"
-                    HorizontalContentAlignment="Stretch"
-                    VerticalAlignment="Top"
-                    ClickMode="Release"
-                    Command="{Binding #RootPage.((vm:HomeViewModel)DataContext).SelectNewsCommand}"
-                    CommandParameter="{Binding}">
-                    <Button.Styles>
-                        <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-                            <Setter Property="Background" Value="Transparent" />
-                        </Style>
-                    </Button.Styles>
-
-                    <controls:Card
-                        Height="310"
-                        Padding="0"
-                        CornerRadius="12"
-                        ClipToBounds="True">
-                        <Grid RowDefinitions="160,*,Auto">
-                            <!-- image -->
-                            <Border
-                                CornerRadius="12,12,0,0"
-                                ClipToBounds="True"
-                                Background="{DynamicResource ControlFillColorSecondaryBrush}">
-                                <Image
-                                    utility:RemoteImage.SourceUrl="{Binding Entry.Image}"
-                                    Stretch="Uniform"
-                                    RenderOptions.BitmapInterpolationMode="HighQuality" />
-                            </Border>
-
-                            <StackPanel Grid.Row="1" Margin="16,12" Spacing="8">
-                                <!-- header with pinned badge -->
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                                    <TextBlock
-                                        Text="{Binding Entry.Title}"
-                                        FontSize="16"
-                                        FontWeight="SemiBold"
-                                        TextTrimming="CharacterEllipsis"
-                                        VerticalAlignment="Center" />
-                                    <Border
-                                        Grid.Column="1"
-                                        IsVisible="{Binding Entry.Pinned}"
-                                        Padding="4,2"
-                                        CornerRadius="4"
-                                        Background="{DynamicResource SystemAccentColor}">
-                                        <TextBlock
-                                            Text="{x:Static resources:Strings.Menu_Home_Pinned}"
-                                            FontSize="10"
-                                            FontWeight="Bold"
-                                            Foreground="White" />
-                                    </Border>
-                                </Grid>
-
-                                <TextBlock
-                                    Text="{Binding Entry.Description}"
-                                    FontSize="12"
-                                    Opacity="0.7"
-                                    TextWrapping="Wrap"
-                                    MaxLines="3"
-                                    TextTrimming="CharacterEllipsis" />
-
-                                <!-- buttons -->
-                                <ItemsControl
-                                    IsVisible="{Binding Entry.HasButtons}"
-                                    ItemsSource="{Binding Entry.Buttons}"
-                                    Margin="0,4,0,0">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <StackPanel Orientation="Horizontal" Spacing="8" />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="models:NewsButton">
-                                            <Panel>
-                                                <controls:IconButton
-                                                    IsVisible="{Binding Primary}"
-                                                    Classes="Primary"
-                                                    Command="{Binding #RootPage.((vm:HomeViewModel)DataContext).OpenNewsLinkCommand}"
-                                                    CommandParameter="{Binding Link}"
-                                                    Padding="12,6"
-                                                    FontSize="12"
-                                                    FontWeight="SemiBold"
-                                                    CornerRadius="6"
-                                                    Content="{Binding Name}" />
-                                                <controls:IconButton
-                                                    IsVisible="{Binding !Primary}"
-                                                    Command="{Binding #RootPage.((vm:HomeViewModel)DataContext).OpenNewsLinkCommand}"
-                                                    CommandParameter="{Binding Link}"
-                                                    Padding="12,6"
-                                                    FontSize="12"
-                                                    FontWeight="SemiBold"
-                                                    CornerRadius="6"
-                                                    Content="{Binding Name}" />
-                                            </Panel>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </StackPanel>
-
-                            <!-- timestamp -->
-                            <TextBlock
-                                Grid.Row="2"
-                                Text="{Binding Entry.Timestamp, Converter={StaticResource UnixTimeToRelativeConverter}}"
-                                FontSize="10"
-                                Opacity="0.5"
-                                Margin="16,0,16,10"
-                                HorizontalAlignment="Right" />
-                        </Grid>
-                    </controls:Card>
-                </Button>
-            </Border>
-        </DataTemplate>
-
         <!-- friend bubble -->
         <DataTemplate x:Key="FriendTemplate" x:DataType="vm:FriendItem">
             <Button
@@ -313,13 +188,38 @@ SPDX-License-Identifier: MPL-2.0
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
+        <Style Selector="Button.NewsPill">
+            <Setter Property="Width" Value="8" />
+            <Setter Property="Height" Value="8" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Background" Value="#66FFFFFF" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Width" Duration="0:0:0.15" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button.NewsPill:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#B3FFFFFF" />
+        </Style>
+        <Style Selector="Button.NewsPill.active">
+            <Setter Property="Width" Value="24" />
+        </Style>
+        <Style Selector="Button.NewsPill.active /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+        </Style>
     </UserControl.Styles>
 
     <Grid>
         <ScrollViewer
             HorizontalScrollBarVisibility="Disabled"
             VerticalScrollBarVisibility="Hidden"
-            IsVisible="{Binding !IsGamePageOpen}">
+            IsVisible="{Binding IsHomeVisible}">
             <StackPanel Margin="14,10" Spacing="20">
 
             <!-- profile -->
@@ -431,14 +331,11 @@ SPDX-License-Identifier: MPL-2.0
 
             <!-- news -->
             <StackPanel Spacing="10" IsVisible="{Binding HasNews}">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                    <TextBlock
-                        Text="{x:Static resources:Strings.Menu_Home_News}"
-                        FontSize="18"
-                        FontWeight="SemiBold" />
-                </StackPanel>
+                <TextBlock
+                    Text="{x:Static resources:Strings.Menu_Home_News}"
+                    FontSize="18"
+                    FontWeight="SemiBold" />
 
-                <!-- hero preview -->
                 <Border
                     Height="280"
                     CornerRadius="12"
@@ -452,8 +349,7 @@ SPDX-License-Identifier: MPL-2.0
                             Stretch="UniformToFill"
                             RenderOptions.BitmapInterpolationMode="HighQuality" />
 
-                        <!-- bottom fade overlay -->
-                        <Border VerticalAlignment="Bottom" Height="168">
+                        <Border VerticalAlignment="Bottom" Height="200">
                             <Border.Background>
                                 <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
                                     <GradientStop Color="#00000000" Offset="0" />
@@ -462,80 +358,123 @@ SPDX-License-Identifier: MPL-2.0
                                     <GradientStop Color="#FF000000" Offset="1" />
                                 </LinearGradientBrush>
                             </Border.Background>
-                            <StackPanel
-                                DataContext="{Binding SelectedNewsEntry}"
-                                x:DataType="models:NewsEntry"
-                                Margin="16,0,60,12"
-                                VerticalAlignment="Bottom"
-                                Spacing="6">
-                                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
-                                    <TextBlock
-                                        Text="{Binding Title}"
-                                        FontSize="18"
-                                        FontWeight="Bold"
-                                        TextTrimming="CharacterEllipsis" />
-                                    <Border
-                                        IsVisible="{Binding Pinned}"
-                                        Padding="4,2"
-                                        CornerRadius="4"
-                                        Background="{DynamicResource SystemAccentColor}"
-                                        VerticalAlignment="Center">
-                                        <TextBlock
-                                            Text="{x:Static resources:Strings.Menu_Home_Pinned}"
-                                            FontSize="10"
-                                            FontWeight="Bold"
-                                            Foreground="White" />
-                                    </Border>
-                                </StackPanel>
-                                <TextBlock
-                                    Text="{Binding Description}"
-                                    FontSize="12"
-                                    Opacity="0.85"
-                                    TextWrapping="Wrap"
-                                    TextAlignment="Center"
-                                    MaxLines="2"
-                                    TextTrimming="CharacterEllipsis"
-                                    HorizontalAlignment="Center" />
-                                <ItemsControl
-                                    IsVisible="{Binding HasButtons}"
-                                    ItemsSource="{Binding Buttons}"
-                                    HorizontalAlignment="Center"
-                                    Margin="44,4,0,0">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="models:NewsButton">
-                                            <controls:IconButton
-                                                Classes.Primary="{Binding Primary}"
-                                                Command="{Binding #RootPage.((vm:HomeViewModel)DataContext).OpenNewsLinkCommand}"
-                                                CommandParameter="{Binding Link}"
-                                                MinWidth="120"
-                                                Height="32"
-                                                Padding="12,0"
-                                                FontSize="12"
-                                                FontWeight="SemiBold"
-                                                CornerRadius="6"
-                                                HorizontalContentAlignment="Center"
-                                                VerticalContentAlignment="Center"
-                                                VerticalAlignment="Center"
-                                                Content="{Binding Name}" />
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                                <TextBlock
-                                    Text="{Binding Timestamp, Converter={StaticResource UnixTimeToRelativeConverter}}"
-                                    FontSize="10"
-                                    Opacity="0.6"
-                                    HorizontalAlignment="Right" />
-                            </StackPanel>
                         </Border>
 
-                        <!-- arrows -->
+                        <StackPanel
+                            DataContext="{Binding SelectedNewsEntry}"
+                            x:DataType="models:NewsEntry"
+                            Margin="60,0,60,52"
+                            VerticalAlignment="Bottom"
+                            Spacing="6">
+                            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                                <TextBlock
+                                    Text="{Binding Title}"
+                                    FontSize="18"
+                                    FontWeight="Bold"
+                                    Foreground="White"
+                                    TextTrimming="CharacterEllipsis" />
+                                <Border
+                                    IsVisible="{Binding Pinned}"
+                                    Padding="4,2"
+                                    CornerRadius="4"
+                                    Background="{DynamicResource SystemAccentColor}"
+                                    VerticalAlignment="Center">
+                                    <TextBlock
+                                        Text="{x:Static resources:Strings.Menu_Home_Pinned}"
+                                        FontSize="10"
+                                        FontWeight="Bold"
+                                        Foreground="White" />
+                                </Border>
+                            </StackPanel>
+                            <TextBlock
+                                Text="{Binding Description}"
+                                FontSize="12"
+                                Foreground="White"
+                                Opacity="0.85"
+                                TextWrapping="Wrap"
+                                TextAlignment="Center"
+                                MaxLines="2"
+                                TextTrimming="CharacterEllipsis"
+                                HorizontalAlignment="Center" />
+                            <ItemsControl
+                                IsVisible="{Binding HasButtons}"
+                                ItemsSource="{Binding Buttons}"
+                                HorizontalAlignment="Center"
+                                Margin="0,4,0,0">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" Spacing="8" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="models:NewsButton">
+                                        <controls:IconButton
+                                            Classes.Primary="{Binding Primary}"
+                                            Command="{Binding #RootPage.((vm:HomeViewModel)DataContext).OpenNewsLinkCommand}"
+                                            CommandParameter="{Binding Link}"
+                                            MinWidth="120"
+                                            Height="32"
+                                            Padding="12,0"
+                                            FontSize="12"
+                                            FontWeight="SemiBold"
+                                            CornerRadius="6"
+                                            HorizontalContentAlignment="Center"
+                                            VerticalContentAlignment="Center"
+                                            Content="{Binding Name}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <Grid
+                            VerticalAlignment="Bottom"
+                            Margin="16,0,12,12"
+                            ColumnDefinitions="*,Auto,*">
+                            <TextBlock
+                                DataContext="{Binding SelectedNewsEntry}"
+                                x:DataType="models:NewsEntry"
+                                Text="{Binding Timestamp, Converter={StaticResource UnixTimeToRelativeConverter}}"
+                                FontSize="11"
+                                Foreground="White"
+                                Opacity="0.6"
+                                VerticalAlignment="Center" />
+
+                            <ItemsControl
+                                Grid.Column="1"
+                                ItemsSource="{Binding News}"
+                                IsVisible="{Binding CanPageNews}"
+                                VerticalAlignment="Center">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" Spacing="6" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:NewsCardViewModel">
+                                        <Button
+                                            Classes="NewsPill"
+                                            Classes.active="{Binding IsSelected}"
+                                            Command="{Binding #RootPage.((vm:HomeViewModel)DataContext).SelectNewsCommand}"
+                                            CommandParameter="{Binding}"
+                                            ToolTip.Tip="{Binding Entry.Title}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <controls:IconButton
+                                Grid.Column="2"
+                                HorizontalAlignment="Right"
+                                Height="32"
+                                Padding="12,0"
+                                FontSize="12"
+                                IconSize="14"
+                                Icon="List"
+                                CornerRadius="6"
+                                Content="{x:Static resources:Strings.Menu_Home_ViewAllNews}"
+                                Command="{Binding OpenAllNewsCommand}" />
+                        </Grid>
+
                         <controls:IconButton
-                            Visual.ZIndex="2"
                             HorizontalAlignment="Left"
                             VerticalAlignment="Center"
                             Margin="12,0,0,0"
@@ -550,9 +489,9 @@ SPDX-License-Identifier: MPL-2.0
                             CornerRadius="8"
                             Command="{Binding PreviousNewsCommand}"
                             IsEnabled="{Binding CanPreviousNews}"
-                            ToolTip.Tip="Previous" />
+                            IsVisible="{Binding CanPageNews}"
+                            ToolTip.Tip="{x:Static resources:Strings.Common_Back}" />
                         <controls:IconButton
-                            Visual.ZIndex="2"
                             HorizontalAlignment="Right"
                             VerticalAlignment="Center"
                             Margin="0,0,12,0"
@@ -567,37 +506,30 @@ SPDX-License-Identifier: MPL-2.0
                             CornerRadius="8"
                             Command="{Binding NextNewsCommand}"
                             IsEnabled="{Binding CanNextNews}"
-                            ToolTip.Tip="Next" />
+                            IsVisible="{Binding CanPageNews}" />
                     </Panel>
                 </Border>
+            </StackPanel>
 
-                <!-- strip -->
-                <Grid MinHeight="334">
-                    <ScrollViewer
-                        HorizontalScrollBarVisibility="Auto"
-                        VerticalScrollBarVisibility="Disabled"
-                        Margin="0,4,0,0">
-                        <ItemsControl
-                            ItemsSource="{Binding News}"
-                            ItemTemplate="{StaticResource NewsCardTemplate}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <StackPanel Orientation="Horizontal" />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                        </ItemsControl>
-                    </ScrollViewer>
-
+            <StackPanel
+                IsVisible="{Binding ShowNewsLoading}"
+                Spacing="10">
+                <TextBlock
+                    Text="{x:Static resources:Strings.Menu_Home_News}"
+                    FontSize="18"
+                    FontWeight="SemiBold" />
+                <Border
+                    Height="280"
+                    CornerRadius="12"
+                    Background="{DynamicResource ControlFillColorSecondaryBrush}">
                     <ui:FAProgressRing
-                        IsVisible="{Binding IsNewsLoading}"
                         IsActive="{Binding IsNewsLoading}"
                         Width="40"
                         Height="40"
-                        IsHitTestVisible="False"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
                         Foreground="{DynamicResource SystemAccentColor}" />
-                </Grid>
+                </Border>
             </StackPanel>
 
             <!-- friends -->
@@ -718,6 +650,132 @@ SPDX-License-Identifier: MPL-2.0
             </StackPanel>
             </StackPanel>
         </ScrollViewer>
+
+        <Grid
+            RowDefinitions="Auto,*"
+            IsVisible="{Binding IsAllNewsOpen}">
+            <StackPanel
+                Margin="14,10,14,0"
+                Orientation="Horizontal"
+                Spacing="12">
+                <controls:IconButton
+                    Command="{Binding CloseAllNewsCommand}"
+                    Content="{x:Static resources:Strings.Menu_QuickPlay_GamePage_Back}"
+                    Icon="ArrowLeft"
+                    IconSize="16" />
+                <TextBlock
+                    Text="{x:Static resources:Strings.Menu_Home_News}"
+                    FontSize="18"
+                    FontWeight="SemiBold"
+                    VerticalAlignment="Center" />
+            </StackPanel>
+
+            <ScrollViewer
+                Grid.Row="1"
+                HorizontalScrollBarVisibility="Disabled"
+                VerticalScrollBarVisibility="Hidden">
+                <ItemsControl Margin="14,10" ItemsSource="{Binding AllNews}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="models:NewsEntry">
+                            <controls:Card Margin="0,4" Padding="12" MinHeight="0">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+                                    <Border
+                                        Width="80"
+                                        Height="80"
+                                        CornerRadius="8"
+                                        ClipToBounds="True"
+                                        VerticalAlignment="Top"
+                                        Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                                        <Panel>
+                                            <ic:Lucide
+                                                IsVisible="{Binding !HasImage}"
+                                                Icon="Newspaper"
+                                                Width="28"
+                                                Height="28"
+                                                StrokeBrush="{DynamicResource TextFillColorTertiaryBrush}"
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Center" />
+                                            <Image
+                                                IsVisible="{Binding HasImage}"
+                                                utility:RemoteImage.SourceUrl="{Binding Image}"
+                                                Stretch="UniformToFill"
+                                                RenderOptions.BitmapInterpolationMode="HighQuality" />
+                                        </Panel>
+                                    </Border>
+
+                                    <StackPanel
+                                        Grid.Column="1"
+                                        Spacing="4"
+                                        VerticalAlignment="Top">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <TextBlock
+                                                Text="{Binding Title}"
+                                                FontSize="14"
+                                                FontWeight="SemiBold"
+                                                TextTrimming="CharacterEllipsis" />
+                                            <Border
+                                                IsVisible="{Binding Pinned}"
+                                                Padding="4,2"
+                                                CornerRadius="4"
+                                                Background="{DynamicResource SystemAccentColor}"
+                                                VerticalAlignment="Center">
+                                                <TextBlock
+                                                    Text="{x:Static resources:Strings.Menu_Home_Pinned}"
+                                                    FontSize="10"
+                                                    FontWeight="Bold"
+                                                    Foreground="White" />
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock
+                                            Text="{Binding Description}"
+                                            FontSize="12"
+                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                            TextWrapping="Wrap"
+                                            MaxLines="3"
+                                            TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+
+                                    <StackPanel
+                                        Grid.Column="2"
+                                        Spacing="8"
+                                        VerticalAlignment="Top"
+                                        HorizontalAlignment="Right">
+                                        <TextBlock
+                                            Text="{Binding Timestamp, Converter={StaticResource UnixTimeToRelativeConverter}}"
+                                            FontSize="11"
+                                            Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                            HorizontalAlignment="Right" />
+                                        <ItemsControl
+                                            IsVisible="{Binding HasButtons}"
+                                            ItemsSource="{Binding Buttons}"
+                                            HorizontalAlignment="Right">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Orientation="Horizontal" Spacing="8" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="models:NewsButton">
+                                                    <controls:IconButton
+                                                        Classes.Primary="{Binding Primary}"
+                                                        Command="{Binding #RootPage.((vm:HomeViewModel)DataContext).OpenNewsLinkCommand}"
+                                                        CommandParameter="{Binding Link}"
+                                                        Height="30"
+                                                        Padding="12,0"
+                                                        FontSize="12"
+                                                        CornerRadius="6"
+                                                        Content="{Binding Name}" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Grid>
+                            </controls:Card>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Grid>
 
         <ContentControl
             x:Name="GamePageHost"

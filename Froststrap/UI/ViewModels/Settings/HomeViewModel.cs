@@ -76,6 +76,28 @@ internal sealed class HomeViewModel : NotifyPropertyChangedViewModel, IDisposabl
         private set => SetProperty(ref _news, value);
     }
 
+    private const int MaxNewsPages = 6;
+
+    private ObservableCollection<NewsEntry> _allNews = [];
+    public ObservableCollection<NewsEntry> AllNews
+    {
+        get => _allNews;
+        private set => SetProperty(ref _allNews, value);
+    }
+
+    private bool _isAllNewsOpen;
+    public bool IsAllNewsOpen
+    {
+        get => _isAllNewsOpen;
+        private set
+        {
+            if (SetProperty(ref _isAllNewsOpen, value))
+                OnPropertyChanged(nameof(IsHomeVisible));
+        }
+    }
+
+    public bool IsHomeVisible => !IsGamePageOpen && !IsAllNewsOpen;
+
     public NewsCardViewModel? SelectedNewsCard =>
         News.Count == 0 ? null : News[Math.Clamp(_newsIndex, 0, News.Count - 1)];
 
@@ -83,6 +105,7 @@ internal sealed class HomeViewModel : NotifyPropertyChangedViewModel, IDisposabl
 
     public bool CanPreviousNews => _newsIndex > 0;
     public bool CanNextNews => News.Count > 0 && _newsIndex < News.Count - 1;
+    public bool CanPageNews => News.Count > 1;
 
     public bool IsFriendsLoading
     {
@@ -107,11 +130,15 @@ internal sealed class HomeViewModel : NotifyPropertyChangedViewModel, IDisposabl
     public bool IsNewsLoading
     {
         get => _isNewsLoading;
-        private set => SetProperty(ref _isNewsLoading, value);
+        private set
+        {
+            if (SetProperty(ref _isNewsLoading, value))
+                OnPropertyChanged(nameof(ShowNewsLoading));
+        }
     }
 
     public bool HasNews => News.Count > 0;
-    public bool ShowNewsEmpty => !IsNewsLoading && !HasNews;
+    public bool ShowNewsLoading => IsNewsLoading && !HasNews;
 
 #pragma warning disable CA1822
     public bool IsLoggedIn => AccountManager.Shared?.ActiveAccount != null;
@@ -129,7 +156,11 @@ internal sealed class HomeViewModel : NotifyPropertyChangedViewModel, IDisposabl
     public bool IsGamePageOpen
     {
         get => _isGamePageOpen;
-        private set => SetProperty(ref _isGamePageOpen, value);
+        private set
+        {
+            if (SetProperty(ref _isGamePageOpen, value))
+                OnPropertyChanged(nameof(IsHomeVisible));
+        }
     }
 
     public QuickPlayGameItem? GamePageItem
@@ -169,6 +200,8 @@ internal sealed class HomeViewModel : NotifyPropertyChangedViewModel, IDisposabl
     public ICommand PreviousNewsCommand { get; }
     public ICommand NextNewsCommand { get; }
     public ICommand SelectNewsCommand { get; }
+    public ICommand OpenAllNewsCommand { get; }
+    public ICommand CloseAllNewsCommand { get; }
 
     public HomeViewModel()
     {
@@ -224,6 +257,9 @@ internal sealed class HomeViewModel : NotifyPropertyChangedViewModel, IDisposabl
             IsGamePageOpen = false;
             GamePageItem = null;
         });
+
+        OpenAllNewsCommand = new RelayCommand(() => IsAllNewsOpen = true);
+        CloseAllNewsCommand = new RelayCommand(() => IsAllNewsOpen = false);
 
         ViewServersCommand = new RelayCommand<QuickPlayGameItem>(async item =>
         {
@@ -846,10 +882,12 @@ internal sealed class HomeViewModel : NotifyPropertyChangedViewModel, IDisposabl
 
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
-                News = new ObservableCollection<NewsCardViewModel>(news.Select(n => new NewsCardViewModel(n)));
+                AllNews = new ObservableCollection<NewsEntry>(news);
+                News = new ObservableCollection<NewsCardViewModel>(news.Take(MaxNewsPages).Select(n => new NewsCardViewModel(n)));
                 SelectNewsAt(0);
                 OnPropertyChanged(nameof(HasNews));
-                OnPropertyChanged(nameof(ShowNewsEmpty));
+                OnPropertyChanged(nameof(ShowNewsLoading));
+                OnPropertyChanged(nameof(CanPageNews));
             });
         }
         catch (Exception ex)
