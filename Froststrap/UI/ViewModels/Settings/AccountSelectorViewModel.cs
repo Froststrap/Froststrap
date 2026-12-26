@@ -56,11 +56,16 @@ namespace Froststrap.UI.ViewModels.Settings
             get => _isFlyoutOpen;
             set
             {
-                if (SetProperty(ref _isFlyoutOpen, value) && value)
+                if (!SetProperty(ref _isFlyoutOpen, value))
+                    return;
+
+                if (value)
                 {
                     _ = RefreshAllPresencesAsync();
                     _ = LoadAvatarsAsync();
                 }
+
+                UpdateQuickSignIn();
             }
         }
 
@@ -83,7 +88,11 @@ namespace Froststrap.UI.ViewModels.Settings
         public bool IsAddExpanded
         {
             get => _isAddExpanded;
-            set => SetProperty(ref _isAddExpanded, value);
+            set
+            {
+                if (SetProperty(ref _isAddExpanded, value))
+                    UpdateQuickSignIn();
+            }
         }
 
         private bool _isMoreExpanded;
@@ -111,7 +120,12 @@ namespace Froststrap.UI.ViewModels.Settings
             {
                 if (SetProperty(ref _selectedAddMethod, value))
                 {
+                    OnPropertyChanged(nameof(IsQuickSignInSelected));
+                    OnPropertyChanged(nameof(IsBrowserSelected));
+                    OnPropertyChanged(nameof(IsManualCookieSelected));
+                    OnPropertyChanged(nameof(IsLocalCookieSelected));
                     ResetAddFlow();
+                    UpdateQuickSignIn();
                 }
             }
         }
@@ -185,7 +199,14 @@ namespace Froststrap.UI.ViewModels.Settings
         public string? QuickSignCode
         {
             get => _quickSignCode;
-            private set => SetProperty(ref _quickSignCode, value);
+            private set
+            {
+                if (SetProperty(ref _quickSignCode, value))
+                {
+                    OnPropertyChanged(nameof(HasQuickSignCode));
+                    OnPropertyChanged(nameof(NoQuickSignCode));
+                }
+            }
         }
 
         private string _quickSignStatus = Strings.Menu_QuickSignIn_Waiting;
@@ -195,11 +216,9 @@ namespace Froststrap.UI.ViewModels.Settings
             private set => SetProperty(ref _quickSignStatus, value);
         }
 
-#pragma warning disable CA1508 // _quickSignCts is properly nullable and null-checked
+#pragma warning disable CA1508, CA2213 // _quickSignCts is null-checked; RunQuickSignInAsync owns and disposes it
         private CancellationTokenSource? _quickSignCts;
-#pragma warning restore CA1508
-        private QuickSignCodeDialog? _quickSignDialog;
-        private DispatcherTimer? _quickSignCountdownTimer;
+#pragma warning restore CA1508, CA2213
 
         // Browser state
         private string _browserStatus = string.Empty;
@@ -653,66 +672,62 @@ namespace Froststrap.UI.ViewModels.Settings
         {
             IsAddingAccount = false;
 
-#pragma warning disable CA1508 // _quickSignCts is properly nullable
-            _quickSignCts?.Cancel();
-            _quickSignCts?.Dispose();
-#pragma warning restore CA1508
-            _quickSignCts = null;
-
-            _quickSignCountdownTimer?.Stop();
-            _quickSignCountdownTimer = null;
-
-            if (_quickSignDialog != null)
-            {
-                _quickSignDialog.Close();
-                _quickSignDialog = null;
-            }
+            StopQuickSignIn();
         }
 
-        [RelayCommand]
-        private async Task StartQuickSignInAsync()
+        private void UpdateQuickSignIn()
         {
-            if (IsAddingAccount) return;
+            bool wanted = IsFlyoutOpen && IsAddExpanded && IsQuickSignInSelected;
 
-            IsAddingAccount = true;
-            QuickSignStatus = Strings.Menu_QuickSignIn_Waiting;
+            if (!wanted)
+                StopQuickSignIn();
+            else if (_quickSignCts is null)
+                _ = RunQuickSignInAsync();
+        }
+
+        private void StopQuickSignIn()
+        {
+            var cts = _quickSignCts;
+            if (cts is null)
+                return;
+
+            _quickSignCts = null;
+
+            try { cts.Cancel(); }
+            catch (ObjectDisposedException) { }
+
             QuickSignCode = null;
+            QuickSignStatus = Strings.Menu_QuickSignIn_Waiting;
+        }
 
-            _quickSignCts = new CancellationTokenSource();
-            _quickSignDialog = new QuickSignCodeDialog();
-
-            void OnDialogClosed(object? _, EventArgs __)
-            {
-                _quickSignDialog!.Closed -= OnDialogClosed;
-#pragma warning disable CA1508 // _quickSignCts is properly nullable
-                try { _quickSignCts?.Cancel(); }
-#pragma warning restore CA1508
-                catch (ObjectDisposedException) { }
-            }
-
-            _quickSignDialog.Closed += OnDialogClosed;
-            _quickSignDialog.Show();
+        private async Task RunQuickSignInAsync()
+        {
+            using var cts = new CancellationTokenSource();
+            _quickSignCts = cts;
+            var listener = new QuickSignInListener(this);
 
             try
             {
-                #pragma warning disable CA1508 // _quickSignCts is properly nullable
-                var account = await AccountManager.AddAccountByQuickSignInAsync(_quickSignDialog, _quickSignCts.Token);
-#pragma warning restore CA1508
-
-                _quickSignDialog.Closed -= OnDialogClosed;
-#pragma warning disable CA1508 // _quickSignCts is properly nullable
-                _quickSignCts?.Dispose();
-#pragma warning restore CA1508
-                _quickSignCts = null;
-
-                if (account != null)
+                while (!cts.IsCancellationRequested)
                 {
-                    await HandleNewAccountAsync(account);
+                    QuickSignCode = null;
+                    QuickSignStatus = Strings.Menu_QuickSignIn_Waiting;
+
+                    var account = await AccountManager.AddAccountByQuickSignInAsync(listener, cts.Token);
+                    if (cts.IsCancellationRequested)
+                        break;
+
+                    if (account != null)
+                    {
+                        await HandleNewAccountAsync(account);
+                        break;
+                    }
+
+                    await Task.Delay(TimeSpan.FromSeconds(3), cts.Token);
                 }
             }
             catch (OperationCanceledException)
             {
-                // User cancelled
             }
             catch (Exception ex)
             {
@@ -721,7 +736,33 @@ namespace Froststrap.UI.ViewModels.Settings
             }
             finally
             {
-                IsAddingAccount = false;
+                if (_quickSignCts == cts)
+                    _quickSignCts = null;
+            }
+        }
+
+        private sealed class QuickSignInListener(AccountSelectorViewModel owner) : IQuickSignInListener
+        {
+            public void StartNewSignIn(string code)
+            {
+                owner.QuickSignCode = code;
+                owner.QuickSignStatus = Strings.Menu_QuickSignIn_Waiting;
+            }
+
+            public void CompleteSignIn() => owner.QuickSignStatus = Strings.Menu_QuickSignIn_Complete;
+
+            public void UpdateStatus(string status, string? accountName = null)
+            {
+                owner.QuickSignStatus = status switch
+                {
+                    "Validated" => Strings.Menu_QuickSignIn_Complete,
+                    "Cancelled" => Strings.Menu_QuickSignIn_Cancelled,
+                    "TimedOut" => Strings.Menu_QuickSignIn_TimedOut,
+                    "UserLinked" => Strings.Menu_QuickSignIn_Linked,
+                    _ when !string.IsNullOrEmpty(accountName) => $"{status} - {accountName}",
+                    _ when !string.IsNullOrEmpty(status) && status != "Created" => status,
+                    _ => owner.QuickSignStatus,
+                };
             }
         }
 

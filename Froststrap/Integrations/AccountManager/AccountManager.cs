@@ -278,7 +278,7 @@ namespace Froststrap.Integrations.AccountManager
 #pragma warning restore CA1822
 
         public static Task<AccountManagerAccount?> AddAccountByQuickSignInAsync(
-            QuickSignCodeDialog dialog,
+            IQuickSignInListener dialog,
             CancellationToken token
         ) =>
             LoginService.AddAccountByQuickSignInAsync(dialog, token);

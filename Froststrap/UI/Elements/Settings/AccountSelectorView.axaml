@@ -558,7 +558,7 @@ SPDX-License-Identifier: MPL-2.0
 
                             <!-- Add Another Account Section -->
                             <controls:CardExpander Header="{x:Static resources:Strings.Menu_AccountSelector_AddAnotherAccount}"
-                                                   IsExpanded="{Binding IsAddExpanded}"
+                                                   IsExpanded="{Binding IsAddExpanded, Mode=TwoWay}"
                                                    CornerRadius="16"
                                                    Margin="0"
                                                    Padding="0">
@@ -647,8 +647,7 @@ SPDX-License-Identifier: MPL-2.0
                                             </Border>
 
                                             <!-- Waiting / generating -->
-                                            <Border IsVisible="{Binding NoQuickSignCode}"
-                                                    Padding="14,12"
+                                            <Border Padding="14,12"
                                                     Background="{DynamicResource ControlFillColorDefaultBrush}"
                                                     CornerRadius="8"
                                                     BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
@@ -666,15 +665,6 @@ SPDX-License-Identifier: MPL-2.0
                                                                TextWrapping="Wrap"/>
                                                 </Grid>
                                             </Border>
-
-                                            <Button IsVisible="{Binding NoQuickSignCode}"
-                                                    Content="{x:Static resources:Strings.Menu_AccountSelector_GetNewCode}"
-                                                    Classes="Primary"
-                                                    Padding="16,10"
-                                                    CornerRadius="8"
-                                                    HorizontalAlignment="Stretch"
-                                                    HorizontalContentAlignment="Center"
-                                                    Command="{Binding StartQuickSignInCommand}"/>
                                         </StackPanel>
                                     </Border>
 
