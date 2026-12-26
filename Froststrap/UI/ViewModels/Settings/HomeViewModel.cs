@@ -79,6 +79,8 @@ internal sealed class HomeViewModel : NotifyPropertyChangedViewModel, IDisposabl
     public NewsCardViewModel? SelectedNewsCard =>
         News.Count == 0 ? null : News[Math.Clamp(_newsIndex, 0, News.Count - 1)];
 
+    public NewsEntry? SelectedNewsEntry => SelectedNewsCard?.Entry;
+
     public bool CanPreviousNews => _newsIndex > 0;
     public bool CanNextNews => News.Count > 0 && _newsIndex < News.Count - 1;
 
@@ -870,6 +872,7 @@ internal sealed class HomeViewModel : NotifyPropertyChangedViewModel, IDisposabl
             News[i].IsSelected = i == _newsIndex;
 
         OnPropertyChanged(nameof(SelectedNewsCard));
+        OnPropertyChanged(nameof(SelectedNewsEntry));
         OnPropertyChanged(nameof(CanPreviousNews));
         OnPropertyChanged(nameof(CanNextNews));
     }

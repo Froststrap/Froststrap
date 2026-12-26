@@ -1,4 +1,4 @@
-<!--
+﻿<!--
 SPDX-FileCopyrightText: 2026 Froststrap
 
 SPDX-License-Identifier: MPL-2.0
@@ -446,7 +446,9 @@ SPDX-License-Identifier: MPL-2.0
                     Background="{DynamicResource ControlFillColorSecondaryBrush}">
                     <Panel>
                         <Image
-                            utility:RemoteImage.SourceUrl="{Binding SelectedNewsCard.Entry.Image}"
+                            DataContext="{Binding SelectedNewsEntry}"
+                            x:DataType="models:NewsEntry"
+                            utility:RemoteImage.SourceUrl="{Binding Image}"
                             Stretch="UniformToFill"
                             RenderOptions.BitmapInterpolationMode="HighQuality" />
 
@@ -460,15 +462,20 @@ SPDX-License-Identifier: MPL-2.0
                                     <GradientStop Color="#FF000000" Offset="1" />
                                 </LinearGradientBrush>
                             </Border.Background>
-                            <StackPanel Margin="16,0,60,12" VerticalAlignment="Bottom" Spacing="6">
+                            <StackPanel
+                                DataContext="{Binding SelectedNewsEntry}"
+                                x:DataType="models:NewsEntry"
+                                Margin="16,0,60,12"
+                                VerticalAlignment="Bottom"
+                                Spacing="6">
                                 <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
                                     <TextBlock
-                                        Text="{Binding SelectedNewsCard.Entry.Title}"
+                                        Text="{Binding Title}"
                                         FontSize="18"
                                         FontWeight="Bold"
                                         TextTrimming="CharacterEllipsis" />
                                     <Border
-                                        IsVisible="{Binding SelectedNewsCard.Entry.Pinned}"
+                                        IsVisible="{Binding Pinned}"
                                         Padding="4,2"
                                         CornerRadius="4"
                                         Background="{DynamicResource SystemAccentColor}"
@@ -481,7 +488,7 @@ SPDX-License-Identifier: MPL-2.0
                                     </Border>
                                 </StackPanel>
                                 <TextBlock
-                                    Text="{Binding SelectedNewsCard.Entry.Description}"
+                                    Text="{Binding Description}"
                                     FontSize="12"
                                     Opacity="0.85"
                                     TextWrapping="Wrap"
@@ -490,8 +497,8 @@ SPDX-License-Identifier: MPL-2.0
                                     TextTrimming="CharacterEllipsis"
                                     HorizontalAlignment="Center" />
                                 <ItemsControl
-                                    IsVisible="{Binding SelectedNewsCard.Entry.HasButtons}"
-                                    ItemsSource="{Binding SelectedNewsCard.Entry.Buttons}"
+                                    IsVisible="{Binding HasButtons}"
+                                    ItemsSource="{Binding Buttons}"
                                     HorizontalAlignment="Center"
                                     Margin="44,4,0,0">
                                     <ItemsControl.ItemsPanel>
@@ -519,7 +526,7 @@ SPDX-License-Identifier: MPL-2.0
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                                 <TextBlock
-                                    Text="{Binding SelectedNewsCard.Entry.Timestamp, Converter={StaticResource UnixTimeToRelativeConverter}}"
+                                    Text="{Binding Timestamp, Converter={StaticResource UnixTimeToRelativeConverter}}"
                                     FontSize="10"
                                     Opacity="0.6"
                                     HorizontalAlignment="Right" />
