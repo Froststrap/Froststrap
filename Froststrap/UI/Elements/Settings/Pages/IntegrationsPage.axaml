@@ -91,14 +91,10 @@
                                     <ToggleSwitch IsChecked="{Binding Cloud.EnableSync, Mode=TwoWay}" />
                                 </controls:CardExpander.HeaderContent>
                                 <StackPanel>
-                                    <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,10">
-                                        <TextBlock
-                                            Text="{l:Tr Menu_Integrations_Cloud_AccountSection}"
-                                            FontSize="14"
-                                            FontWeight="SemiBold"
-                                            VerticalAlignment="Center" />
+                                    <controls:OptionControl
+                                        Header="{l:Tr Menu_Integrations_Cloud_AccountSection}"
+                                        Description="{Binding Cloud.AccountStatusMessage}">
                                         <Border
-                                            Grid.Column="1"
                                             Padding="8,2"
                                             Background="{Binding Cloud.AccountStatusBackground}"
                                             CornerRadius="10">
@@ -108,225 +104,132 @@
                                                 FontSize="11"
                                                 FontWeight="SemiBold" />
                                         </Border>
-                                    </Grid>
+                                    </controls:OptionControl>
 
-                                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="5">
-                                        <TextBlock
-                                            Text="{l:Tr Menu_Integrations_Cloud_AccountId}"
-                                            FontSize="12"
-                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                        <TextBlock
-                                            Grid.Column="1"
-                                            Text="{Binding Cloud.MaskedAccountId}"
-                                            FontSize="12"
-                                            FontWeight="SemiBold" />
-
-                                        <TextBlock
-                                            Grid.Row="1"
-                                            Text="{l:Tr Menu_Integrations_Cloud_LinkedDevices}"
-                                            FontSize="12"
-                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                        <TextBlock
-                                            Grid.Row="1"
-                                            Grid.Column="1"
-                                            Text="{Binding Cloud.LinkedDevicesText}"
-                                            FontSize="12"
-                                            FontWeight="SemiBold" />
-
-                                        <TextBlock
-                                            Grid.Row="2"
-                                            Text="{l:Tr Menu_Integrations_Cloud_LastSynced}"
-                                            FontSize="12"
-                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                        <TextBlock
-                                            Grid.Row="2"
-                                            Grid.Column="1"
-                                            Text="{Binding Cloud.LastSuccessfulSyncText}"
-                                            FontSize="12"
-                                            FontWeight="SemiBold" />
-                                    </Grid>
-
-                                    <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,12,0,0">
-                                        <ic:Lucide
-                                            Width="14"
-                                            Height="14"
-                                            Icon="{Binding Cloud.AccountStatusIcon}"
-                                            StrokeBrush="{Binding Cloud.AccountStatusMessageForeground}"
-                                            VerticalAlignment="Center" />
-                                        <TextBlock
-                                            Text="{Binding Cloud.AccountStatusMessage}"
-                                            Foreground="{Binding Cloud.AccountStatusMessageForeground}"
-                                            FontSize="12"
-                                            TextWrapping="Wrap"
-                                            VerticalAlignment="Center" />
-                                    </StackPanel>
-
-                                    <TextBlock
-                                        IsVisible="{Binding Cloud.HasErrorMessage}"
-                                        Margin="0,8,0,0"
-                                        Text="{Binding Cloud.ErrorMessage}"
-                                        Foreground="{DynamicResource SystemFillColorCriticalBrush}"
-                                        FontSize="12"
-                                        TextWrapping="Wrap" />
-
-                                    <StackPanel
-                                        IsVisible="{Binding Cloud.CanLinkDevice}"
-                                        Margin="0,12,0,0"
-                                        Spacing="8">
-                                        <TextBlock
-                                            Text="{l:Tr Menu_Integrations_Cloud_LinkDevice_Title}"
-                                            FontSize="13"
-                                            FontWeight="SemiBold" />
-                                        <TextBlock
-                                            Text="{l:Tr Menu_Integrations_Cloud_LinkDevice_Description}"
-                                            FontSize="12"
-                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                            TextWrapping="Wrap" />
-                                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                                            <TextBox
-                                                Grid.Column="0"
-                                                PlaceholderText="{l:Tr Menu_Integrations_Cloud_DeviceName}"
-                                                Text="{Binding Cloud.DeviceName, Mode=TwoWay}" />
-                                            <TextBox
-                                                Grid.Column="1"
-                                                PlaceholderText="{l:Tr Menu_Integrations_Cloud_RobloxUserId}"
-                                                Text="{Binding Cloud.RobloxUserId, Mode=TwoWay}" />
-                                        </Grid>
-                                        <TextBox
-                                            PlaceholderText="{l:Tr Menu_Integrations_Cloud_LinkCode}"
-                                            Text="{Binding Cloud.LinkCode, Mode=TwoWay}" />
-                                        <controls:IconButton
-                                            Classes="Primary"
-                                            Icon="Link2"
-                                            Content="{l:Tr Menu_Integrations_Cloud_RegisterLink}"
-                                            Command="{Binding Cloud.RegisterOrLinkCommand}"
-                                            HorizontalAlignment="Stretch" />
-                                    </StackPanel>
-
-                                    <Border
-                                        Height="1"
-                                        Margin="0,14,0,0"
-                                        Background="{DynamicResource ControlElevationBorderBrush}" />
-
-                                    <Button
-                                        Command="{Binding Cloud.ToggleDevicesCommand}"
-                                        Background="Transparent"
-                                        BorderThickness="0"
-                                        Padding="0"
-                                        Margin="0,10,0,0"
-                                        HorizontalAlignment="Stretch"
-                                        HorizontalContentAlignment="Stretch">
-                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <controls:Card Margin="0,4" Padding="16,12" MinHeight="0" IsVisible="{Binding Cloud.HasErrorMessage}">
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                            <ic:Lucide
+                                                Width="16"
+                                                Height="16"
+                                                Icon="CircleAlert"
+                                                StrokeBrush="{DynamicResource SystemFillColorCriticalBrush}"
+                                                VerticalAlignment="Center" />
                                             <TextBlock
-                                                Text="{l:Tr Menu_Integrations_Cloud_ManageDevices}"
-                                                FontSize="14"
-                                                FontWeight="SemiBold"
-                                                VerticalAlignment="Center" />
-                                            <ic:Lucide
                                                 Grid.Column="1"
-                                                Width="14"
-                                                Height="14"
-                                                Icon="ChevronDown"
-                                                IsVisible="{Binding !Cloud.IsDevicesExpanded}"
-                                                VerticalAlignment="Center" />
-                                            <ic:Lucide
-                                                Grid.Column="1"
-                                                Width="14"
-                                                Height="14"
-                                                Icon="ChevronUp"
-                                                IsVisible="{Binding Cloud.IsDevicesExpanded}"
+                                                Text="{Binding Cloud.ErrorMessage}"
+                                                Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                                FontSize="12"
+                                                TextWrapping="Wrap"
                                                 VerticalAlignment="Center" />
                                         </Grid>
-                                    </Button>
+                                    </controls:Card>
 
-                                    <ItemsControl
-                                        Margin="0,4,0,0"
-                                        ItemsSource="{Binding Cloud.Devices}"
-                                        IsVisible="{Binding Cloud.IsDevicesExpanded}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate x:DataType="vm:CloudDeviceItem">
-                                                <Border
-                                                    Margin="0,0,0,4"
-                                                    Padding="10,8"
-                                                    Background="{DynamicResource SubtleFillColorSecondaryBrush}"
-                                                    CornerRadius="6">
-                                                    <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="4">
-                                                        <ic:Lucide
-                                                            Grid.RowSpan="2"
-                                                            Width="18"
-                                                            Height="18"
-                                                            Icon="Monitor"
-                                                            VerticalAlignment="Center" />
-                                                        <StackPanel Grid.Column="1" Spacing="2">
-                                                            <TextBlock
-                                                                Text="{Binding Name}"
-                                                                FontSize="13"
-                                                                FontWeight="SemiBold"
-                                                                TextTrimming="CharacterEllipsis" />
-                                                            <TextBlock
-                                                                Text="{Binding DetailsText}"
-                                                                FontSize="11"
-                                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                                TextTrimming="CharacterEllipsis" />
-                                                        </StackPanel>
-                                                        <StackPanel Grid.Column="2" HorizontalAlignment="Right" Spacing="4">
-                                                            <Border
-                                                                Padding="7,1"
-                                                                HorizontalAlignment="Right"
-                                                                Background="{Binding StatusBackground}"
-                                                                CornerRadius="10">
-                                                                <TextBlock
-                                                                    Text="{Binding StatusText}"
-                                                                    Foreground="{Binding StatusForeground}"
-                                                                    FontSize="10"
-                                                                    FontWeight="SemiBold" />
-                                                            </Border>
-                                                            <Button
-                                                                IsVisible="{Binding CanRevoke}"
-                                                                Padding="0"
-                                                                Background="Transparent"
-                                                                BorderThickness="0"
-                                                                Content="{l:Tr Menu_Integrations_Cloud_RevokeDevice}"
-                                                                Command="{Binding $parent[ItemsControl].((vm:IntegrationsViewModel)DataContext).Cloud.RevokeDeviceCommand}"
-                                                                CommandParameter="{Binding}"
-                                                                Foreground="{DynamicResource SystemFillColorCriticalBrush}"
-                                                                FontSize="11" />
-                                                        </StackPanel>
-                                                    </Grid>
-                                                </Border>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
+                                    <controls:OptionControl Header="{l:Tr Menu_Integrations_Cloud_AccountId}">
+                                        <TextBlock Text="{Binding Cloud.MaskedAccountId}" FontWeight="SemiBold" />
+                                    </controls:OptionControl>
 
-                                    <TextBlock
-                                        IsVisible="{Binding Cloud.HasNoDevices}"
-                                        Margin="0,8,0,0"
-                                        Text="{l:Tr Menu_Integrations_Cloud_NoLinkedDevices}"
-                                        FontSize="12"
-                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    <controls:OptionControl Header="{l:Tr Menu_Integrations_Cloud_LinkedDevices}">
+                                        <TextBlock Text="{Binding Cloud.LinkedDevicesText}" FontWeight="SemiBold" />
+                                    </controls:OptionControl>
 
-                                    <Border
-                                        Height="1"
-                                        Margin="0,14,0,0"
-                                        Background="{DynamicResource ControlElevationBorderBrush}" />
+                                    <controls:OptionControl Header="{l:Tr Menu_Integrations_Cloud_LastSynced}">
+                                        <TextBlock Text="{Binding Cloud.LastSuccessfulSyncText}" FontWeight="SemiBold" />
+                                    </controls:OptionControl>
 
-                                    <Grid ColumnDefinitions="*,Auto" Margin="0,10,0,0">
-                                        <TextBlock
-                                            Text="{l:Tr Menu_Integrations_Cloud_AccountSupport}"
-                                            FontSize="14"
-                                            FontWeight="SemiBold"
-                                            VerticalAlignment="Center" />
-                                        <controls:Hyperlink
-                                            Grid.Column="1"
-                                            Url="{x:Static vm:CloudSettingsViewModel.DiscordInviteUrl}">
+                                    <StackPanel IsVisible="{Binding Cloud.CanLinkDevice}">
+                                        <controls:OptionControl Header="{l:Tr Menu_Integrations_Cloud_DeviceName}">
+                                            <TextBox Width="200" Text="{Binding Cloud.DeviceName, Mode=TwoWay}" />
+                                        </controls:OptionControl>
+
+                                        <controls:OptionControl Header="{l:Tr Menu_Integrations_Cloud_RobloxUserId}">
+                                            <TextBox Width="200" Text="{Binding Cloud.RobloxUserId, Mode=TwoWay}" />
+                                        </controls:OptionControl>
+
+                                        <controls:OptionControl Header="{l:Tr Menu_Integrations_Cloud_LinkCode}">
+                                            <TextBox Width="200" Text="{Binding Cloud.LinkCode, Mode=TwoWay}" />
+                                        </controls:OptionControl>
+
+                                        <controls:OptionControl
+                                            Header="{l:Tr Menu_Integrations_Cloud_LinkDevice_Title}"
+                                            Description="{l:Tr Menu_Integrations_Cloud_LinkDevice_Description}">
+                                            <controls:IconButton
+                                                Classes="Primary"
+                                                Icon="Link2"
+                                                Content="{l:Tr Menu_Integrations_Cloud_RegisterLink}"
+                                                Command="{Binding Cloud.RegisterOrLinkCommand}" />
+                                        </controls:OptionControl>
+                                    </StackPanel>
+
+                                    <controls:CardExpander
+                                        Icon="Monitor"
+                                        Header="{l:Tr Menu_Integrations_Cloud_ManageDevices}"
+                                        Description="{Binding Cloud.LinkedDevicesText}"
+                                        IsExpanded="{Binding Cloud.IsDevicesExpanded, Mode=TwoWay}">
+                                        <StackPanel>
+                                            <ItemsControl ItemsSource="{Binding Cloud.Devices}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:CloudDeviceItem">
+                                                        <controls:Card Margin="0,4" Padding="16,12" MinHeight="0">
+                                                            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
+                                                                <ic:Lucide
+                                                                    Width="18"
+                                                                    Height="18"
+                                                                    Icon="Monitor"
+                                                                    VerticalAlignment="Center" />
+                                                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                                                    <TextBlock
+                                                                        Text="{Binding Name}"
+                                                                        FontSize="14"
+                                                                        FontWeight="SemiBold"
+                                                                        TextTrimming="CharacterEllipsis" />
+                                                                    <TextBlock
+                                                                        Text="{Binding DetailsText}"
+                                                                        FontSize="12"
+                                                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                                        TextTrimming="CharacterEllipsis" />
+                                                                </StackPanel>
+                                                                <Border
+                                                                    Grid.Column="2"
+                                                                    Padding="8,2"
+                                                                    VerticalAlignment="Center"
+                                                                    Background="{Binding StatusBackground}"
+                                                                    CornerRadius="10">
+                                                                    <TextBlock
+                                                                        Text="{Binding StatusText}"
+                                                                        Foreground="{Binding StatusForeground}"
+                                                                        FontSize="11"
+                                                                        FontWeight="SemiBold" />
+                                                                </Border>
+                                                                <Button
+                                                                    Grid.Column="3"
+                                                                    IsVisible="{Binding CanRevoke}"
+                                                                    VerticalAlignment="Center"
+                                                                    Content="{l:Tr Menu_Integrations_Cloud_RevokeDevice}"
+                                                                    Command="{Binding $parent[ItemsControl].((vm:IntegrationsViewModel)DataContext).Cloud.RevokeDeviceCommand}"
+                                                                    CommandParameter="{Binding}" />
+                                                            </Grid>
+                                                        </controls:Card>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+
+                                            <TextBlock
+                                                IsVisible="{Binding Cloud.HasNoDevices}"
+                                                Margin="0,4"
+                                                Text="{l:Tr Menu_Integrations_Cloud_NoLinkedDevices}"
+                                                FontSize="12"
+                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        </StackPanel>
+                                    </controls:CardExpander>
+
+                                    <controls:OptionControl Header="{l:Tr Menu_Integrations_Cloud_AccountSupport}">
+                                        <controls:Hyperlink Url="{x:Static vm:CloudSettingsViewModel.DiscordInviteUrl}">
                                             <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                                                <TextBlock
-                                                    Text="{l:Tr Menu_Integrations_Cloud_SupportDiscord}"
-                                                    FontSize="12" />
+                                                <TextBlock Text="{l:Tr Menu_Integrations_Cloud_SupportDiscord}" />
                                                 <ic:Lucide Width="12" Height="12" Icon="ExternalLink" VerticalAlignment="Center" />
                                             </StackPanel>
                                         </controls:Hyperlink>
-                                    </Grid>
+                                    </controls:OptionControl>
                                 </StackPanel>
                             </controls:CardExpander>
 
