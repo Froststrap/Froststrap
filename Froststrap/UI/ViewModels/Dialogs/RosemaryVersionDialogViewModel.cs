@@ -22,7 +22,6 @@ internal sealed class RosemaryVersionRow : NotifyPropertyChangedViewModel
     public string Tag { get; }
     public bool IsLatest => string.IsNullOrEmpty(Tag);
     public string DisplayName { get; }
-    public bool IsNotLatest => !IsLatest;
     public bool CanDelete => IsDownloaded && !IsLatest;
 
     private bool _isDownloaded;

@@ -96,7 +96,6 @@ internal sealed class CloudSettingsViewModel : NotifyPropertyChangedViewModel
 {
     public const string DiscordInviteUrl = "https://discord.gg/KdR9vpRcUN";
 
-    private readonly CloudEnvironment[] _environments = [CloudEnvironment.Production];
     private readonly List<CloudDeviceResponse> _revokedDevices = [];
     private CloudServices? _services;
     private CloudEnvironment _selectedEnvironment = CloudEnvironment.Production;
@@ -119,7 +118,6 @@ internal sealed class CloudSettingsViewModel : NotifyPropertyChangedViewModel
     private bool _isDevicesExpanded;
     private CloudAccountStatus _accountStatus = CloudAccountStatus.NotLinked;
 
-    public IReadOnlyList<CloudEnvironment> AvailableEnvironments => _environments;
     public ObservableCollection<CloudAccountRecord> Accounts { get; } = [];
     public ObservableCollection<CloudDeviceItem> Devices { get; } = [];
     public ObservableCollection<CloudTotalViewModel> CloudTotals { get; } = [];

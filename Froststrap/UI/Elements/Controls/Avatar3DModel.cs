@@ -526,9 +526,6 @@ internal sealed class Avatar3DTexture
 
         return new Level { Width = width, Height = height, Pixels = pixels };
     }
-
-    private static byte Lerp(byte a, byte b, float t) =>
-        (byte)Math.Clamp((int)(a + (b - a) * t), 0, 255);
 }
 
 internal readonly record struct Avatar3DTriangle(

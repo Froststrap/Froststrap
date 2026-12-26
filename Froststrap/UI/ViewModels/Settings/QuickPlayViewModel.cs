@@ -31,7 +31,6 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
 
     private bool _isLoading;
     private bool _isLoadingSubplaces;
-    private UniverseDetails? _selectedUniverseDetails;
     private readonly string _cachePath = Path.Combine(Paths.Cache, "GameHistory.json");
     private static readonly JsonSerializerOptions HistoryLoadOptions = new() { PropertyNameCaseInsensitive = true };
     private List<GameHistoryEntry> _allHistory = [];
@@ -104,12 +103,6 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
     {
         get => _subplaces;
         private set => SetProperty(ref _subplaces, value);
-    }
-
-    public UniverseDetails? SelectedUniverseDetails
-    {
-        get => _selectedUniverseDetails;
-        set => SetProperty(ref _selectedUniverseDetails, value);
     }
 
     public bool IsLoading

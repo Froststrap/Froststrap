@@ -51,7 +51,6 @@ internal sealed class Watcher : IDisposable
     private DateTime LastRPCRequest;
 
     private readonly LaunchMode _launchMode;
-    private readonly int _robloxPID;
 
     public string LogLocation = null!;
 
@@ -68,22 +67,19 @@ internal sealed class Watcher : IDisposable
 
     public bool IsDisposed;
 
-    private readonly IRobloxClient _client;
 
     private readonly ILogLocator _logs;
 
     private StudioRichPresenceUtilities.HTTPServer? httpServer;
 
-    public Watcher(IRobloxClient client, string? logFile = null, LaunchMode launchMode = LaunchMode.Player, int RobloxPID = 0)
+    public Watcher(IRobloxClient client, string? logFile = null, LaunchMode launchMode = LaunchMode.Player)
     {
-        _client = client;
         _logs = client.Logs;
 
         if (!string.IsNullOrEmpty(logFile))
             LogLocation = logFile;
 
         _launchMode = launchMode;
-        _robloxPID = RobloxPID;
 
         if (_launchMode == LaunchMode.Studio || _launchMode == LaunchMode.StudioAuth)
         {

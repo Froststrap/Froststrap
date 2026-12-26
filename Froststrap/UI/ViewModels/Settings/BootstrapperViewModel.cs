@@ -496,12 +496,6 @@ namespace Froststrap.UI.ViewModels.Settings
             }
         }
 
-        public static CleanerOptions SelectedCleanUpMode
-        {
-            get => App.Settings.Prop.CleanerOptions;
-            set => App.Settings.Prop.CleanerOptions = value;
-        }
-
         public IEnumerable<CleanerOptions> CleanerOptions { get; } = CleanerOptionsEx.Selections;
 
         public static CleanerOptions CleanerOption

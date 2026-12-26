@@ -86,8 +86,6 @@ namespace Froststrap.Integrations.OverlayModules
 
         #region Connection
 
-        public void ConnectToUserhub() => _ = ConnectToUserhubAsync();
-
         public async Task ConnectToUserhubAsync()
         {
             if (_disposed)

@@ -325,41 +325,6 @@ namespace Froststrap.RobloxInterfaces
                 server.RaiseAllChanged();
         }
 
-        public static async Task<HashSet<string>> StillRunningAsync(long placeId, IEnumerable<string> jobIds)
-        {
-            var running = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-            var ids = jobIds
-                .Where(x => !String.IsNullOrEmpty(x))
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToList();
-
-            if (placeId == 0 || ids.Count == 0)
-                return running;
-
-            foreach (string[] batch in ids.Chunk(DetailsBatchSize))
-            {
-                try
-                {
-                    var response = await Http.GetJson<RoValraRegionResponse>(new Uri(
-                        $"https://apis.rovalra.com/v1/servers/details?place_id={placeId}&server_ids={String.Join(',', batch)}"));
-
-                    foreach (RoValraRegionServer server in response?.Servers ?? [])
-                    {
-                        if (!String.IsNullOrEmpty(server.ServerId))
-                            running.Add(server.ServerId);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    App.Logger.Error($"Failed to check whether {batch.Length} servers are still running");
-                    App.Logger.Error(ex);
-                }
-            }
-
-            return running;
-        }
-
         public static async Task<(string? JobId, bool AlreadyClosest)> FindClosestAsync(long placeId, string currentJobId)
         {
             if (placeId == 0)

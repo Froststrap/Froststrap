@@ -103,10 +103,6 @@ internal sealed class IntegrationsViewModel : NotifyPropertyChangedViewModel
         }
     }
 
-    public static string PlaytimeTrackingLabel => Strings.Menu_Integrations_PlaytimeTracking_Title;
-
-    public static bool IsPlaytimeTrackingAvailable => App.Settings.Prop.AllowCookieAccess;
-
     public static bool IsPlaytimeStatsButtonEnabled => App.Settings.Prop.EnablePlaytimeTracking && App.Settings.Prop.AllowCookieAccess && AccountManager.Shared?.ActiveAccount != null;
 
     private async void OpenPlaytimeStats()

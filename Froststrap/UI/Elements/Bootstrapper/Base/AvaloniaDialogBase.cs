@@ -173,7 +173,6 @@ namespace Froststrap.UI.Elements.Bootstrapper.Base
         }
 
         #region Event Handlers
-        public void ButtonCancel_Click(object? sender, EventArgs e) => Close();
 
         private void Dialog_Closing(object? sender, WindowClosingEventArgs e)
         {

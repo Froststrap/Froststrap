@@ -36,9 +36,6 @@ internal sealed class CloudAuthService
         _credentials = credentials;
     }
 
-    public Task<List<CloudAccountRecord>> GetAccountsAsync(CancellationToken ct = default)
-        => _db.GetCloudAccountsAsync(ct);
-
     public async Task<CloudAccountRecord> RegisterDeviceAsync(
         CloudEnvironment environment,
         CloudRegisterRequest request,

@@ -193,13 +193,6 @@ internal sealed record CloudPlaytimeTotalsResponse(
     CloudPlaytimeEligibility? Eligibility = null
 );
 
-internal sealed record CloudHealthResponse(
-    string Status,
-    string Service,
-    string Environment,
-    DateTimeOffset Timestamp
-);
-
 internal sealed record CloudErrorEnvelope(CloudErrorBody Error);
 internal sealed record CloudErrorBody(string Code, string Message, string? RequestId);
 
@@ -234,7 +227,6 @@ internal sealed record CloudApiResult<T>(
 [JsonSerializable(typeof(CloudPlaytimeTotalsResponse))]
 [JsonSerializable(typeof(CloudPlaytimeTotal))]
 [JsonSerializable(typeof(CloudPlaytimeEligibility))]
-[JsonSerializable(typeof(CloudHealthResponse))]
 [JsonSerializable(typeof(CloudErrorEnvelope))]
 [JsonSerializable(typeof(CloudTokenSet))]
 [JsonSerializable(typeof(CloudStartRobloxOAuthResponse))]

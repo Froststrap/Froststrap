@@ -78,7 +78,7 @@ internal sealed class Session : IDisposable
 
         if (App.Settings.Prop.EnableActivityTracking)
         {
-            ActivityWatcher = new(_client, sessionData.LogFile, sessionData.LaunchMode, sessionData.ProcessId);
+            ActivityWatcher = new(_client, sessionData.LogFile, sessionData.LaunchMode);
 
             if (!string.IsNullOrEmpty(sessionData.AccessCode))
             {

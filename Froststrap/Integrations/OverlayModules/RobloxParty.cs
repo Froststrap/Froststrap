@@ -145,23 +145,6 @@ namespace Froststrap.Integrations.OverlayModules
             return result.Messages.FirstOrDefault();
         }
 
-        public static async Task UpdateTypingStatus(string conversationId)
-        {
-            if (String.IsNullOrEmpty(conversationId))
-                return;
-
-            try
-            {
-                using var response = await PostAsync("update-typing-status",
-                    JsonHelper.Serialize(new ConversationPayload { Id = conversationId }));
-            }
-            catch (HttpRequestException ex)
-            {
-                App.Logger.Error("Failed to update typing status");
-                App.Logger.Error(ex);
-            }
-        }
-
         private static async Task<HttpResponseMessage> PostAsync(string endpoint, string jsonPayload)
         {
             var content = new StringContent(jsonPayload, Encoding.UTF8, "application/json");

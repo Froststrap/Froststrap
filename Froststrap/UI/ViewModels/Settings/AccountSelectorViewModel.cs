@@ -168,11 +168,6 @@ namespace Froststrap.UI.ViewModels.Settings
         public bool IsValidationSuccess => ManualCookieValidationResult == "success";
         public bool HasManualCookiePreview => ManualCookiePreviewAccount != null;
         public bool HasLocalCookieStatus => !string.IsNullOrEmpty(LocalCookieStatus);
-        public bool IsAccountActive(long userId) => CurrentAccount?.UserId == userId;
-
-        // Active account border styling
-        public static double ActiveBorderThickness => 3;
-        public static IBrush ActiveBorderBrush => Application.Current!.FindResource("SystemAccentColor") as IBrush ?? Brushes.DodgerBlue;
 
         // Validation result styling
         public IBrush ValidationResultBackground => IsValidationSuccess
@@ -588,23 +583,6 @@ namespace Froststrap.UI.ViewModels.Settings
         [RelayCommand]
         private void CloseFlyout() => IsFlyoutOpen = false;
 
-        public void MoveAccount(int fromIndex, int toIndex, bool persist = true)
-        {
-            if (fromIndex < 0 || fromIndex >= Accounts.Count) return;
-            if (toIndex < 0 || toIndex >= Accounts.Count) return;
-            if (fromIndex == toIndex) return;
-
-            Accounts.Move(fromIndex, toIndex);
-
-            if (persist)
-                SaveAccountOrder();
-        }
-
-        public void SaveAccountOrder()
-        {
-            _accountManager.ReorderAccounts([.. Accounts.Select(a => a.Account)]);
-        }
-
         [RelayCommand]
         private void SwitchAccount(AccountRowViewModel row)
         {
@@ -814,40 +792,6 @@ namespace Froststrap.UI.ViewModels.Settings
             finally
             {
                 IsAddingAccount = false;
-            }
-        }
-
-        [RelayCommand]
-        private async Task ValidateManualCookieAsync()
-        {
-            if (IsValidatingManualCookie || string.IsNullOrWhiteSpace(ManualCookieInput)) return;
-
-            IsValidatingManualCookie = true;
-            ManualCookieValidationResult = null;
-            ManualCookiePreviewAccount = null;
-
-            try
-            {
-                var account = await ValidateCookieAsync(ManualCookieInput);
-
-                if (account != null)
-                {
-                    ManualCookiePreviewAccount = account;
-                    ManualCookieValidationResult = "success";
-                }
-                else
-                {
-                    ManualCookieValidationResult = Strings.Menu_ManualLogin_InvalidCookie;
-                }
-            }
-            catch (Exception ex)
-            {
-                App.Logger.Error($"Manual cookie validation error: {ex.Message}");
-                ManualCookieValidationResult = $"Error: {ex.Message}";
-            }
-            finally
-            {
-                IsValidatingManualCookie = false;
             }
         }
 

@@ -10,7 +10,6 @@ namespace Froststrap.RobloxInterfaces
     internal sealed class Experiences
     {
         private const int BatchSize = 50;
-        private const int FavoritesLimit = 50;
         private const int ContinueLimit = 24;
         private const int SuggestionIconWidth = 88;
 
@@ -183,26 +182,6 @@ namespace Froststrap.RobloxInterfaces
             }
         }
 
-        public static async Task<List<GameTile>> FavoritesAsync(long userId)
-        {
-            var response = await Http.GetJson<ApiPageResponse<FavoriteGameData>>(UrlBuilder.BuildApiUrl("games",
-                $"v2/users/{userId}/favorite/games?limit={FavoritesLimit}&sortOrder=Desc"));
-
-            var tiles = response.Data
-                .Where(x => x.RootPlace is not null && x.RootPlace.Id != 0)
-                .Select(x => new GameTile
-                {
-                    UniverseId = x.Id,
-                    PlaceId    = x.RootPlace!.Id,
-                    Name       = x.Name ?? Strings.Menu_QuickPlay_UnknownGame
-                })
-                .ToList();
-
-            await Task.WhenAll(PopulatePlayingAsync(tiles), PopulateIconsAsync(tiles));
-
-            return tiles;
-        }
-
         public static async Task<bool> SetFavoriteAsync(long universeId, bool isFavorited)
         {
             if (universeId == 0)
@@ -223,36 +202,6 @@ namespace Froststrap.RobloxInterfaces
                 App.Logger.Error($"Failed to set favorite on {universeId} ({(int)response.StatusCode})");
 
             return response.IsSuccessStatusCode;
-        }
-
-        private static async Task PopulatePlayingAsync(List<GameTile> tiles)
-        {
-            try
-            {
-                foreach (GameTile[] chunk in tiles.Chunk(BatchSize))
-                {
-                    Uri url = UrlBuilder.BuildApiUrl("games",
-                        $"v1/games?universeIds={String.Join(',', chunk.Select(x => x.UniverseId))}");
-
-                    var response = App.Cookies.Loaded
-                        ? await Http.AuthGetJson<ApiArrayResponse<GameDetailResponse>>(url)
-                        : await Http.GetJson<ApiArrayResponse<GameDetailResponse>>(url);
-
-                    if (response?.Data is null)
-                        continue;
-
-                    foreach (GameDetailResponse detail in response.Data)
-                    {
-                        GameTile? tile = chunk.FirstOrDefault(x => x.UniverseId == detail.Id);
-                        tile?.Playing = detail.Playing;
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                App.Logger.Error("Failed to fetch player counts");
-                App.Logger.Error(ex);
-            }
         }
 
         private static async Task PopulateIconsAsync(List<GameTile> tiles)

@@ -175,15 +175,6 @@ namespace Froststrap.Integrations.AccountManager
             }
         }
 
-        public void ReorderAccounts(IReadOnlyList<AccountManagerAccount> ordered)
-        {
-            if (ordered.Count != _accounts.Count)
-                return;
-
-            _accounts = [.. ordered];
-            SaveAccountsCore(writeCredentials: false);
-        }
-
         public void SetActiveAccount(long? userId)
         {
             var acc = _accounts.Find(a => a.UserId == userId);

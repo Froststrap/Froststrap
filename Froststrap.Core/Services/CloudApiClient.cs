@@ -67,9 +67,6 @@ internal sealed class CloudApiClient
 
     public CloudEnvironment Environment { get; }
 
-    public Task<CloudApiResult<CloudHealthResponse>> GetHealthAsync(CancellationToken ct = default)
-        => SendAsync<CloudHealthResponse>(HttpMethod.Get, "/health", null, null, ct);
-
     public Task<CloudApiResult<CloudRegisterResponse>> RegisterDeviceAsync(CloudRegisterRequest request, CancellationToken ct = default)
         => SendAsync<CloudRegisterResponse>(HttpMethod.Post, "/v1/auth/register", request, null, ct, HttpStatusCode.Created, 8 * 1024);
 
