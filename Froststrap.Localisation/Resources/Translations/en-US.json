@@ -823,6 +823,7 @@
   "Menu_Home_Pinned": "Pinned",
   "Menu_Home_Playing": "{0} is playing",
   "Menu_Home_Title": "Home",
+  "Menu_Home_ViewAllNews": "View all",
   "Menu_Home_ViewProfile": "View Profile",
   "Menu_Integrations_ActivityTracking": "Activity Tracking",
   "Menu_Integrations_ActivityTracking_Description": "Features that require reading Roblox logs also require Froststrap to stay open in the system tray or menu bar.",
