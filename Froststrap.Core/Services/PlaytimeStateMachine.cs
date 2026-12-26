@@ -82,6 +82,7 @@ internal sealed class PlaytimeStateMachine
                 // Same universe - touch session (placeId change = teleport, same session)
                 state.LastSeenAt = now;
                 state.PlaceId = currentPlaceId; // update to current place
+                state.ConsecutiveNotInGame = 0;
                 actions.Add(new Action(ActionType.TouchSession, userId, currentUniverseId, currentPlaceId, state.SessionId));
             }
             else if (state.SessionId != null)

@@ -61,6 +61,8 @@ namespace Froststrap.Utility
 
         private static async Task<Bitmap?> LoadCoreAsync(string url, int decodeWidth, string? cachePath, bool highPriority)
         {
+            await Task.Yield();
+
             if (!highPriority)
                 await DownloadGate.WaitAsync();
 
@@ -104,13 +106,11 @@ namespace Froststrap.Utility
                     App.Logger.Error($"Failed to decode image from {url}: {ex.Message}");
                     return null;
                 }
-                finally
-                {
-                    InFlight.TryRemove(url, out _);
-                }
             }
             finally
             {
+                InFlight.TryRemove(url, out _);
+
                 if (!highPriority)
                     DownloadGate.Release();
             }

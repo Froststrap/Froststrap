@@ -216,7 +216,7 @@ internal sealed class FastFlagManager : JsonManager<Dictionary<string, object>>
         switch (App.Settings.Prop.FullscreenMode)
         {
             case FullscreenMode.Exclusive:
-                if (GetPreset("Rendering.ManualFullscreen") != "False")
+                if (GetPreset("Rendering.ManualFullscreen") is null)
                 {
                     SetPreset("Rendering.ManualFullscreen", "False");
                     changed = true;

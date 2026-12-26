@@ -349,6 +349,7 @@ internal static class LaunchHandler
         catch
         {
             Volatile.Write(ref launchInProgress, 0);
+            Volatile.Write(ref _launchStarted, 0);
             throw;
         }
     }
@@ -572,6 +573,8 @@ internal static class LaunchHandler
 
     private static void EndLaunch()
     {
+        Volatile.Write(ref _launchStarted, 0);
+
         if (App.SettingsOpen)
         {
             App.Logger.Info("Settings window is open, keeping the app running");
