@@ -321,6 +321,7 @@ SPDX-License-Identifier: MPL-2.0
                PlacementConstraintAdjustment="SlideX"
                VerticalOffset="6"
                IsLightDismissEnabled="True"
+               Closed="OnFlyoutClosed"
                MaxHeight="600">
             <Border MinWidth="320"
                     MaxWidth="380"

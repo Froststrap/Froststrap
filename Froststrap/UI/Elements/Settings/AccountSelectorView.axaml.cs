@@ -110,6 +110,12 @@ namespace Froststrap.UI.Elements.Settings
 
         private void OnFlyoutPointerWheelChanged(object? sender, PointerWheelEventArgs e) => e.Handled = true;
 
+        private void OnFlyoutClosed(object? sender, EventArgs e)
+        {
+            if (_viewModel is not null)
+                _viewModel.IsFlyoutOpen = false;
+        }
+
         // Drag-and-drop reordering handlers
         private void OnDragHandlePointerPressed(object? sender, PointerPressedEventArgs e)
         {
