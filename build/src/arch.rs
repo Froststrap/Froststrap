@@ -73,7 +73,7 @@ pub fn nfpm_arch() -> &'static str {
 pub fn velopack_channel() -> String {
     let arch = normalized_arch();
     match (consts::OS, arch) {
-        ("windows", "x86_64") => "windows-x86_64".to_string(),
+        ("windows", a @ ("x86_64" | "aarch64")) => format!("windows-{a}"),
         ("macos", a @ ("x86_64" | "aarch64")) => format!("macos-{a}"),
         ("linux", "x86_64") => "linux-x86_64".to_string(),
         _ => {
