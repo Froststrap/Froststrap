@@ -117,9 +117,7 @@ internal sealed class ModEngine(
             Directory.CreateDirectory(fontFamiliesFolder);
 
             string contentFolder = Path.Combine(contentDirectory, "content");
-            Directory.CreateDirectory(contentFolder);
             string fontsFolder = Path.Combine(contentFolder, "fonts");
-            Directory.CreateDirectory(fontsFolder);
             string familiesFolder = Path.Combine(fontsFolder, "families");
             Directory.CreateDirectory(familiesFolder);
 
@@ -168,7 +166,7 @@ internal sealed class ModEngine(
             );
         }
 
-        var allModFiles = new Dictionary<string, (string SourcePath, int Priority, string ModName, FileInfo Info)>(StringComparer.OrdinalIgnoreCase);
+        var allModFiles = new Dictionary<string, (string SourcePath, string ModName, FileInfo Info)>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var mod in activeMods)
         {
@@ -197,7 +195,7 @@ internal sealed class ModEngine(
 
                 var info = new FileInfo(file);
 
-                allModFiles[relativeFile] = (file, mod.Priority, mod.FolderName, info);
+                allModFiles[relativeFile] = (file, mod.FolderName, info);
             }
         }
 
@@ -212,7 +210,7 @@ internal sealed class ModEngine(
                     continue;
 
                 var info = new FileInfo(file);
-                allModFiles[relativeFile] = (file, int.MaxValue, "BaseModification", info);
+                allModFiles[relativeFile] = (file, "BaseModification", info);
             }
 
             foreach (string dir in Directory.GetDirectories(Paths.Modifications))
@@ -234,7 +232,7 @@ internal sealed class ModEngine(
                         continue;
 
                     var info = new FileInfo(file);
-                    allModFiles[relativeFile] = (file, int.MaxValue, "BaseModification", info);
+                    allModFiles[relativeFile] = (file, "BaseModification", info);
                 }
             }
         }
@@ -297,7 +295,7 @@ internal sealed class ModEngine(
             if (cancellationToken.IsCancellationRequested) return true;
 
             string relativeFile = entry.Key;
-            var (sourceFile, priority, modName, sourceInfo) = entry.Value;
+            var (sourceFile, modName, sourceInfo) = entry.Value;
             string fileVersionFolder = Path.Combine(contentDirectory, relativeFile);
 
             fileTasks.Add(Task.Run(async () =>
@@ -367,12 +365,11 @@ internal sealed class ModEngine(
 
         if (App.Settings.Prop.UseFastFlagManager)
         {
-            bool profileApplied = false;
             string source = Path.Combine(Paths.Modifications, "ClientSettings", "ClientAppSettings.json");
             string rel = Path.Combine("ClientSettings", "ClientAppSettings.json");
             string dest = Path.Combine(clientSettingsBaseDirectory, rel);
 
-            if (!profileApplied && modPaths.Support == ModSupport.BundleFiles && File.Exists(source))
+            if (modPaths.Support == ModSupport.BundleFiles && File.Exists(source))
             {
                 try
                 {
