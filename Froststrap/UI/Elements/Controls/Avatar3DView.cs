@@ -14,16 +14,13 @@ using SkiaSharp;
 
 namespace Froststrap.UI.Elements.Controls;
 
-internal sealed class Avatar3DView : Control
+internal sealed partial class Avatar3DView : Control
 {
     private const int RenderWidth = 1024;
     private const int RenderHeight = 320;
     private const float DragSensitivity = 0.7f;
     private const float MinPitchDegrees = -85f;
     private const float MaxPitchDegrees = 85f;
-
-    public static readonly StyledProperty<Avatar3DModel?> ModelProperty =
-        AvaloniaProperty.Register<Avatar3DView, Avatar3DModel?>(nameof(Model));
 
     private WriteableBitmap? _bitmap;
     private float _yawDegrees;
@@ -46,11 +43,8 @@ internal sealed class Avatar3DView : Control
         ModelProperty.Changed.AddClassHandler<Avatar3DView>((view, _) => view.OnModelChanged());
     }
 
-    public Avatar3DModel? Model
-    {
-        get => GetValue(ModelProperty);
-        set => SetValue(ModelProperty, value);
-    }
+    [GeneratedStyledProperty]
+    public partial Avatar3DModel? Model { get; set; }
 
     private void OnModelChanged()
     {
@@ -214,7 +208,7 @@ internal sealed class Avatar3DView : Control
     }
 }
 
-internal static class Avatar3DRenderer
+internal static partial class Avatar3DRenderer
 {
     private const int OutlineRadius = 2;
 

@@ -15,31 +15,13 @@ using Froststrap.Models.Overlay;
 
 namespace Froststrap.UI.Elements.Controls
 {
-    internal sealed class HotkeyBox : TemplatedControl
+    internal sealed partial class HotkeyBox : TemplatedControl
     {
-        public static readonly StyledProperty<KeyModifiers> ModifiersProperty =
-            AvaloniaProperty.Register<HotkeyBox, KeyModifiers>(
-                nameof(Modifiers),
-                KeyModifiers.None,
-                defaultBindingMode: BindingMode.TwoWay);
+        [GeneratedStyledProperty(DefaultValue = KeyModifiers.None, DefaultBindingMode = BindingMode.TwoWay)]
+        public partial KeyModifiers Modifiers { get; set; }
 
-        public KeyModifiers Modifiers
-        {
-            get => GetValue(ModifiersProperty);
-            set => SetValue(ModifiersProperty, value);
-        }
-
-        public static readonly StyledProperty<Key> KeyProperty =
-            AvaloniaProperty.Register<HotkeyBox, Key>(
-                nameof(Key),
-                Key.None,
-                defaultBindingMode: BindingMode.TwoWay);
-
-        public Key Key
-        {
-            get => GetValue(KeyProperty);
-            set => SetValue(KeyProperty, value);
-        }
+        [GeneratedStyledProperty(DefaultValue = Key.None, DefaultBindingMode = BindingMode.TwoWay)]
+        public partial Key Key { get; set; }
 
         public static readonly StyledProperty<bool> IsRecordingProperty =
             AvaloniaProperty.Register<HotkeyBox, bool>(

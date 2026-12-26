@@ -22,68 +22,28 @@ namespace Froststrap.UI.Elements.Overlay.Controls
 
         private static int _topmostZIndex;
 
-        public static readonly StyledProperty<string> TitleProperty =
-            AvaloniaProperty.Register<OverlayPanel, string>(nameof(Title), String.Empty);
+        static OverlayPanel() => ContentPaddingProperty.OverrideDefaultValue<OverlayPanel>(new Thickness(12));
 
-        public string Title
-        {
-            get => GetValue(TitleProperty);
-            set => SetValue(TitleProperty, value);
-        }
+        [GeneratedStyledProperty(DefaultValue = "")]
+        public partial string Title { get; set; }
 
-        public static readonly StyledProperty<LucideIconNames> IconProperty =
-            AvaloniaProperty.Register<OverlayPanel, LucideIconNames>(nameof(Icon), LucideIconNames.Circle);
+        [GeneratedStyledProperty(DefaultValue = LucideIconNames.Circle)]
+        public partial LucideIconNames Icon { get; set; }
 
-        public LucideIconNames Icon
-        {
-            get => GetValue(IconProperty);
-            set => SetValue(IconProperty, value);
-        }
+        [GeneratedStyledProperty]
+        public partial object? PanelContent { get; set; }
 
-        public static readonly StyledProperty<object?> PanelContentProperty =
-            AvaloniaProperty.Register<OverlayPanel, object?>(nameof(PanelContent));
+        [GeneratedStyledProperty]
+        public partial Thickness ContentPadding { get; set; }
 
-        public object? PanelContent
-        {
-            get => GetValue(PanelContentProperty);
-            set => SetValue(PanelContentProperty, value);
-        }
+        [GeneratedStyledProperty]
+        public partial ICommand? CloseCommand { get; set; }
 
-        public static readonly StyledProperty<Thickness> ContentPaddingProperty =
-            AvaloniaProperty.Register<OverlayPanel, Thickness>(nameof(ContentPadding), new Thickness(12));
+        [GeneratedStyledProperty]
+        public partial object? CloseCommandParameter { get; set; }
 
-        public Thickness ContentPadding
-        {
-            get => GetValue(ContentPaddingProperty);
-            set => SetValue(ContentPaddingProperty, value);
-        }
-
-        public static readonly StyledProperty<ICommand?> CloseCommandProperty =
-            AvaloniaProperty.Register<OverlayPanel, ICommand?>(nameof(CloseCommand));
-
-        public ICommand? CloseCommand
-        {
-            get => GetValue(CloseCommandProperty);
-            set => SetValue(CloseCommandProperty, value);
-        }
-
-        public static readonly StyledProperty<object?> CloseCommandParameterProperty =
-            AvaloniaProperty.Register<OverlayPanel, object?>(nameof(CloseCommandParameter));
-
-        public object? CloseCommandParameter
-        {
-            get => GetValue(CloseCommandParameterProperty);
-            set => SetValue(CloseCommandParameterProperty, value);
-        }
-
-        public static readonly StyledProperty<bool> IsPinnedProperty =
-            AvaloniaProperty.Register<OverlayPanel, bool>(nameof(IsPinned));
-
-        public bool IsPinned
-        {
-            get => GetValue(IsPinnedProperty);
-            set => SetValue(IsPinnedProperty, value);
-        }
+        [GeneratedStyledProperty]
+        public partial bool IsPinned { get; set; }
 
         public bool IsDetached { get; set; }
 

@@ -8,18 +8,12 @@ using Avalonia.Data;
 
 namespace Froststrap.UI.Elements.Controls
 {
-    internal sealed class ToggleOption : OptionControl
+    internal sealed partial class ToggleOption : OptionControl
     {
-        public static readonly StyledProperty<bool> IsCheckedProperty =
-            AvaloniaProperty.Register<ToggleOption, bool>(nameof(IsChecked), defaultBindingMode: BindingMode.TwoWay);
-
         private readonly ToggleSwitch _toggle = new();
 
-        public bool IsChecked
-        {
-            get => GetValue(IsCheckedProperty);
-            set => SetValue(IsCheckedProperty, value);
-        }
+        [GeneratedStyledProperty(DefaultBindingMode = BindingMode.TwoWay)]
+        public partial bool IsChecked { get; set; }
 
         protected override Type StyleKeyOverride => typeof(OptionControl);
 

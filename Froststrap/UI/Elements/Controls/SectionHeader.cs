@@ -10,14 +10,8 @@ namespace Froststrap.UI.Elements.Controls
 {
     // Standard settings page section heading: space above, bold title, optional markdown description.
     // Set Margin="0,0,0,4" on the first header of a page, since the page already has its own padding.
-    internal sealed class SectionHeader : StackPanel
+    internal sealed partial class SectionHeader : StackPanel
     {
-        public static readonly StyledProperty<string?> TitleProperty =
-            AvaloniaProperty.Register<SectionHeader, string?>(nameof(Title));
-
-        public static readonly StyledProperty<string?> DescriptionProperty =
-            AvaloniaProperty.Register<SectionHeader, string?>(nameof(Description));
-
         private readonly TextBlock _title = new()
         {
             FontSize = 20,
@@ -31,17 +25,11 @@ namespace Froststrap.UI.Elements.Controls
             IsVisible = false
         };
 
-        public string? Title
-        {
-            get => GetValue(TitleProperty);
-            set => SetValue(TitleProperty, value);
-        }
+        [GeneratedStyledProperty]
+        public partial string? Title { get; set; }
 
-        public string? Description
-        {
-            get => GetValue(DescriptionProperty);
-            set => SetValue(DescriptionProperty, value);
-        }
+        [GeneratedStyledProperty]
+        public partial string? Description { get; set; }
 
         static SectionHeader()
         {

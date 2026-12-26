@@ -7,16 +7,10 @@ using Avalonia.Controls;
 
 namespace Froststrap.UI.Elements.Controls
 {
-    internal sealed class Hyperlink : Button
+    internal sealed partial class Hyperlink : Button
     {
-        public static readonly StyledProperty<string?> UrlProperty =
-            AvaloniaProperty.Register<Hyperlink, string?>(nameof(Url));
-
-        public string? Url
-        {
-            get => GetValue(UrlProperty);
-            set => SetValue(UrlProperty, value);
-        }
+        [GeneratedStyledProperty]
+        public partial string? Url { get; set; }
 
         public string? Text
         {

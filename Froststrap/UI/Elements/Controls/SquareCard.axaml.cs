@@ -8,34 +8,16 @@ using Avalonia.Metadata;
 
 namespace Froststrap.UI.Elements.Controls
 {
-    internal sealed class SquareCard : TemplatedControl
+    internal sealed partial class SquareCard : TemplatedControl
     {
-        public static readonly StyledProperty<string> HeaderProperty =
-            AvaloniaProperty.Register<SquareCard, string>(nameof(Header));
+        [GeneratedStyledProperty]
+        public partial string Header { get; set; }
 
-        public static readonly StyledProperty<string> DescriptionProperty =
-            AvaloniaProperty.Register<SquareCard, string>(nameof(Description));
-
-        public static readonly StyledProperty<object> InnerContentProperty =
-            AvaloniaProperty.Register<SquareCard, object>(nameof(InnerContent));
-
-        public string Header
-        {
-            get => GetValue(HeaderProperty);
-            set => SetValue(HeaderProperty, value);
-        }
-
-        public string Description
-        {
-            get => GetValue(DescriptionProperty);
-            set => SetValue(DescriptionProperty, value);
-        }
+        [GeneratedStyledProperty]
+        public partial string Description { get; set; }
 
         [Content]
-        public object InnerContent
-        {
-            get => GetValue(InnerContentProperty);
-            set => SetValue(InnerContentProperty, value);
-        }
+        [GeneratedStyledProperty]
+        public partial object InnerContent { get; set; }
     }
 }

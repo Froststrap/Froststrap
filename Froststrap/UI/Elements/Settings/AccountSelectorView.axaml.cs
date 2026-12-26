@@ -134,14 +134,8 @@ namespace Froststrap.UI.Elements.Settings
             _disposed = true;
         }
 
-        public static readonly StyledProperty<PhotoSide> PhotoPositionProperty =
-            AvaloniaProperty.Register<AccountSelectorView, PhotoSide>(nameof(PhotoPosition), PhotoSide.Left);
-
-        public PhotoSide PhotoPosition
-        {
-            get => GetValue(PhotoPositionProperty);
-            set => SetValue(PhotoPositionProperty, value);
-        }
+        [GeneratedStyledProperty(DefaultValue = PhotoSide.Left)]
+        public partial PhotoSide PhotoPosition { get; set; }
 
         static AccountSelectorView()
         {
@@ -152,40 +146,16 @@ namespace Froststrap.UI.Elements.Settings
             IsCompactProperty.Changed.AddClassHandler<AccountSelectorView>((view, _) => view.UpdateSidebarCompact());
         }
 
-        public static readonly StyledProperty<DropdownSide> DropdownDirectionProperty =
-            AvaloniaProperty.Register<AccountSelectorView, DropdownSide>(nameof(DropdownDirection), DropdownSide.Up);
+        [GeneratedStyledProperty(DefaultValue = DropdownSide.Up)]
+        public partial DropdownSide DropdownDirection { get; set; }
 
-        public DropdownSide DropdownDirection
-        {
-            get => GetValue(DropdownDirectionProperty);
-            set => SetValue(DropdownDirectionProperty, value);
-        }
+        [GeneratedStyledProperty]
+        public partial bool LargeLayout { get; set; }
 
-        public static readonly StyledProperty<bool> LargeLayoutProperty =
-            AvaloniaProperty.Register<AccountSelectorView, bool>(nameof(LargeLayout), false);
+        [GeneratedStyledProperty]
+        public partial bool SidebarLayout { get; set; }
 
-        public bool LargeLayout
-        {
-            get => GetValue(LargeLayoutProperty);
-            set => SetValue(LargeLayoutProperty, value);
-        }
-
-        public static readonly StyledProperty<bool> SidebarLayoutProperty =
-            AvaloniaProperty.Register<AccountSelectorView, bool>(nameof(SidebarLayout), false);
-
-        public bool SidebarLayout
-        {
-            get => GetValue(SidebarLayoutProperty);
-            set => SetValue(SidebarLayoutProperty, value);
-        }
-
-        public static readonly StyledProperty<bool> IsCompactProperty =
-            AvaloniaProperty.Register<AccountSelectorView, bool>(nameof(IsCompact), false);
-
-        public bool IsCompact
-        {
-            get => GetValue(IsCompactProperty);
-            set => SetValue(IsCompactProperty, value);
-        }
+        [GeneratedStyledProperty]
+        public partial bool IsCompact { get; set; }
     }
 }

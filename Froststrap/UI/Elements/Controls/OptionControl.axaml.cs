@@ -16,42 +16,18 @@ namespace Froststrap.UI.Elements.Controls
 {
     internal partial class OptionControl : TemplatedControl
     {
-        public static readonly StyledProperty<string?> HeaderProperty =
-            AvaloniaProperty.Register<OptionControl, string?>(nameof(Header));
+        [GeneratedStyledProperty]
+        public partial string? Header { get; set; }
 
-        public static readonly StyledProperty<string?> DescriptionProperty =
-            AvaloniaProperty.Register<OptionControl, string?>(nameof(Description));
+        [GeneratedStyledProperty]
+        public partial string? Description { get; set; }
 
-        public static readonly StyledProperty<string?> HelpLinkProperty =
-            AvaloniaProperty.Register<OptionControl, string?>(nameof(HelpLink));
-
-        public static readonly StyledProperty<object?> InnerContentProperty =
-            AvaloniaProperty.Register<OptionControl, object?>(nameof(InnerContent));
-
-        public string? Header
-        {
-            get => GetValue(HeaderProperty);
-            set => SetValue(HeaderProperty, value);
-        }
-
-        public string? Description
-        {
-            get => GetValue(DescriptionProperty);
-            set => SetValue(DescriptionProperty, value);
-        }
-
-        public string? HelpLink
-        {
-            get => GetValue(HelpLinkProperty);
-            set => SetValue(HelpLinkProperty, value);
-        }
+        [GeneratedStyledProperty]
+        public partial string? HelpLink { get; set; }
 
         [Content]
-        public object? InnerContent
-        {
-            get => GetValue(InnerContentProperty);
-            set => SetValue(InnerContentProperty, value);
-        }
+        [GeneratedStyledProperty]
+        public partial object? InnerContent { get; set; }
 
         private Grid? _layout;
         private TextBlock? _header;

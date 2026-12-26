@@ -12,21 +12,10 @@ namespace Froststrap.UI.Elements.Controls
 {
     internal sealed partial class StepIndicator : UserControl
     {
-        public static readonly StyledProperty<int> PageCountProperty =
-            AvaloniaProperty.Register<StepIndicator, int>(nameof(PageCount), 3);
-        public static readonly StyledProperty<int> CurrentIndexProperty =
-            AvaloniaProperty.Register<StepIndicator, int>(nameof(CurrentIndex));
-
-        public int PageCount
-        {
-            get => GetValue(PageCountProperty);
-            set => SetValue(PageCountProperty, value);
-        }
-        public int CurrentIndex
-        {
-            get => GetValue(CurrentIndexProperty);
-            set => SetValue(CurrentIndexProperty, value);
-        }
+        [GeneratedStyledProperty(DefaultValue = 3)]
+        public partial int PageCount { get; set; }
+        [GeneratedStyledProperty]
+        public partial int CurrentIndex { get; set; }
 
         static StepIndicator()
         {

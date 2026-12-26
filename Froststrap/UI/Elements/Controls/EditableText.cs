@@ -12,14 +12,9 @@ using Avalonia.Threading;
 
 namespace Froststrap.UI.Elements.Controls;
 
-internal sealed class EditableText : Border, IDisposable
+internal sealed partial class EditableText : Border, IDisposable
 {
     internal static Cursor Cur { get; }
-    public static readonly StyledProperty<string?> TextProperty =
-        AvaloniaProperty.Register<EditableText, string?>(nameof(Text), defaultBindingMode: BindingMode.TwoWay);
-
-    public static readonly StyledProperty<bool> EditOnDoubleTapProperty =
-        AvaloniaProperty.Register<EditableText, bool>(nameof(EditOnDoubleTap));
 
     private readonly TextBlock display = new()
     {
@@ -46,17 +41,11 @@ internal sealed class EditableText : Border, IDisposable
         UpdateForeground();
     }
 
-    public string? Text
-    {
-        get => GetValue(TextProperty);
-        set => SetValue(TextProperty, value);
-    }
+    [GeneratedStyledProperty(DefaultBindingMode = BindingMode.TwoWay)]
+    public partial string? Text { get; set; }
 
-    public bool EditOnDoubleTap
-    {
-        get => GetValue(EditOnDoubleTapProperty);
-        set => SetValue(EditOnDoubleTapProperty, value);
-    }
+    [GeneratedStyledProperty]
+    public partial bool EditOnDoubleTap { get; set; }
 
     public event EventHandler<EditCommittedEventArgs>? Committed;
 
@@ -174,7 +163,7 @@ internal sealed class EditableText : Border, IDisposable
     public void Dispose() => Cur.Dispose();
 }
 
-internal sealed class EditCommittedEventArgs(string? oldText, string? newText) : EventArgs
+internal sealed partial class EditCommittedEventArgs(string? oldText, string? newText) : EventArgs
 {
     public string? OldText { get; } = oldText;
 

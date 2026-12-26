@@ -16,64 +16,36 @@ using Froststrap.UI.ViewModels;
 
 namespace Froststrap.UI.Elements.Controls
 {
-    internal sealed class TitleBar : TemplatedControl
+    internal sealed partial class TitleBar : TemplatedControl
     {
-        public static readonly StyledProperty<string?> TitleProperty =
-            AvaloniaProperty.Register<TitleBar, string?>(nameof(Title));
-
-        public static readonly StyledProperty<bool> ShowMinimizeProperty =
-            AvaloniaProperty.Register<TitleBar, bool>(nameof(ShowMinimize), true);
-
-        public static readonly StyledProperty<bool> ShowMaximizeProperty =
-            AvaloniaProperty.Register<TitleBar, bool>(nameof(ShowMaximize), true);
-
-        public static readonly StyledProperty<bool> ShowCloseProperty =
-            AvaloniaProperty.Register<TitleBar, bool>(nameof(ShowClose), true);
-
-        public static readonly StyledProperty<bool> AlwaysShowControlsProperty =
-            AvaloniaProperty.Register<TitleBar, bool>(nameof(AlwaysShowControls), defaultValue: false);
-
-        public static readonly StyledProperty<bool> ShowPinProperty =
-            AvaloniaProperty.Register<TitleBar, bool>(nameof(ShowPin), defaultValue: false);
-
-        public static readonly StyledProperty<IImage?> IconProperty =
-            AvaloniaProperty.Register<TitleBar, IImage?>(nameof(Icon), defaultValue: null);
-
-        public static readonly StyledProperty<object?> LucideIconProperty =
-            AvaloniaProperty.Register<TitleBar, object?>(nameof(LucideIcon), defaultValue: null);
-
-        public static readonly StyledProperty<ICommand?> CloseCommandProperty =
-            AvaloniaProperty.Register<TitleBar, ICommand?>(nameof(CloseCommand));
-
-        public static readonly StyledProperty<object?> CloseCommandParameterProperty =
-            AvaloniaProperty.Register<TitleBar, object?>(nameof(CloseCommandParameter));
-
-        public static readonly StyledProperty<bool> IsPinnedProperty =
-            AvaloniaProperty.Register<TitleBar, bool>(nameof(IsPinned), defaultValue: false);
-
-        public static readonly StyledProperty<ICommand?> PinCommandProperty =
-            AvaloniaProperty.Register<TitleBar, ICommand?>(nameof(PinCommand));
-
-        public static readonly StyledProperty<object?> PinCommandParameterProperty =
-            AvaloniaProperty.Register<TitleBar, object?>(nameof(PinCommandParameter));
-
-        public static readonly StyledProperty<WindowState> WindowStateProperty =
-            AvaloniaProperty.Register<TitleBar, WindowState>(nameof(WindowState), defaultValue: WindowState.Normal);
-
-        public string? Title { get => GetValue(TitleProperty); set => SetValue(TitleProperty, value); }
-        public bool ShowMinimize { get => GetValue(ShowMinimizeProperty); set => SetValue(ShowMinimizeProperty, value); }
-        public bool ShowMaximize { get => GetValue(ShowMaximizeProperty); set => SetValue(ShowMaximizeProperty, value); }
-        public bool ShowClose { get => GetValue(ShowCloseProperty); set => SetValue(ShowCloseProperty, value); }
-        public bool ShowPin { get => GetValue(ShowPinProperty); set => SetValue(ShowPinProperty, value); }
-        public bool AlwaysShowControls { get => GetValue(AlwaysShowControlsProperty); set => SetValue(AlwaysShowControlsProperty, value); }
-        public IImage? Icon { get => GetValue(IconProperty); set => SetValue(IconProperty, value); }
-        public object? LucideIcon { get => GetValue(LucideIconProperty); set => SetValue(LucideIconProperty, value); }
-        public ICommand? CloseCommand { get => GetValue(CloseCommandProperty); set => SetValue(CloseCommandProperty, value); }
-        public object? CloseCommandParameter { get => GetValue(CloseCommandParameterProperty); set => SetValue(CloseCommandParameterProperty, value); }
-        public bool IsPinned { get => GetValue(IsPinnedProperty); set => SetValue(IsPinnedProperty, value); }
-        public ICommand? PinCommand { get => GetValue(PinCommandProperty); set => SetValue(PinCommandProperty, value); }
-        public object? PinCommandParameter { get => GetValue(PinCommandParameterProperty); set => SetValue(PinCommandParameterProperty, value); }
-        public WindowState WindowState { get => GetValue(WindowStateProperty); set => SetValue(WindowStateProperty, value); }
+        [GeneratedStyledProperty]
+        public partial string? Title { get; set; }
+        [GeneratedStyledProperty(DefaultValue = true)]
+        public partial bool ShowMinimize { get; set; }
+        [GeneratedStyledProperty(DefaultValue = true)]
+        public partial bool ShowMaximize { get; set; }
+        [GeneratedStyledProperty(DefaultValue = true)]
+        public partial bool ShowClose { get; set; }
+        [GeneratedStyledProperty]
+        public partial bool ShowPin { get; set; }
+        [GeneratedStyledProperty]
+        public partial bool AlwaysShowControls { get; set; }
+        [GeneratedStyledProperty]
+        public partial IImage? Icon { get; set; }
+        [GeneratedStyledProperty]
+        public partial object? LucideIcon { get; set; }
+        [GeneratedStyledProperty]
+        public partial ICommand? CloseCommand { get; set; }
+        [GeneratedStyledProperty]
+        public partial object? CloseCommandParameter { get; set; }
+        [GeneratedStyledProperty]
+        public partial bool IsPinned { get; set; }
+        [GeneratedStyledProperty]
+        public partial ICommand? PinCommand { get; set; }
+        [GeneratedStyledProperty]
+        public partial object? PinCommandParameter { get; set; }
+        [GeneratedStyledProperty(DefaultValue = WindowState.Normal)]
+        public partial WindowState WindowState { get; set; }
 
         private Window? _window;
         private IconButton? _minBtn;

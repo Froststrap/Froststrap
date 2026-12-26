@@ -11,16 +11,12 @@ using Froststrap.UI.ViewModels;
 
 namespace Froststrap.UI.Utility;
 
-internal static class MacOSTitleBar
+internal static partial class MacOSTitleBar
 {
     // ── attached properties ────────────────────────────────
 
-    public static readonly AttachedProperty<Point?> TrafficLightOffsetProperty =
-        AvaloniaProperty.RegisterAttached<Window, Point?>(
-            "TrafficLightOffset", typeof(MacOSTitleBar), defaultValue: null);
-
-    public static Point? GetTrafficLightOffset(Window window) => window.GetValue(TrafficLightOffsetProperty);
-    public static void SetTrafficLightOffset(Window window, Point? value) => window.SetValue(TrafficLightOffsetProperty, value);
+    [GeneratedAttachedProperty]
+    public static partial Point? GetTrafficLightOffset(Window window);
 
     static MacOSTitleBar()
     {

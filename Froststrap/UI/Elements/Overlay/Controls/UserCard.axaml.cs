@@ -10,23 +10,11 @@ namespace Froststrap.UI.Elements.Overlay.Controls
 {
     internal sealed partial class UserCard : UserControl
     {
-        public static readonly StyledProperty<bool> DockVerticalProperty =
-            AvaloniaProperty.Register<UserCard, bool>(nameof(DockVertical));
+        [GeneratedStyledProperty]
+        public partial bool DockVertical { get; set; }
 
-        public static readonly StyledProperty<bool> DockRightProperty =
-            AvaloniaProperty.Register<UserCard, bool>(nameof(DockRight));
-
-        public bool DockVertical
-        {
-            get => GetValue(DockVerticalProperty);
-            set => SetValue(DockVerticalProperty, value);
-        }
-
-        public bool DockRight
-        {
-            get => GetValue(DockRightProperty);
-            set => SetValue(DockRightProperty, value);
-        }
+        [GeneratedStyledProperty]
+        public partial bool DockRight { get; set; }
 
         static UserCard()
         {

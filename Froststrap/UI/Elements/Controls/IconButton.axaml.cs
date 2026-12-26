@@ -10,17 +10,8 @@ using LucideAvalonia;
 
 namespace Froststrap.UI.Elements.Controls
 {
-    internal sealed class IconButton : Button
+    internal sealed partial class IconButton : Button
     {
-        public static readonly StyledProperty<double> IconSizeProperty =
-            AvaloniaProperty.Register<IconButton, double>(nameof(IconSize), 12);
-
-        public static readonly StyledProperty<object?> IconProperty =
-            AvaloniaProperty.Register<IconButton, object?>(nameof(Icon), null);
-
-        public static readonly StyledProperty<bool> IsFilledProperty =
-            AvaloniaProperty.Register<IconButton, bool>(nameof(IsFilled), false);
-
         public static new readonly StyledProperty<FlyoutBase?> FlyoutProperty =
             AvaloniaProperty.Register<IconButton, FlyoutBase?>(nameof(Flyout), null);
 
@@ -30,23 +21,14 @@ namespace Froststrap.UI.Elements.Controls
         private TextBlock? _label;
         private StackPanel? _pair;
 
-        public double IconSize
-        {
-            get => GetValue(IconSizeProperty);
-            set => SetValue(IconSizeProperty, value);
-        }
+        [GeneratedStyledProperty(DefaultValue = 12d)]
+        public partial double IconSize { get; set; }
 
-        public object? Icon
-        {
-            get => GetValue(IconProperty);
-            set => SetValue(IconProperty, value);
-        }
+        [GeneratedStyledProperty]
+        public partial object? Icon { get; set; }
 
-        public bool IsFilled
-        {
-            get => GetValue(IsFilledProperty);
-            set => SetValue(IsFilledProperty, value);
-        }
+        [GeneratedStyledProperty]
+        public partial bool IsFilled { get; set; }
 
         public new FlyoutBase? Flyout
         {
