@@ -5,6 +5,7 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.VisualTree;
+using Froststrap.UI.Elements.Overlay.Controls;
 using Froststrap.UI.ViewModels.Settings;
 using System.ComponentModel;
 
@@ -13,6 +14,7 @@ namespace Froststrap.UI.Elements.Settings.Pages
     internal sealed partial class QuickPlayPage : UserControl
     {
         private QuickPlayViewModel? _viewModel;
+        private GamePageView? _gamePage;
         private Popup? _searchDropDownPopup;
 
         public QuickPlayPage()
@@ -44,9 +46,16 @@ namespace Froststrap.UI.Elements.Settings.Pages
                 return;
 
             if (vm.IsGamePageOpen && vm.GamePageItem is { } item)
-                GamePage.Load(item, () => vm.CloseGamePageCommand.Execute(null), vm.InvalidateFavorites);
+            {
+                _gamePage ??= new GamePageView();
+                _gamePage.Load(item, () => vm.CloseGamePageCommand.Execute(null), vm.InvalidateFavorites);
+                GamePageHost.Content = _gamePage;
+            }
             else
-                GamePage.Unload();
+            {
+                GamePageHost.Content = null;
+                _gamePage?.Unload();
+            }
         }
 
         private void OnGameSearchTemplateApplied(object? sender, TemplateAppliedEventArgs e)

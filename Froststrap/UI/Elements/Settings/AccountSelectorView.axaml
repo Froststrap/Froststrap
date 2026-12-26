@@ -184,7 +184,7 @@ SPDX-License-Identifier: MPL-2.0
                 </Grid>
 
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                    <TextBlock Text="{Binding CurrentAccount.DisplayName}"
+                    <TextBlock Text="{Binding CurrentAccountName}"
                                FontSize="14"
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
@@ -282,7 +282,7 @@ SPDX-License-Identifier: MPL-2.0
                             VerticalAlignment="Center"
                             Spacing="2"
                             MinWidth="0">
-                    <TextBlock Text="{Binding CurrentAccount.DisplayName}"
+                    <TextBlock Text="{Binding CurrentAccountName}"
                                FontSize="14"
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
@@ -409,7 +409,7 @@ SPDX-License-Identifier: MPL-2.0
                                     </Border>
 
                                     <!-- Greeting -->
-                                    <TextBlock Text="{Binding CurrentAccount.DisplayName, StringFormat='Hi, {0}!'}"
+                                    <TextBlock Text="{Binding CurrentAccountName, StringFormat='Hi, {0}!'}"
                                                FontSize="20"
                                                FontWeight="SemiBold"
                                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
@@ -733,7 +733,7 @@ SPDX-License-Identifier: MPL-2.0
                                                                  Height="60"
                                                                  AcceptsReturn="True"
                                                                  TextWrapping="Wrap"
-                                                                 PasswordChar="{Binding IsNotShowingPassword, ConverterParameter=●}"
+                                                                 PasswordChar="{Binding ManualCookiePasswordChar}"
                                                                  Background="Transparent"
                                                                  BorderThickness="0"
                                                                  />
@@ -746,9 +746,9 @@ SPDX-License-Identifier: MPL-2.0
                                                                 Command="{Binding ToggleManualCookieVisibilityCommand}"
                                                                 VerticalAlignment="Top"
                                                                 Margin="0,8,0,0">
-                                                            <ic:Lucide Icon="{Binding IsShowingPassword, ConverterParameter=EyeOff, ConverterParameter=Eye}"
+                                                            <ic:Lucide Icon="{Binding ManualCookieVisibilityIcon}"
                                                                        Height="18" Width="18"
-                                                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                                                                       StrokeBrush="{DynamicResource TextFillColorSecondaryBrush}"/>
                                                         </Button>
                                                     </Grid>
                                                 </Grid>
@@ -796,11 +796,11 @@ SPDX-License-Identifier: MPL-2.0
                                                                        Stretch="UniformToFill"/>
                                                             </Border>
                                                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                                                                <TextBlock Text="{Binding ManualCookiePreviewAccount.DisplayName}"
+                                                                <TextBlock Text="{Binding ManualCookiePreviewName}"
                                                                            FontSize="13"
                                                                            FontWeight="SemiBold"
                                                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
-                                                                <TextBlock Text="{Binding ManualCookiePreviewAccount.Username, StringFormat='@{0}'}"
+                                                                <TextBlock Text="{Binding ManualCookiePreviewUsername, StringFormat='@{0}'}"
                                                                            FontSize="11"
                                                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
                                                             </StackPanel>

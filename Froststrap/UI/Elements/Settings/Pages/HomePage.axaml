@@ -712,8 +712,8 @@ SPDX-License-Identifier: MPL-2.0
             </StackPanel>
         </ScrollViewer>
 
-        <overlay:GamePageView
-            x:Name="GamePage"
+        <ContentControl
+            x:Name="GamePageHost"
             IsVisible="{Binding #RootPage.((vm:HomeViewModel)DataContext).IsGamePageOpen}" />
     </Grid>
 </UserControl>

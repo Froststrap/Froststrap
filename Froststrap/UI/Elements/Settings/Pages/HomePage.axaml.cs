@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 using Avalonia.Controls;
+using Froststrap.UI.Elements.Overlay.Controls;
 using Froststrap.UI.ViewModels.Settings;
 using System.ComponentModel;
 
@@ -11,6 +12,7 @@ namespace Froststrap.UI.Elements.Settings.Pages;
 internal sealed partial class HomePage : UserControl
 {
     private HomeViewModel? _viewModel;
+    private GamePageView? _gamePage;
 
     public HomePage()
     {
@@ -44,8 +46,15 @@ internal sealed partial class HomePage : UserControl
             return;
 
         if (vm.IsGamePageOpen && vm.GamePageItem is { } item)
-            GamePage.Load(item, () => vm.CloseGamePageCommand.Execute(null));
+        {
+            _gamePage ??= new GamePageView();
+            _gamePage.Load(item, () => vm.CloseGamePageCommand.Execute(null));
+            GamePageHost.Content = _gamePage;
+        }
         else
-            GamePage.Unload();
+        {
+            GamePageHost.Content = null;
+            _gamePage?.Unload();
+        }
     }
 }

@@ -404,6 +404,8 @@ namespace Froststrap.UI.ViewModels.Settings
 
         public ICommand OpenOutfitPickerCommand => new RelayCommand<Control>(async control => await OpenOutfitPickerAsync(control));
 
+        public ICommand RemoveSelectedPlaceCommand => new RelayCommand(() => _selectedPlace?.RemoveCommand.Execute(null));
+
         public bool IsAutoOutfitsLoading
         {
             get => _isAutoOutfitsLoading;

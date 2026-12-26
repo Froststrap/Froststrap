@@ -33,8 +33,14 @@ namespace Froststrap.UI.ViewModels.Settings
         public AccountManagerAccount? CurrentAccount
         {
             get => _currentAccount;
-            set => SetProperty(ref _currentAccount, value);
+            set
+            {
+                if (SetProperty(ref _currentAccount, value))
+                    OnPropertyChanged(nameof(CurrentAccountName));
+            }
         }
+
+        public string? CurrentAccountName => CurrentAccount?.DisplayName;
 
         private string? _currentAccountAvatarUrl;
         public string? CurrentAccountAvatarUrl
@@ -158,8 +164,6 @@ namespace Froststrap.UI.ViewModels.Settings
         public bool IsLocalCookieSelected => SelectedAddMethod?.Method == AddMethod.LocalCookie;
         public bool HasQuickSignCode => !string.IsNullOrEmpty(QuickSignCode);
         public bool NoQuickSignCode => string.IsNullOrEmpty(QuickSignCode);
-        public bool IsShowingPassword => ShowManualCookiePassword;
-        public bool IsNotShowingPassword => !ShowManualCookiePassword;
         public bool HasManualCookieValidationResult => !string.IsNullOrEmpty(ManualCookieValidationResult);
         public bool IsValidationSuccess => ManualCookieValidationResult == "success";
         public bool HasManualCookiePreview => ManualCookiePreviewAccount != null;
@@ -259,9 +263,14 @@ namespace Froststrap.UI.ViewModels.Settings
                 if (SetProperty(ref _manualCookiePreviewAccount, value))
                 {
                     OnPropertyChanged(nameof(ManualCookiePreviewAvatarUrl));
+                    OnPropertyChanged(nameof(ManualCookiePreviewName));
+                    OnPropertyChanged(nameof(ManualCookiePreviewUsername));
                 }
             }
         }
+
+        public string? ManualCookiePreviewName => ManualCookiePreviewAccount?.DisplayName;
+        public string? ManualCookiePreviewUsername => ManualCookiePreviewAccount?.Username;
 
         public string? ManualCookiePreviewAvatarUrl => ManualCookiePreviewAccount != null
             ? $"https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds={ManualCookiePreviewAccount.UserId}&size=75x75&format=Png&isCircular=true"
@@ -271,8 +280,18 @@ namespace Froststrap.UI.ViewModels.Settings
         public bool ShowManualCookiePassword
         {
             get => _showManualCookiePassword;
-            set => SetProperty(ref _showManualCookiePassword, value);
+            set
+            {
+                if (SetProperty(ref _showManualCookiePassword, value))
+                {
+                    OnPropertyChanged(nameof(ManualCookiePasswordChar));
+                    OnPropertyChanged(nameof(ManualCookieVisibilityIcon));
+                }
+            }
         }
+
+        public char ManualCookiePasswordChar => ShowManualCookiePassword ? '\0' : '\u25CF';
+        public LucideIconNames ManualCookieVisibilityIcon => ShowManualCookiePassword ? LucideIconNames.EyeOff : LucideIconNames.Eye;
 
         // Local Cookie state
         private string _localCookieStatus = string.Empty;
