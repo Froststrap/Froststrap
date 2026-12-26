@@ -86,24 +86,6 @@ internal static class CloudUiBrushes
             _ => Resource("ControlFillColorSecondaryBrush", Color.Parse("#20808080"))
         };
 
-    public static IBrush MessageForeground(CloudAccountStatus status)
-        => status == CloudAccountStatus.Active
-            ? StatusForeground(status)
-            : status == CloudAccountStatus.Unavailable
-                ? Resource("TextFillColorSecondaryBrush", Color.Parse("#8A8A8A"))
-                : StatusForeground(status);
-
-    public static LucideIconNames StatusIcon(CloudAccountStatus status)
-        => status switch
-        {
-            CloudAccountStatus.Active => LucideIconNames.CircleCheck,
-            CloudAccountStatus.Suspended => LucideIconNames.TriangleAlert,
-            CloudAccountStatus.DeletionPending => LucideIconNames.TriangleAlert,
-            CloudAccountStatus.SessionExpired => LucideIconNames.CircleAlert,
-            CloudAccountStatus.Unavailable => LucideIconNames.WifiOff,
-            _ => LucideIconNames.CloudOff
-        };
-
     private static IBrush Resource(string key, Color fallback)
         => Application.Current?.TryGetResource(key, null, out object? resource) == true && resource is IBrush brush
             ? brush
@@ -243,8 +225,6 @@ internal sealed class CloudSettingsViewModel : NotifyPropertyChangedViewModel
             OnPropertyChanged(nameof(AccountStatusMessage));
             OnPropertyChanged(nameof(AccountStatusForeground));
             OnPropertyChanged(nameof(AccountStatusBackground));
-            OnPropertyChanged(nameof(AccountStatusIcon));
-            OnPropertyChanged(nameof(AccountStatusMessageForeground));
             OnPropertyChanged(nameof(CanLinkDevice));
         }
     }
@@ -255,8 +235,6 @@ internal sealed class CloudSettingsViewModel : NotifyPropertyChangedViewModel
         : CloudAccountPresentation.Message(AccountStatus);
     public IBrush AccountStatusForeground => CloudUiBrushes.StatusForeground(AccountStatus);
     public IBrush AccountStatusBackground => CloudUiBrushes.StatusBackground(AccountStatus);
-    public IBrush AccountStatusMessageForeground => CloudUiBrushes.MessageForeground(AccountStatus);
-    public LucideIconNames AccountStatusIcon => CloudUiBrushes.StatusIcon(AccountStatus);
 
     public string AccountIdText => SelectedAccount?.AccountId ?? Strings.Menu_Integrations_Cloud_NotSignedIn;
     public string RobloxUserIdText => SelectedAccount?.RobloxUserId ?? "—";
@@ -282,7 +260,6 @@ internal sealed class CloudSettingsViewModel : NotifyPropertyChangedViewModel
     public IAsyncRelayCommand SyncNowCommand { get; }
     public IAsyncRelayCommand LogoutCommand { get; }
     public IAsyncRelayCommand<CloudDeviceItem> RevokeDeviceCommand { get; }
-    public IRelayCommand ToggleDevicesCommand { get; }
 
     public CloudSettingsViewModel()
     {
@@ -303,7 +280,6 @@ internal sealed class CloudSettingsViewModel : NotifyPropertyChangedViewModel
         SyncNowCommand = new AsyncRelayCommand(SyncNowAsync, () => !IsBusy && SelectedAccount != null);
         LogoutCommand = new AsyncRelayCommand(LogoutAsync, () => !IsBusy && SelectedAccount != null);
         RevokeDeviceCommand = new AsyncRelayCommand<CloudDeviceItem>(RevokeDeviceAsync, device => !IsBusy && SelectedAccount != null && device is { CanRevoke: true });
-        ToggleDevicesCommand = new RelayCommand(() => IsDevicesExpanded = !IsDevicesExpanded);
         _ = RefreshAsync();
     }
 

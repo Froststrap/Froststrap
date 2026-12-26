@@ -104,7 +104,7 @@ namespace Froststrap.Integrations.Discord
             }
         }
 
-        private bool CanHost(ActivityData? activity) =>
+        private static bool CanHost(ActivityData? activity) =>
             activity is not null && DiscordInvites.CanHost(activity);
 
         private void RespondToJoinRequest(JoinRequestMessage request)

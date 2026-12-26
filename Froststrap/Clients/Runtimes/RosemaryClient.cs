@@ -141,6 +141,11 @@ internal sealed class RosemaryClient(
     /// directory. Returns the executable path on success, null on failure.</summary>
     public async Task<string?> DownloadVersionAsync(string tag, IInstallReporter? reporter = null)
     {
+        string target = VersionAppImage(tag);
+
+        if (tag.Length != 0 && File.Exists(target))
+            return _executable = target;
+
         string releaseUrl = tag.Length == 0
             ? $"{ReleasesApiUrl}/latest"
             : $"{ReleasesApiUrl}/tags/{Uri.EscapeDataString(tag)}";
@@ -154,11 +159,14 @@ internal sealed class RosemaryClient(
         catch (Exception ex)
         {
             App.Logger.Warn($"Could not check for Rosemary {tag}: {ex.Message}");
-            return null;
+            return File.Exists(target) ? _executable = target : null;
         }
 
         if (release is null)
-            return null;
+            return File.Exists(target) ? _executable = target : null;
+
+        if (File.Exists(target) && string.Equals(ReadInstalledLatestTag(), release.TagName, StringComparison.Ordinal))
+            return _executable = target;
 
         var download = release.Assets?.FirstOrDefault(asset => asset.Name.EndsWith(AssetSuffix, StringComparison.Ordinal));
         var checksums = (IsFreeBSD ? release.Assets?.FirstOrDefault(asset => asset.Name == $"{ChecksumsAssetName}.{ArchName}-freebsd") : null)
@@ -167,13 +175,8 @@ internal sealed class RosemaryClient(
         if (download is null || checksums is null)
         {
             App.Logger.Warn($"Rosemary {tag} has no *{AssetSuffix} or {ChecksumsAssetName}");
-            return null;
+            return File.Exists(target) ? _executable = target : null;
         }
-
-        string target = VersionAppImage(tag);
-
-        if (File.Exists(target))
-            return target;
 
         string temporary = target + ".tmp";
 
@@ -211,13 +214,16 @@ internal sealed class RosemaryClient(
 
             _executable = target;
 
+            if (tag.Length == 0)
+                await File.WriteAllTextAsync(LatestTagFile, release.TagName);
+
             App.Logger.Info($"Installed Rosemary {release.TagName} to {target}");
             return target;
         }
         catch (Exception ex)
         {
             App.Logger.Error(ex, "Failed to download Rosemary");
-            return null;
+            return File.Exists(target) ? _executable = target : null;
         }
         finally
         {
@@ -225,6 +231,20 @@ internal sealed class RosemaryClient(
 
             if (File.Exists(temporary))
                 File.Delete(temporary);
+        }
+    }
+
+    private string LatestTagFile => Path.Combine(VersionDirectory(""), ".latest-tag");
+
+    private string? ReadInstalledLatestTag()
+    {
+        try
+        {
+            return File.Exists(LatestTagFile) ? File.ReadAllText(LatestTagFile).Trim() : null;
+        }
+        catch (IOException)
+        {
+            return null;
         }
     }
 
@@ -276,9 +296,12 @@ internal sealed class RosemaryClient(
         await using (var gzip = new GZipStream(file, CompressionMode.Decompress))
             await TarFile.ExtractToDirectoryAsync(gzip, staging, overwriteFiles: true);
 
-        if (Directory.Exists(stagingRoot))
-            Directory.Delete(stagingRoot, true);
-        Directory.Move(staging, stagingRoot);
+        string installed = Path.Combine(stagingRoot, "Rosemary");
+        Directory.CreateDirectory(stagingRoot);
+        if (Directory.Exists(installed))
+            Directory.Delete(installed, true);
+        Directory.Move(Path.Combine(staging, "Rosemary"), installed);
+        Directory.Delete(staging, true);
     }
 
     private static string? ExpectedHash(string checksums, string fileName)

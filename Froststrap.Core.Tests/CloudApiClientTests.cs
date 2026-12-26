@@ -217,6 +217,37 @@ public sealed class CloudApiClientTests
         (await auth.GetTokensAsync(key)).Should().BeNull();
     }
 
+    [Theory]
+    [InlineData(HttpStatusCode.ServiceUnavailable)]
+    [InlineData(HttpStatusCode.TooManyRequests)]
+    [InlineData(null)]
+    public async Task TransientRefreshFailure_KeepsCredentials(HttpStatusCode? refreshStatus)
+    {
+        using var db = NewDb();
+        var key = Account();
+        var store = new MemoryCredentialStore();
+        await store.StoreAsync(key.Environment, key.AccountId, key.DeviceId, Tokens("access-old", "refresh-old"));
+        using var http = new HttpClient(new CallbackHandler((request, _) =>
+        {
+            if (request.RequestUri!.AbsolutePath == "/v1/auth/refresh")
+            {
+                if (refreshStatus is not HttpStatusCode status)
+                    throw new HttpRequestException(HttpRequestError.ConnectionError, "offline");
+                return Task.FromResult(Json(status,
+                    """{"error":{"code":"unavailable","message":"Try later.","requestId":"busy"}}"""));
+            }
+            return Task.FromResult(Json(HttpStatusCode.Unauthorized,
+                """{"error":{"code":"token_expired","message":"Expired.","requestId":"expired"}}"""));
+        }));
+        await db.SaveCloudAccountAsync(key);
+        var auth = new CloudAuthService(db, new CloudApiClient(http), store);
+
+        await Assert.ThrowsAnyAsync<HttpRequestException>(() => auth.GetDevicesAsync(key));
+
+        (await store.GetAsync(key.Environment, key.AccountId, key.DeviceId))!.RefreshToken.Should().Be("refresh-old");
+        (await auth.GetTokensAsync(key)).Should().NotBeNull();
+    }
+
     [Fact]
     public async Task SuspendedRefresh_PreservesDistinctAccountStatus()
     {
@@ -398,7 +429,6 @@ public sealed class CloudApiClientTests
             return Task.CompletedTask;
         }
     }
-}
 
 [Fact]
 public async Task StartRobloxOAuth_ReturnsHandoffUrlAndState()
@@ -495,4 +525,5 @@ public async Task StartRobloxOAuth_InvalidState_Rejected()
     // Second start should throw
     var ex = await Assert.ThrowsAsync<CloudAuthenticationException>(() => api2.StartRobloxOAuthAsync());
     ex.Message.Should().Contain("already in progress");
+}
 }

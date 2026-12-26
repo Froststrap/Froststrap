@@ -114,7 +114,7 @@ internal sealed class CloudAuthService
     /// </summary>
     public async Task<CloudStartRobloxOAuthResponse> StartRobloxOAuthAsync(CancellationToken ct = default)
     {
-        if (_oauthTransactions.Count > 0)
+        if (!_oauthTransactions.IsEmpty)
         {
             var existingState = _oauthTransactions.Keys.First();
             throw new CloudAuthenticationException($"A Roblox linking flow is already in progress (state: {existingState}).");
@@ -264,6 +264,10 @@ internal sealed class CloudAuthService
                 await MarkSyncStateAsync(account, syncStatus, ex.ErrorCode, ct);
                 throw;
             }
+            catch (Exception ex) when (IsTransientRefreshFailure(ex, ct))
+            {
+                throw;
+            }
             catch (Exception ex)
             {
                 // A failed refresh response may hide a successful server-side rotation. Never reuse that token.
@@ -297,6 +301,14 @@ internal sealed class CloudAuthService
             semaphore.Release();
         }
     }
+
+    private static bool IsTransientRefreshFailure(Exception ex, CancellationToken ct) => ex switch
+    {
+        OperationCanceledException => true,
+        CloudApiException api => api.StatusCode is null or HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests || (int)api.StatusCode >= 500,
+        HttpRequestException => true,
+        _ => false
+    };
 
     private Task MarkReauthenticationRequiredAsync(CloudAccountRecord account, string errorCode, CancellationToken ct)
         => MarkSyncStateAsync(account, CloudAccountStatuses.ReauthenticationRequired, errorCode, ct);

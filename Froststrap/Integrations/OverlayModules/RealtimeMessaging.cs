@@ -16,6 +16,8 @@ namespace Froststrap.Integrations.OverlayModules
         private const int PingType = 6;
         private const int PingIntervalMs = 10000;
         private const int ReceiveBufferSize = 4096;
+        private const int MaxReconnectDelaySeconds = 60;
+        private static readonly TimeSpan StableConnectionTime = TimeSpan.FromSeconds(60);
 
         private readonly Uri _userhubUrl = new("wss://realtime-signalr.roblox.com/userhub");
 
@@ -29,6 +31,8 @@ namespace Froststrap.Integrations.OverlayModules
         private Task? _pingTask;
         private bool _disposed;
         private int _connectedState;
+        private int _reconnectAttempt;
+        private int _reconnectScheduled;
 
         public event EventHandler<MessageEvent>? PartyChat;
         public event EventHandler<SignalrMessage>? MessageReceived;
@@ -127,6 +131,7 @@ namespace Froststrap.Integrations.OverlayModules
                     App.Logger.Error(ex);
 
                     await DisconnectFromUserhub();
+                    ScheduleReconnect();
                     return;
                 }
 
@@ -181,6 +186,28 @@ namespace Froststrap.Integrations.OverlayModules
             _sendLock = null;
         }
 
+        private void ScheduleReconnect()
+        {
+            if (_disposed || Interlocked.Exchange(ref _reconnectScheduled, 1) == 1)
+                return;
+
+            int attempt = Math.Min(Interlocked.Increment(ref _reconnectAttempt) - 1, 6);
+            var delay = TimeSpan.FromSeconds(Math.Min(MaxReconnectDelaySeconds, 1 << attempt));
+
+            App.Logger.Info($"Reconnecting to userhub in {delay.TotalSeconds}s");
+
+            _ = Task.Run(async () =>
+            {
+                await Task.Delay(delay);
+                Volatile.Write(ref _reconnectScheduled, 0);
+
+                if (_disposed || IsConnected || !App.Cookies.IsAuthenticated || !App.Settings.Prop.AllowCookieAccess)
+                    return;
+
+                await ConnectToUserhubAsync();
+            });
+        }
+
         public async ValueTask DisposeAsync()
         {
             _disposed = true;
@@ -199,6 +226,7 @@ namespace Froststrap.Integrations.OverlayModules
         private async Task ReceiveLoop(ClientWebSocket socket, CancellationToken token)
         {
             byte[] buffer = new byte[ReceiveBufferSize];
+            long connectedAt = Environment.TickCount64;
 
             using var stream = new MemoryStream();
 
@@ -236,6 +264,14 @@ namespace Froststrap.Integrations.OverlayModules
             finally
             {
                 MarkDisconnected();
+
+                if (!token.IsCancellationRequested && !_disposed)
+                {
+                    if (Environment.TickCount64 - connectedAt >= StableConnectionTime.TotalMilliseconds)
+                        Volatile.Write(ref _reconnectAttempt, 0);
+
+                    ScheduleReconnect();
+                }
             }
         }
 
@@ -309,6 +345,7 @@ namespace Froststrap.Integrations.OverlayModules
             {
                 App.Logger.Error("Failed to send");
                 App.Logger.Error(ex);
+                socket.Abort();
             }
             finally
             {

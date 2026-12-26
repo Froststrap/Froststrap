@@ -14,6 +14,7 @@ internal sealed class CloudSyncEngine : IDisposable
     private static readonly TimeSpan TotalsRefreshInterval = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan BaseRetryDelay = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan MaxRetryDelay = TimeSpan.FromHours(6);
+    private static readonly TimeSpan EventAgeLimit = TimeSpan.FromDays(90);
     private readonly PlaytimeDb _db;
     private readonly Func<CloudEnvironment, CloudAuthService> _authFactory;
     private readonly Action<Exception>? _errorHandler;
@@ -182,64 +183,39 @@ internal sealed class CloudSyncEngine : IDisposable
         int acknowledgedCount = 0;
         long acknowledgedSeconds = 0;
         int blockedCount = 0;
+
+        long earliestAccepted = now - (long)EventAgeLimit.TotalSeconds;
+        var expired = events.Where(item => item.StartedAt < earliestAccepted || item.EndedAt < earliestAccepted).ToList();
+        foreach (var item in expired)
+        {
+            await _db.RecordCloudEventFailureAsync(item.EventId, item.AttemptCount + 1, null, "event_too_old", blocked: true, ct);
+            blockedCount++;
+        }
+        if (expired.Count > 0)
+            events = events.Except(expired).ToList();
+
         if (events.Count > 0)
         {
-            var payload = events.Select(item => new CloudPlaytimeEventRequest(
-                item.EventId,
-                item.UniverseId,
-                item.Seconds,
-                DateTimeOffset.FromUnixTimeSeconds(item.StartedAt),
-                DateTimeOffset.FromUnixTimeSeconds(item.EndedAt))).ToArray();
-            try
+            var batch = await UploadBatchAsync(account, auth, events, now, lastSuccess, ct);
+            if (batch.Outcome == UploadOutcome.Rejected && events.Count > 1)
             {
-                var result = await auth.UploadEventsAsync(account, payload, ct);
-                var response = result.Value ?? throw new JsonException("Cloud playtime acknowledgement was empty.");
-                ValidateAcknowledgement(events, response);
-                await _db.AcknowledgeCloudEventsAsync(response.Results.Select(item => item.EventId).ToArray(), ct);
-                acknowledgedCount = response.Results.Count;
-                acknowledgedSeconds = response.AcceptedSeconds;
-            }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (CloudApiException ex) when (CloudAccountStatuses.TryMapApiErrorCode(ex.ErrorCode, out string syncStatus, out _))
-            {
-                await SetStateAsync(environment, accountId, syncStatus, lastSuccess, ex.ErrorCode, ct);
-                return new CloudSyncResult(0, 0, blockedCount);
-            }
-            catch (CloudApiException ex) when (ex.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
-            {
-                await SetStateAsync(environment, accountId, CloudAccountStatuses.ReauthenticationRequired, lastSuccess, ex.ErrorCode, ct);
-                throw new CloudAuthenticationException($"Cloud device authentication failed ({ex.ErrorCode}).");
-            }
-            catch (CloudAuthenticationException)
-            {
-                await SetStateAsync(environment, accountId, CloudAccountStatuses.ReauthenticationRequired, lastSuccess, "authentication_required", ct);
-                throw;
-            }
-            catch (Exception ex) when (IsPermanentEventFailure(ex))
-            {
-                string code = GetPermanentEventErrorCode(ex);
                 foreach (var item in events)
                 {
-                    await _db.RecordCloudEventFailureAsync(item.EventId, item.AttemptCount + 1, null, code, blocked: true, ct);
-                    blockedCount++;
+                    var single = await UploadBatchAsync(account, auth, [item], now, lastSuccess, ct);
+                    acknowledgedCount += single.AcknowledgedCount;
+                    acknowledgedSeconds += single.AcknowledgedSeconds;
+                    blockedCount += single.BlockedCount;
+                    if (single.Outcome is not (UploadOutcome.Uploaded or UploadOutcome.Rejected))
+                        return new CloudSyncResult(acknowledgedCount, acknowledgedSeconds, blockedCount);
                 }
-                await SetStateAsync(environment, accountId, "events-blocked", lastSuccess, code, ct);
-                return new CloudSyncResult(0, 0, blockedCount);
             }
-            catch (Exception ex) when (IsRetryable(ex))
+            else
             {
-                TimeSpan? serverDelay = ex is CloudApiException cloudError ? GetRetryDelay(cloudError) : null;
-                foreach (var item in events)
-                {
-                    TimeSpan delay = serverDelay ?? ComputeBackoff(item.AttemptCount + 1);
-                    await _db.RecordCloudEventFailureAsync(item.EventId, item.AttemptCount + 1,
-                        now + (long)Math.Ceiling(delay.TotalSeconds), GetErrorCode(ex), blocked: false, ct);
-                }
-                await SetStateAsync(environment, accountId, "retrying", lastSuccess, GetErrorCode(ex), ct);
-                return new CloudSyncResult(0, 0, 0);
+                acknowledgedCount += batch.AcknowledgedCount;
+                acknowledgedSeconds += batch.AcknowledgedSeconds;
+                blockedCount += batch.BlockedCount;
+                if (batch.Outcome != UploadOutcome.Uploaded)
+                    return new CloudSyncResult(acknowledgedCount, acknowledgedSeconds, blockedCount);
             }
         }
 
@@ -273,6 +249,79 @@ internal sealed class CloudSyncEngine : IDisposable
         }
 
         return new CloudSyncResult(acknowledgedCount, acknowledgedSeconds, blockedCount);
+    }
+
+    private enum UploadOutcome { Uploaded, Rejected, Stopped }
+
+    private readonly record struct UploadResult(UploadOutcome Outcome, int AcknowledgedCount, long AcknowledgedSeconds, int BlockedCount);
+
+    private async Task<UploadResult> UploadBatchAsync(
+        CloudAccountRecord account,
+        CloudAuthService auth,
+        List<CloudOutboxEvent> events,
+        long now,
+        long? lastSuccess,
+        CancellationToken ct)
+    {
+        string environment = account.Environment;
+        string accountId = account.AccountId;
+        var payload = events.Select(item => new CloudPlaytimeEventRequest(
+            item.EventId,
+            item.UniverseId,
+            item.Seconds,
+            DateTimeOffset.FromUnixTimeSeconds(item.StartedAt),
+            DateTimeOffset.FromUnixTimeSeconds(item.EndedAt))).ToArray();
+        try
+        {
+            var result = await auth.UploadEventsAsync(account, payload, ct);
+            var response = result.Value ?? throw new JsonException("Cloud playtime acknowledgement was empty.");
+            ValidateAcknowledgement(events, response);
+            await _db.AcknowledgeCloudEventsAsync(response.Results.Select(item => item.EventId).ToArray(), ct);
+            return new UploadResult(UploadOutcome.Uploaded, response.Results.Count, response.AcceptedSeconds, 0);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (CloudApiException ex) when (CloudAccountStatuses.TryMapApiErrorCode(ex.ErrorCode, out string syncStatus, out _))
+        {
+            await SetStateAsync(environment, accountId, syncStatus, lastSuccess, ex.ErrorCode, ct);
+            return new UploadResult(UploadOutcome.Stopped, 0, 0, 0);
+        }
+        catch (CloudApiException ex) when (ex.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+        {
+            await SetStateAsync(environment, accountId, CloudAccountStatuses.ReauthenticationRequired, lastSuccess, ex.ErrorCode, ct);
+            throw new CloudAuthenticationException($"Cloud device authentication failed ({ex.ErrorCode}).");
+        }
+        catch (CloudAuthenticationException)
+        {
+            await SetStateAsync(environment, accountId, CloudAccountStatuses.ReauthenticationRequired, lastSuccess, "authentication_required", ct);
+            throw;
+        }
+        catch (CloudApiException ex) when (events.Count > 1 && IsPermanentEventFailure(ex))
+        {
+            return new UploadResult(UploadOutcome.Rejected, 0, 0, 0);
+        }
+        catch (Exception ex) when (IsPermanentEventFailure(ex))
+        {
+            string code = GetPermanentEventErrorCode(ex);
+            foreach (var item in events)
+                await _db.RecordCloudEventFailureAsync(item.EventId, item.AttemptCount + 1, null, code, blocked: true, ct);
+            await SetStateAsync(environment, accountId, "events-blocked", lastSuccess, code, ct);
+            return new UploadResult(events.Count == 1 ? UploadOutcome.Rejected : UploadOutcome.Stopped, 0, 0, events.Count);
+        }
+        catch (Exception ex) when (IsRetryable(ex))
+        {
+            TimeSpan? serverDelay = ex is CloudApiException cloudError ? GetRetryDelay(cloudError) : null;
+            foreach (var item in events)
+            {
+                TimeSpan delay = serverDelay ?? ComputeBackoff(item.AttemptCount + 1);
+                await _db.RecordCloudEventFailureAsync(item.EventId, item.AttemptCount + 1,
+                    now + (long)Math.Ceiling(delay.TotalSeconds), GetErrorCode(ex), blocked: false, ct);
+            }
+            await SetStateAsync(environment, accountId, "retrying", lastSuccess, GetErrorCode(ex), ct);
+            return new UploadResult(UploadOutcome.Stopped, 0, 0, 0);
+        }
     }
 
     private async Task RefreshTotalsIfNeededAsync(CloudAccountRecord account, CloudAuthService auth, long now, bool force, CancellationToken ct)

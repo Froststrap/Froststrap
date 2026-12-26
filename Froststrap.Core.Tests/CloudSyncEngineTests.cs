@@ -88,6 +88,48 @@ public sealed class CloudSyncEngineTests : IDisposable
     }
 
     [Fact]
+    public async Task RejectedBatch_RetriesEventsIndividuallyAndBlocksOnlyTheBadOne()
+    {
+        long end = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - 600;
+        long start = end - 600;
+        var first = await _db.CreateTestSessionAsync(123, 45, 46, start, end, end, presenceConfirmed: true);
+        var second = await _db.CreateTestSessionAsync(123, 47, 48, start, end, end, presenceConfirmed: true);
+        await _db.SaveCloudAccountAsync(_account);
+        await _db.QueueCloudEventsAsync(
+            [
+                new CloudOutboxEvent("sync-event-0001", "staging", _account.AccountId, 123, 45, 600, start, end, start),
+                new CloudOutboxEvent("sync-event-0002", "staging", _account.AccountId, 123, 47, 600, start, end, start)
+            ],
+            [
+                new CloudSessionExportProgress(first.Id, 600, "staging", _account.AccountId),
+                new CloudSessionExportProgress(second.Id, 600, "staging", _account.AccountId)
+            ]);
+
+        int eventCalls = 0;
+        using var http = CreateClient(async (request, ct) =>
+        {
+            if (request.RequestUri!.AbsolutePath != "/v1/playtime/events")
+                return Json(HttpStatusCode.OK, """{"totals":[],"nextCursor":null}""");
+
+            eventCalls++;
+            string body = await request.Content!.ReadAsStringAsync(ct);
+            if (body.Contains("sync-event-0001", StringComparison.Ordinal))
+                return Json(HttpStatusCode.BadRequest, """{"error":{"code":"invalid_request","message":"Bad event.","requestId":"request-id"}}""");
+            return Json(HttpStatusCode.OK, """{"accepted":1,"duplicates":0,"acceptedSeconds":600,"results":[{"eventId":"sync-event-0002","status":"accepted"}]}""");
+        });
+        using var engine = CreateEngine(http);
+
+        var result = await engine.SyncNowAsync(_account);
+
+        eventCalls.Should().Be(3);
+        result.AcknowledgedEvents.Should().Be(1);
+        result.BlockedEvents.Should().Be(1);
+        var stats = await _db.GetCloudOutboxStatsAsync("staging", _account.AccountId);
+        stats.EventCount.Should().Be(1);
+        stats.BlockedEventCount.Should().Be(1);
+    }
+
+    [Fact]
     public async Task RateLimit_HonorsRetryAfterAndRetainsOutboxRow()
     {
         var item = await AddEventAsync();

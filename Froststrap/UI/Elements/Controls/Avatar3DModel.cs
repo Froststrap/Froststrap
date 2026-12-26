@@ -116,7 +116,7 @@ internal sealed class Avatar3DModel
 
     private static async Task<T?> GetJsonAsync<T>(string url)
     {
-        using HttpResponseMessage response = await App.HttpClient.GetAsync(url);
+        using HttpResponseMessage response = await App.HttpClient.GetAsync(new Uri(url));
         if (!response.IsSuccessStatusCode)
             return default;
 
@@ -141,7 +141,7 @@ internal sealed class Avatar3DModel
 
             try
             {
-                using HttpResponseMessage response = await App.HttpClient.GetAsync($"https://t{host}.rbxcdn.com/{hash}");
+                using HttpResponseMessage response = await App.HttpClient.GetAsync(new Uri($"https://t{host}.rbxcdn.com/{hash}"));
                 if (response.IsSuccessStatusCode)
                     return await response.Content.ReadAsByteArrayAsync();
             }

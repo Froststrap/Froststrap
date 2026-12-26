@@ -30,8 +30,19 @@ internal sealed class CloudApiException(
 /// event results). These failures are protocol violations, not transient
 /// errors, so they must never be retried indefinitely.
 /// </summary>
-internal sealed class CloudProtocolException(string message) : Exception(message)
+internal sealed class CloudProtocolException : Exception
 {
+    public CloudProtocolException()
+    {
+    }
+
+    public CloudProtocolException(string message) : base(message)
+    {
+    }
+
+    public CloudProtocolException(string message, Exception innerException) : base(message, innerException)
+    {
+    }
 }
 
 internal sealed class CloudApiClient

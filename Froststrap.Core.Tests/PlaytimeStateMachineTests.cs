@@ -205,6 +205,45 @@ public sealed class PlaytimeStateMachineTests
     }
 
     [Fact]
+    public void Update_StaleSession_EndsAtLastSeenAndOpensNew()
+    {
+        var now = 1000L;
+        _machine.RegisterSessionOpened(123, "session-1", 456, 789, now);
+
+        var presence = new UserPresence
+        {
+            UserId = 123,
+            UserPresenceType = UserPresenceType.InGame,
+            UniverseId = 456,
+            PlaceId = 789
+        };
+
+        var actions = _machine.Update(123, presence, now + PlaytimeStateMachine.StaleGapSeconds + 1);
+
+        actions.Should().HaveCount(2);
+        actions[0].Type.Should().Be(PlaytimeStateMachine.ActionType.EndSession);
+        actions[0].SessionId.Should().Be("session-1");
+        actions[0].EndedAt.Should().Be(now);
+        actions[1].Type.Should().Be(PlaytimeStateMachine.ActionType.OpenSession);
+    }
+
+    [Fact]
+    public void Update_StaleSession_NotInGame_EndsImmediately()
+    {
+        var now = 1000L;
+        _machine.RegisterSessionOpened(123, "session-1", 456, 789, now);
+
+        var offline = new UserPresence { UserId = 123, UserPresenceType = UserPresenceType.Offline };
+
+        var actions = _machine.Update(123, offline, now + PlaytimeStateMachine.StaleGapSeconds + 1);
+
+        actions.Should().HaveCount(1);
+        actions[0].Type.Should().Be(PlaytimeStateMachine.ActionType.EndSession);
+        actions[0].EndedAt.Should().Be(now);
+        _machine.HasOpenSession(123).Should().BeFalse();
+    }
+
+    [Fact]
     public void Update_StudioIgnored()
     {
         var now = 1000L;
