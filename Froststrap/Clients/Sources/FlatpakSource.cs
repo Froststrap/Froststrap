@@ -116,7 +116,7 @@ internal sealed partial class FlatpakSource(string appId)
         var startInfo = new ProcessStartInfo
         {
             FileName = "flatpak",
-            Arguments = $"update --user {appId} --assumeyes",
+            Arguments = $"update {appId} --assumeyes",
             UseShellExecute = false,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
@@ -190,6 +190,13 @@ internal sealed partial class FlatpakSource(string appId)
 
             if (!process.HasExited)
                 await process.WaitForExitAsync(CancellationToken.None);
+
+            try
+            {
+                await Task.WhenAll(outputTask, errorTask);
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception) { }
 
             if (process.ExitCode != 0 && process.ExitCode != -1)
             {

@@ -23,6 +23,9 @@ namespace Froststrap.UI.Elements.Controls
         public static readonly StyledProperty<string?> DescriptionProperty =
             AvaloniaProperty.Register<CardExpander, string?>(nameof(Description));
 
+        public static readonly StyledProperty<object?> IconProperty =
+            AvaloniaProperty.Register<CardExpander, object?>(nameof(Icon));
+
         public static readonly StyledProperty<object?> HeaderContentProperty =
             AvaloniaProperty.Register<CardExpander, object?>(nameof(HeaderContent));
 
@@ -41,6 +44,12 @@ namespace Froststrap.UI.Elements.Controls
         {
             get => GetValue(DescriptionProperty);
             set => SetValue(DescriptionProperty, value);
+        }
+
+        public object? Icon
+        {
+            get => GetValue(IconProperty);
+            set => SetValue(IconProperty, value);
         }
 
         public object? HeaderContent

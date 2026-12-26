@@ -2,23 +2,25 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-using Avalonia.Media.Imaging;
-using Avalonia.Threading;
+﻿using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
 using FluentAvalonia.UI.Controls;
 using Froststrap.Integrations;
 using Froststrap.Integrations.AccountManager;
+using Froststrap.Services;
+using Froststrap.UI.Elements.Controls;
 using Froststrap.UI.Elements.Dialogs;
 using Froststrap.UI.Converters;
 using Froststrap.UI.Elements.Settings;
 using Froststrap.UI.ViewModels.Dialogs;
+using Froststrap.RobloxInterfaces;
 using LucideAvalonia.Enum;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 
 namespace Froststrap.UI.ViewModels.Settings;
 
-internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisposable
+internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisposable, IGameMenuActions
 {
     internal enum QuickPlayTab
     {
@@ -53,10 +55,18 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
     private bool _isSearchFlyoutOpen;
     private bool _isGameSearchLoading;
     private CancellationTokenSource? _searchDebounceCts;
+    private const int SearchPageSize = 10;
+    private readonly List<OmniSearchContent> _searchBuffer = [];
+    private string? _searchCursor;
+    private bool _searchExhausted = true;
+    private int _searchGeneration;
+    private bool _isLoadingMoreSearch;
     private CancellationTokenSource? _gameInfoCts;
     private CancellationTokenSource? _subplacesCts;
     private QuickPlayGameItem? _selectedGame;
     private OmniSearchContent? _selectedSearchResult;
+    private bool _isGamePageOpen;
+    private QuickPlayGameItem? _gamePageItem;
     private bool _disposed;
     private readonly Action<AccountManagerAccount?> _onAccountChangedUiRefresh;
 
@@ -201,6 +211,18 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
 
     public bool HasSelectedGame => SelectedGame != null;
 
+    public bool IsGamePageOpen
+    {
+        get => _isGamePageOpen;
+        private set => SetProperty(ref _isGamePageOpen, value);
+    }
+
+    public QuickPlayGameItem? GamePageItem
+    {
+        get => _gamePageItem;
+        private set => SetProperty(ref _gamePageItem, value);
+    }
+
     public bool IsListLayout
     {
         get => App.State.Prop.QuickPlayListLayout;
@@ -308,9 +330,12 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
     public bool CanJoinBestRegion => HasActiveAccount && !IsJoiningBestRegion;
 
     public ICommand JoinGameCommand { get; }
+    public ICommand OpenGamePageCommand { get; }
+    public ICommand CloseGamePageCommand { get; }
     public ICommand RejoinLastServerCommand { get; }
     public ICommand ViewServersCommand { get; }
     public ICommand ViewRobloxServersCommand { get; }
+    public ICommand ViewReviewsCommand { get; }
     public ICommand VisitPageCommand { get; }
     public ICommand ViewSubplacesCommand { get; }
     public ICommand JoinSubplaceCommand { get; }
@@ -318,6 +343,7 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
     public ICommand JoinPrivateServerCommand { get; }
     public ICommand JoinBestRegionCommand { get; }
     public ICommand ClearSearchCommand { get; }
+    public ICommand LoadMoreSearchResultsCommand { get; }
     public IRelayCommand JoinServerByIdCommand { get; }
     public IAsyncRelayCommand JoinBestRegionFromSearchCommand { get; }
     public IRelayCommand ShowPrivateServersFromSearchCommand { get; }
@@ -326,13 +352,26 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
     {
         JoinGameCommand = new RelayCommand<QuickPlayGameItem>(item =>
         {
-            if (item != null) LaunchRoblox(item.PlaceId);
+            if (item != null) GameServers.Join(item.PlaceId);
+        });
+
+        OpenGamePageCommand = new RelayCommand<QuickPlayGameItem>(item =>
+        {
+            if (item == null) return;
+            GamePageItem = item;
+            IsGamePageOpen = true;
+        });
+
+        CloseGamePageCommand = new RelayCommand(() =>
+        {
+            IsGamePageOpen = false;
+            GamePageItem = null;
         });
 
         RejoinLastServerCommand = new RelayCommand<QuickPlayGameItem>(item =>
         {
             if (item != null)
-                LaunchRoblox(item.PlaceId, item.LastJobId);
+                GameServers.Join(item.PlaceId, item.LastJobId);
         });
 
         ViewServersCommand = new RelayCommand<QuickPlayGameItem>(async item =>
@@ -347,6 +386,13 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
             await ShowRobloxServersDialogAsync(item.PlaceId, item.UniverseId, item.OriginalDetails, isTracked: false);
         });
 
+        ViewReviewsCommand = new RelayCommand<QuickPlayGameItem>(async item =>
+        {
+            if (item == null || MainWindow.Instance is not { } owner) return;
+            var dialog = new RoReviewsDialog(item.PlaceId, item.Name, item.ThumbnailUrl);
+            await dialog.ShowDialog(owner);
+        });
+
         ViewSubplacesCommand = new RelayCommand<QuickPlayGameItem>(async item =>
         {
             if (item == null || item.UniverseId == 0) return;
@@ -355,7 +401,7 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
 
         JoinSubplaceCommand = new RelayCommand<PlaceInfo>(subplace =>
         {
-            if (subplace != null) LaunchRoblox(subplace.Id);
+            if (subplace != null) GameServers.Join(subplace.Id);
         });
 
         ShowPrivateServersCommand = new RelayCommand<QuickPlayGameItem>(async item =>
@@ -367,47 +413,22 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
         JoinPrivateServerCommand = new RelayCommand<string>(accessCode =>
         {
             if (string.IsNullOrWhiteSpace(accessCode)) return;
-            LaunchRoblox(CurrentSearchPlaceId, accessCode: accessCode);
+            GameServers.Join(CurrentSearchPlaceId, accessCode: accessCode);
         });
 
         VisitPageCommand = new RelayCommand<QuickPlayGameItem>(item =>
         {
-            if (item != null) Process.Start(new ProcessStartInfo($"https://www.roblox.com/games/{item.PlaceId}") { UseShellExecute = true });
+            if (item != null) GameServers.OpenGamePage(item.PlaceId);
         });
 
         JoinBestRegionCommand = new RelayCommand<QuickPlayGameItem>(async item =>
         {
             if (item == null || item.PlaceId == 0 || IsJoiningBestRegion) return;
 
-            if (!HasActiveAccount)
-            {
-                await Frontend.ShowMessageBox(
-                    Strings.Menu_QuickPlay_PleaseSelectAccount,
-                    MessageBoxImage.Warning);
-                return;
-            }
-
             IsJoiningBestRegion = true;
             try
             {
-                using var fetcher = new RobloxServerFetcher();
-                bool success = await fetcher.JoinBestServerAsync(
-                    item.PlaceId,
-                    showConfirmation: false
-                );
-
-                if (success)
-                {
-                    MainWindow.ShowGlobalNotification(
-                        Strings.Menu_QuickPlay_BestRegionJoined_Title,
-                        string.Format(
-                            CultureInfo.InvariantCulture,
-                            Strings.Menu_QuickPlay_BestRegionJoined_Message,
-                            item.Name),
-                        FAInfoBarSeverity.Success,
-                        4000,
-                        LucideIconNames.Globe);
-                }
+                await JoinBestRegionCoreAsync(item);
             }
             finally
             {
@@ -416,6 +437,7 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
         });
 
         ClearSearchCommand = new RelayCommand(ClearSearch);
+        LoadMoreSearchResultsCommand = new RelayCommand(LoadMoreSearchResults);
         JoinServerByIdCommand = new RelayCommand(JoinServerById, () => CanJoinServerById);
         JoinBestRegionFromSearchCommand = new AsyncRelayCommand(JoinBestRegionFromSearchAsync, () => CanJoinBestRegionFromSearch);
 
@@ -444,7 +466,37 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
         _ = SafeInitializeAsync();
     }
 
-    private static async Task ShowRobloxServersDialogAsync(long placeId, long universeId, UniverseDetails? details, bool isTracked)
+    internal static async Task JoinBestRegionCoreAsync(QuickPlayGameItem item)
+    {
+        if (AccountManager.Shared?.ActiveAccount == null)
+        {
+            await Frontend.ShowMessageBox(
+                Strings.Menu_QuickPlay_PleaseSelectAccount,
+                MessageBoxImage.Warning);
+            return;
+        }
+
+        using var fetcher = new RobloxServerFetcher();
+        bool success = await fetcher.JoinBestServerAsync(
+            item.PlaceId,
+            showConfirmation: false
+        );
+
+        if (success)
+        {
+            MainWindow.ShowGlobalNotification(
+                Strings.Menu_QuickPlay_BestRegionJoined_Title,
+                string.Format(
+                    CultureInfo.InvariantCulture,
+                    Strings.Menu_QuickPlay_BestRegionJoined_Message,
+                    item.Name),
+                FAInfoBarSeverity.Success,
+                4000,
+                LucideIconNames.Globe);
+        }
+    }
+
+    internal static async Task ShowRobloxServersDialogAsync(long placeId, long universeId, UniverseDetails? details, bool isTracked)
     {
         if (MainWindow.Instance is not { } owner) return;
         var vm = new RobloxServersDialogViewModel(placeId, universeId, details, isTracked);
@@ -452,7 +504,7 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
         await dialog.ShowDialog(owner);
     }
 
-    private static async Task ShowSubplaceJoinDialogAsync(long universeId)
+    internal static async Task ShowSubplaceJoinDialogAsync(long universeId)
     {
         if (MainWindow.Instance is not { } owner) return;
         var vm = new SubplaceJoinDialogViewModel(universeId);
@@ -460,10 +512,9 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
         await dialog.ShowDialog(owner);
     }
 
-    private static async Task ShowPrivateServerJoinDialogAsync(long placeId)
+    internal static async Task ShowPrivateServerJoinDialogAsync(long placeId)
     {
-        var accountManager = AccountManager.Shared;
-        if (accountManager?.ActiveAccount == null)
+        if (AccountManager.Shared?.ActiveAccount == null)
         {
             await Frontend.ShowMessageBox(Strings.Menu_QuickPlay_PleaseSelectAccount, MessageBoxImage.Warning);
             return;
@@ -505,6 +556,7 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
         ClearSelectedGame();
         SelectedSearchResult = null;
         IsSearchFlyoutOpen = false;
+        ResetSearchPaging();
     }
 
     private void OnServerIdChanged(string value)
@@ -543,6 +595,20 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
         {
             IsSearchFlyoutOpen = false;
             SwapSearchResults([]);
+            ClearSelectedGame();
+            SelectedSearchResult = null;
+            ResetSearchPaging();
+            CancelSearchDebounce();
+            return;
+        }
+
+        if (long.TryParse(value, out var placeId))
+        {
+            IsSearchFlyoutOpen = false;
+            SwapSearchResults([]);
+            SelectedSearchResult = null;
+            _ = LoadSelectedGameInfoAsync(placeId);
+            ResetSearchPaging();
             CancelSearchDebounce();
             return;
         }
@@ -563,15 +629,24 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
             return;
         }
 
-        if (TryParsePlaceId(value, out var placeId))
+        if (TryParsePlaceId(value, out var typedPlaceId))
         {
             SelectedSearchResult = null;
-            _ = LoadSelectedGameInfoAsync(placeId);
+            _ = LoadSelectedGameInfoAsync(typedPlaceId);
         }
 
+        ResetSearchPaging();
         CancelSearchDebounce();
         _searchDebounceCts = new CancellationTokenSource();
         _ = DebouncedSearchTriggerAsync(_searchDebounceCts.Token);
+    }
+
+    private void ResetSearchPaging()
+    {
+        _searchGeneration++;
+        _searchBuffer.Clear();
+        _searchCursor = null;
+        _searchExhausted = true;
     }
 
     public void SelectSearchResult(OmniSearchContent result)
@@ -628,8 +703,7 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
             return;
         }
 
-        long placeId = SearchPlaceId;
-        if (placeId == 0) return;
+        if (!long.TryParse(SearchQuery, out var placeId)) return;
 
         string? jobId = null;
         if (!string.IsNullOrWhiteSpace(ServerId))
@@ -644,7 +718,7 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
             }
         }
 
-        LaunchRoblox(placeId, jobId);
+        GameServers.Join(placeId, jobId);
     }
 
     private static bool LooksLikeRobloxLink(string? value)
@@ -741,7 +815,13 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
     {
         long placeId = SearchPlaceId;
         if (placeId == 0) return;
-        if (IsJoiningBestRegion) return;
+
+        await JoinBestRegionAsync(placeId, placeId.ToString(CultureInfo.InvariantCulture));
+    }
+
+    private async Task JoinBestRegionAsync(long placeId, string displayName)
+    {
+        if (placeId == 0 || IsJoiningBestRegion) return;
 
         if (!HasActiveAccount)
         {
@@ -767,7 +847,7 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
                     string.Format(
                         CultureInfo.InvariantCulture,
                         Strings.Menu_QuickPlay_BestRegionJoined_Message,
-                        placeId),
+                        displayName),
                     FAInfoBarSeverity.Success,
                     4000,
                     LucideIconNames.Globe);
@@ -829,13 +909,13 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
                 $"v1/universes/{universeId}/places?isUniverseCreation=false&limit=100&sortOrder=Asc"
             );
 
-            var subplacesResponse = await Http.GetJson<SubplacesResponse>(url);
+            var subplacesResponse = await Http.GetJson<ApiPageResponse<SubplaceData>>(url);
             if (token.IsCancellationRequested) return;
 
             if (subplacesResponse?.Data != null && subplacesResponse.Data.Count > 0)
             {
                 var tempSubplaces = subplacesResponse.Data
-                    .Select(place => new PlaceInfo(place.Id, place.UniverseId, place.Name, ""))
+                    .Select(place => new PlaceInfo(place.Id, place.UniverseId, place.Name, "", thumbnailDecodeWidth: 80))
                     .ToList();
 
                 var thumbRequests = tempSubplaces.Select(p => new ThumbnailRequest
@@ -899,10 +979,8 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
             if (!response.IsSuccessStatusCode) return;
 
             var json = await response.Content.ReadAsStringAsync(token);
-            using var doc = JsonDocument.Parse(json);
-            if (!doc.RootElement.TryGetProperty("universeId", out var universeIdElement) ||
-                !universeIdElement.TryGetInt64(out var universeId))
-                return;
+            var universe = JsonHelper.Deserialize<UniverseIdResponse>(json);
+            if (universe?.UniverseId is not { } universeId || universeId == 0) return;
 
             if (token.IsCancellationRequested) return;
 
@@ -940,7 +1018,7 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
             if (urls.Length > 0 && !string.IsNullOrEmpty(urls[0]))
             {
                 item.ThumbnailUrl = urls[0]!;
-                item.ThumbnailBitmap = await UrlToBitmapConverter.GetBitmapFromCacheOrDownloadAsync(urls[0]!);
+                item.ThumbnailBitmap = await ImageLoader.LoadAsync(urls[0]!, 380);
                 if (token.IsCancellationRequested) return;
             }
 
@@ -978,46 +1056,114 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
     {
         if (string.IsNullOrWhiteSpace(SearchQuery)) return;
 
+        int generation = ++_searchGeneration;
         IsGameSearchLoading = true;
         try
         {
-            var results = await GameSearching.GetGameSearchResultsAsync(SearchQuery);
-            if (token.IsCancellationRequested || results == null || results.Count == 0) return;
+            var (results, next) = await Experiences.SuggestPageAsync(SearchQuery, null, token);
 
-            var thumbRequests = results.Select(r => new ThumbnailRequest
-            {
-                Type = ThumbnailType.GameIcon,
-                TargetId = r.UniverseId,
-                Size = ThumbnailSize.Large
-            }).ToList();
+            if (token.IsCancellationRequested || generation != _searchGeneration)
+                return;
 
-            var fetchedUrls = await Thumbnails.GetThumbnailUrlsAsync(thumbRequests, token);
-            if (token.IsCancellationRequested) return;
+            _searchBuffer.Clear();
+            _searchBuffer.AddRange(results);
+            _searchCursor = next;
+            _searchExhausted = String.IsNullOrEmpty(next);
 
-            for (int i = 0; i < results.Count; i++)
-            {
-                if (fetchedUrls != null && i < fetchedUrls.Length && !string.IsNullOrEmpty(fetchedUrls[i]))
-                {
-                    try
-                    {
-                        var bytes = await App.HttpClient.GetByteArrayAsync(new Uri(fetchedUrls[i]!), token);
-                        if (token.IsCancellationRequested) return;
-                        using var ms = new MemoryStream(bytes);
-                        results[i].ThumbnailBitmap = Bitmap.DecodeToWidth(ms, 44, BitmapInterpolationMode.LowQuality);
-                    }
-                    catch { }
-                }
-            }
+            List<OmniSearchContent> chunk = _searchBuffer.Take(SearchPageSize).ToList();
+
+            await Experiences.LoadSuggestionIconsAsync(chunk, token);
+
+            if (token.IsCancellationRequested || generation != _searchGeneration)
+                return;
 
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
-                if (token.IsCancellationRequested) return;
-                SwapSearchResults([.. results]);
+                if (token.IsCancellationRequested || generation != _searchGeneration)
+                    return;
+
+                SwapSearchResults([.. chunk]);
                 IsSearchFlyoutOpen = SearchResults.Count > 0 && !string.IsNullOrWhiteSpace(SearchQuery);
             }, DispatcherPriority.Background, token);
         }
         catch (Exception ex) { App.Logger.Error($"Search error: {ex.Message}"); }
         finally { IsGameSearchLoading = false; }
+    }
+
+    public void LoadMoreSearchResults()
+    {
+        if (_isLoadingMoreSearch)
+            return;
+
+        if (String.IsNullOrWhiteSpace(SearchQuery) || long.TryParse(SearchQuery, out _))
+            return;
+
+        if (SearchResults.Count < _searchBuffer.Count || (!_searchExhausted && !String.IsNullOrEmpty(_searchCursor)))
+            _ = LoadMoreSearchResultsAsync();
+    }
+
+    private async Task LoadMoreSearchResultsAsync()
+    {
+        _isLoadingMoreSearch = true;
+        int generation = _searchGeneration;
+
+        try
+        {
+            if (SearchResults.Count >= _searchBuffer.Count && !_searchExhausted && !String.IsNullOrEmpty(_searchCursor))
+            {
+                var (results, next) = await Experiences.SuggestPageAsync(SearchQuery, _searchCursor);
+
+                if (generation != _searchGeneration)
+                    return;
+
+                int added = 0;
+
+                foreach (var item in results)
+                {
+                    if (_searchBuffer.Any(x => x.UniverseId == item.UniverseId))
+                        continue;
+
+                    _searchBuffer.Add(item);
+                    added++;
+                }
+
+                _searchCursor = next;
+                _searchExhausted = added == 0 || String.IsNullOrEmpty(next);
+            }
+
+            if (generation != _searchGeneration)
+                return;
+
+            await AppendNextSearchChunkAsync(generation);
+        }
+        catch (Exception ex) { App.Logger.Error($"Search load more failed: {ex.Message}"); }
+        finally { _isLoadingMoreSearch = false; }
+    }
+
+    private async Task AppendNextSearchChunkAsync(int generation)
+    {
+        if (SearchResults.Count >= _searchBuffer.Count)
+            return;
+
+        int next = Math.Min(_searchBuffer.Count, SearchResults.Count + SearchPageSize);
+        List<OmniSearchContent> chunk = _searchBuffer.GetRange(SearchResults.Count, next - SearchResults.Count);
+
+        await Experiences.LoadSuggestionIconsAsync(chunk, CancellationToken.None);
+
+        if (generation != _searchGeneration)
+            return;
+
+        await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            if (generation != _searchGeneration)
+                return;
+
+            foreach (var item in chunk)
+            {
+                if (!SearchResults.Contains(item))
+                    SearchResults.Add(item);
+            }
+        }, DispatcherPriority.Background);
     }
 
     private async Task LoadRecentGamesAsync()
@@ -1051,6 +1197,9 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
         if (universeIds.Count > 0)
             await UniverseDetails.FetchBulk(string.Join(",", universeIds));
 
+        // Load playtime data from PlaytimeDb
+        var playtimeByUniverse = await LoadPlaytimeDataAsync(universeIds);
+
         var history = _allHistory;
         var localGames = await Task.Run(() =>
         {
@@ -1061,6 +1210,9 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
 
                 var details = UniverseDetails.LoadFromCache(entry.UniverseId);
                 var lastSession = entry.Servers.OrderByDescending(s => s.JoinedAt).FirstOrDefault();
+
+                playtimeByUniverse.TryGetValue(entry.UniverseId, out var playtimeData);
+
                 list.Add(new QuickPlayGameItem
                 {
                     UniverseId = entry.UniverseId,
@@ -1074,13 +1226,56 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
                     OriginalDetails = details,
                     Source = GameSource.Tracked,
                     LastPlayedTicks = lastSession?.JoinedAt.Ticks ?? 0,
-                    IsVerified = details?.Data?.Creator?.HasVerifiedBadge ?? false
+                    IsVerified = details?.Data?.Creator?.HasVerifiedBadge ?? false,
+                    TotalPlaytimeSeconds = playtimeData?.TotalSeconds ?? 0,
+                    SessionCount = playtimeData?.SessionCount ?? 0,
+                    LastPlayedAt = playtimeData?.LastPlayedAt
                 });
             }
             return list;
         });
 
         return localGames;
+    }
+
+    private static async Task<Dictionary<long, PlaytimeData>> LoadPlaytimeDataAsync(List<long> universeIds)
+    {
+        var result = new Dictionary<long, PlaytimeData>();
+        var activeAccount = AccountManager.Shared?.ActiveAccount;
+        if (activeAccount == null) return result;
+
+        try
+        {
+            using var db = new PlaytimeDb();
+            var totals = await db.GetTotalsPerUniverseAsync(activeAccount.UserId);
+
+            foreach (var total in totals)
+            {
+                if (universeIds.Contains(total.UniverseId))
+                {
+                    var sessions = await db.GetSessionsAsync(activeAccount.UserId, total.UniverseId);
+                    var lastPlayed = sessions.Count > 0 ? sessions.Max(s => s.StartedAt) : 0;
+                    result[total.UniverseId] = new PlaytimeData
+                    {
+                        TotalSeconds = total.TotalSeconds,
+                        SessionCount = sessions.Count(s => s.Deleted == 0),
+                        LastPlayedAt = lastPlayed > 0 ? DateTimeOffset.FromUnixTimeSeconds(lastPlayed).DateTime : null
+                    };
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            App.Logger.Error($"Failed to load playtime data: {ex.Message}");
+        }
+        return result;
+    }
+
+    private sealed class PlaytimeData
+    {
+        public long TotalSeconds { get; set; }
+        public int SessionCount { get; set; }
+        public DateTime? LastPlayedAt { get; set; }
     }
 
     private static List<GameHistoryEntry> LoadLocalHistory(string cachePath)
@@ -1115,26 +1310,34 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
         }
     }
 
-    private static async Task<List<QuickPlayGameItem>> FetchRecentlyVisitedFromApiAsync()
+    private static string? ActiveCookie()
     {
-        var accountManager = AccountManager.Shared;
-        if (accountManager?.ActiveAccount == null) return [];
+        var manager = AccountManager.Shared;
 
-        string? cookie = accountManager.GetRoblosecurityForUser(accountManager.ActiveAccount.UserId);
+        return manager?.ActiveAccount is { } account
+            ? manager.GetRoblosecurityForUser(account.UserId)
+            : null;
+    }
+
+    private static HttpRequestMessage CookieRequest(HttpMethod method, Uri url, string cookie)
+    {
+        var request = new HttpRequestMessage(method, url);
+        request.Headers.Add("Cookie", $".ROBLOSECURITY={cookie}");
+        return request;
+    }
+
+    internal static async Task<List<QuickPlayGameItem>> FetchRecentlyVisitedFromApiAsync()
+    {
+        string? cookie = ActiveCookie();
         if (string.IsNullOrEmpty(cookie)) return [];
 
         var url = UrlBuilder.BuildApiUrl("apis", "search-landing-page-api/v1?sessionId=Meddsam");
 
-        using var request = new HttpRequestMessage(HttpMethod.Get, url);
-        request.Headers.Add("Cookie", $".ROBLOSECURITY={cookie}");
+        using var request = CookieRequest(HttpMethod.Get, url, cookie);
 
         try
         {
-            using var response = await App.HttpClient.SendAsync(request);
-            response.EnsureSuccessStatusCode();
-            string json = await response.Content.ReadAsStringAsync();
-
-            var result = JsonHelper.Deserialize<SearchLandingResponse>(json);
+            var result = await Http.SendJson<SearchLandingResponse>(request);
             var recentSort = result?.Sorts?.FirstOrDefault(s => s.SortId == "RecentlyVisited");
             if (recentSort?.Games == null) return [];
 
@@ -1194,7 +1397,7 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
         return result;
     }
 
-    private static async Task EnrichGamesWithDetails(List<QuickPlayGameItem> games)
+    internal static async Task EnrichGamesWithDetails(List<QuickPlayGameItem> games)
     {
         var needDetails = games.Where(g => g.OriginalDetails == null && g.UniverseId > 0).ToList();
         if (needDetails.Count > 0)
@@ -1220,6 +1423,59 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
         var needThumb = games.Where(g => string.IsNullOrEmpty(g.ThumbnailUrl)).ToList();
         if (needThumb.Count > 0)
             await FetchThumbnailsForGames(needThumb);
+
+        // Enrich with playtime data
+        await EnrichWithPlaytimeDataAsync(games);
+    }
+
+    private static async Task EnrichWithPlaytimeDataAsync(List<QuickPlayGameItem> games)
+    {
+        var activeAccount = AccountManager.Shared?.ActiveAccount;
+        if (activeAccount == null) return;
+
+        var universeIds = games.Where(g => g.UniverseId > 0).Select(g => g.UniverseId).Distinct().ToList();
+        if (universeIds.Count == 0) return;
+
+        // Ensure game metadata is cached
+        if (App.PlaytimeGameMetadataFetcher != null)
+        {
+            await App.PlaytimeGameMetadataFetcher.EnsureGamesCachedAsync(universeIds);
+        }
+
+        try
+        {
+            using var db = new PlaytimeDb();
+            var totals = await db.GetTotalsPerUniverseAsync(activeAccount.UserId);
+
+            var totalsDict = totals.ToDictionary(t => t.UniverseId, t => t.TotalSeconds);
+            var sessionsDict = new Dictionary<long, (int Count, DateTime? LastPlayed)>();
+
+            foreach (var universeId in universeIds)
+            {
+                var sessions = await db.GetSessionsAsync(activeAccount.UserId, universeId);
+                var validSessions = sessions.Where(s => s.Deleted == 0).ToList();
+                if (validSessions.Count > 0)
+                {
+                    var lastPlayed = validSessions.Max(s => s.StartedAt);
+                    sessionsDict[universeId] = (validSessions.Count, lastPlayed > 0 ? DateTimeOffset.FromUnixTimeSeconds(lastPlayed).DateTime : null);
+                }
+            }
+
+            foreach (var game in games)
+            {
+                if (totalsDict.TryGetValue(game.UniverseId, out var total))
+                    game.TotalPlaytimeSeconds = total;
+                if (sessionsDict.TryGetValue(game.UniverseId, out var sessionData))
+                {
+                    game.SessionCount = sessionData.Count;
+                    game.LastPlayedAt = sessionData.LastPlayed;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            App.Logger.Error($"Failed to enrich games with playtime data: {ex.Message}");
+        }
     }
 
     private static async Task FetchThumbnailsForGames(List<QuickPlayGameItem> games)
@@ -1246,7 +1502,7 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
                 if (string.IsNullOrEmpty(url)) return;
 
                 game.ThumbnailUrl = url;
-                game.ThumbnailBitmap = await UrlToBitmapConverter.GetBitmapFromCacheOrDownloadAsync(url);
+                game.ThumbnailBitmap = await ImageLoader.LoadAsync(url, 380);
             });
 
             await Task.WhenAll(downloadTasks);
@@ -1349,6 +1605,19 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
         }
     }
 
+    public void InvalidateFavorites()
+    {
+        _favoritesLoaded = false;
+
+        if (SelectedTab != QuickPlayTab.Favorites || !HasActiveAccount)
+            return;
+
+        IsFavoritesLoading = true;
+        FavoriteGames = [];
+        OnPropertyChanged(nameof(HasFavoriteGames));
+        _ = LoadFavoriteGamesAsync();
+    }
+
     private async Task LoadFavoriteGamesAsync()
     {
         if (!HasActiveAccount)
@@ -1390,18 +1659,14 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
 
     private static async Task<List<QuickPlayGameItem>> FetchFavoritesFromApiAsync(long userId)
     {
-        var accountManager = AccountManager.Shared;
-        if (accountManager?.ActiveAccount == null) return [];
-
-        string? cookie = accountManager.GetRoblosecurityForUser(accountManager.ActiveAccount.UserId);
+        string? cookie = ActiveCookie();
         if (string.IsNullOrEmpty(cookie)) return [];
 
         var url = UrlBuilder.BuildApiUrl("games", $"v2/users/{userId}/favorite/games?accessFilter=0&limit=100&sortOrder=Desc");
 
-        using var request = new HttpRequestMessage(HttpMethod.Get, url);
-        request.Headers.Add("Cookie", $".ROBLOSECURITY={cookie}");
+        using var request = CookieRequest(HttpMethod.Get, url, cookie);
 
-        var response = await Http.SendJson<FavoriteGamesResponse>(request);
+        var response = await Http.SendJson<ApiPageResponse<FavoriteGameData>>(request);
         if (response?.Data == null) return [];
 
         var games = new List<QuickPlayGameItem>();
@@ -1465,13 +1730,8 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
 
     private static async Task<List<QuickPlayGameItem>> FetchRecommendedFromApiAsync()
     {
-        var accountManager = AccountManager.Shared;
-        if (accountManager?.ActiveAccount == null) return [];
-
-        string? cookie = accountManager.GetRoblosecurityForUser(accountManager.ActiveAccount.UserId);
+        string? cookie = ActiveCookie();
         if (string.IsNullOrEmpty(cookie)) return [];
-
-        var url = "https://apis.roblox.com/discovery-api/omni-recommendation";
 
         var payload = new OmniRecommendationRequest
         {
@@ -1487,13 +1747,10 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
 
         var jsonPayload = JsonHelper.Serialize(payload);
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, url)
-        {
-            Content = new StringContent(jsonPayload, Encoding.UTF8, "application/json")
-        };
-        request.Headers.Add("Cookie", $".ROBLOSECURITY={cookie}");
+        using var request = CookieRequest(HttpMethod.Post, UrlBuilder.BuildApisUrl("discovery-api/omni-recommendation"), cookie);
+        request.Content = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
         request.Headers.Add("User-Agent", "Roblox/WinInet");
-        request.Headers.Add("Referer", "https://www.roblox.com/home");
+        request.Headers.Add("Referer", UrlBuilder.BuildApiUrl("www", "home").ToString());
 
         var response = await Http.SendJson<OmniRecommendationResponse>(request);
         if (response?.Sorts == null) return [];
@@ -1555,16 +1812,11 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
 
     private void SwapSearchResults(ObservableCollection<OmniSearchContent> next)
     {
-        var old = _searchResults;
+        // Thumbnails are owned by ImageLoader's bounded cache (and may be shared between
+        // items/views), so they must not be disposed here: disposing a bitmap that is still
+        // bound to an Image crashes the layout pass, and a disposed entry would be served
+        // from the cache on the next lookup.
         SearchResults = next;
-        if (!ReferenceEquals(old, next))
-            DisposeSearchThumbnails(old);
-    }
-
-    private static void DisposeSearchThumbnails(IEnumerable<OmniSearchContent> items)
-    {
-        foreach (var item in items)
-            item.ThumbnailBitmap?.Dispose();
     }
 
     public void Dispose()
@@ -1590,8 +1842,6 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
 
             _subplacesCts?.Dispose();
             _subplacesCts = null;
-
-            DisposeSearchThumbnails(_searchResults);
 
             AccountManager.Shared.ActiveAccountChanged -= _onAccountChangedUiRefresh;
             AccountManager.Shared.ActiveAccountChanged -= OnActiveAccountChanged;

@@ -10,7 +10,7 @@ SPDX-License-Identifier: MPL-2.0
   <Import Project="Publish.props" />
 
   <PropertyGroup>
-    <AppVersion Condition="'$(AppVersion)' == ''">2.0.12</AppVersion>
+    <AppVersion Condition="'$(AppVersion)' == ''">2.1.0</AppVersion>
     <InfAppVersion Condition="'$(InfAppVersion)' == ''">$(AppVersion)</InfAppVersion>
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
@@ -37,6 +37,45 @@ SPDX-License-Identifier: MPL-2.0
     <AvaloniaResource Include="Resources/**" />
   </ItemGroup>
 
+  <!-- Strip the in-game overlay from platforms where it is not implemented yet. -->
+  <ItemGroup Condition="'$(OverlaySupported)' != 'true'">
+    <Compile Remove="Integrations/Overlay/**/*.cs" />
+    <Compile Remove="Integrations/OverlayModules/KeyOverlayService.cs" />
+    <Compile Remove="Integrations/OverlayModules/OverlaySearchBarService.cs" />
+    <Compile Remove="UI/Elements/Overlay/Windows/**/*.cs" />
+    <Compile Remove="UI/Elements/Overlay/OverlayToggle.cs" />
+    <Compile Remove="UI/Elements/Overlay/Controls/BadgeTracker.axaml.cs" />
+    <Compile Remove="UI/Elements/Overlay/Controls/DockHintLayer.cs" />
+    <Compile Remove="UI/Elements/Overlay/Controls/FriendActivity.axaml.cs" />
+    <Compile Remove="UI/Elements/Overlay/Controls/GameHistory.axaml.cs" />
+    <Compile Remove="UI/Elements/Overlay/Controls/JoinByLink.axaml.cs" />
+    <Compile Remove="UI/Elements/Overlay/Controls/Notes.axaml.cs" />
+    <Compile Remove="UI/Elements/Overlay/Controls/OverlayPanel.axaml.cs" />
+    <Compile Remove="UI/Elements/Overlay/Controls/UserCard.axaml.cs" />
+    <Compile Remove="UI/Elements/Overlay/SearchTabs/PeopleBrowser.axaml.cs" />
+    <Compile Remove="UI/ViewModels/Overlay/GameOverlayViewModel.cs" />
+    <Compile Remove="UI/ViewModels/Overlay/OverlaySearchBarViewModel.cs" />
+    <Compile Remove="UI/ViewModels/Overlay/Controls/BadgeTrackerViewModel.cs" />
+    <Compile Remove="UI/ViewModels/Overlay/Controls/FriendActivityViewModel.cs" />
+    <Compile Remove="UI/ViewModels/Overlay/Controls/GameHistoryViewModel.cs" />
+    <Compile Remove="UI/ViewModels/Overlay/Controls/GameStatusViewModel.cs" />
+    <Compile Remove="UI/ViewModels/Overlay/Controls/JoinByLinkViewModel.cs" />
+    <Compile Remove="UI/ViewModels/Overlay/Controls/NotesViewModel.cs" />
+    <Compile Remove="UI/ViewModels/Overlay/Controls/OnlineStatusViewModel.cs" />
+    <Compile Remove="UI/ViewModels/Overlay/Controls/VisibilityViewModel.cs" />
+    <Compile Remove="UI/ViewModels/Overlay/SearchTabs/PeopleBrowserViewModel.cs" />
+
+    <AvaloniaXaml Remove="UI/Elements/Overlay/Windows/**/*.axaml" />
+    <AvaloniaXaml Remove="UI/Elements/Overlay/Controls/BadgeTracker.axaml" />
+    <AvaloniaXaml Remove="UI/Elements/Overlay/Controls/FriendActivity.axaml" />
+    <AvaloniaXaml Remove="UI/Elements/Overlay/Controls/GameHistory.axaml" />
+    <AvaloniaXaml Remove="UI/Elements/Overlay/Controls/JoinByLink.axaml" />
+    <AvaloniaXaml Remove="UI/Elements/Overlay/Controls/Notes.axaml" />
+    <AvaloniaXaml Remove="UI/Elements/Overlay/Controls/OverlayPanel.axaml" />
+    <AvaloniaXaml Remove="UI/Elements/Overlay/Controls/UserCard.axaml" />
+    <AvaloniaXaml Remove="UI/Elements/Overlay/SearchTabs/PeopleBrowser.axaml" />
+  </ItemGroup>
+
   <!-- NuGet packages -->
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="12.2.1" />
@@ -45,11 +84,15 @@ SPDX-License-Identifier: MPL-2.0
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="DotMake.CommandLine" Version="3.8.0" />
     <PackageReference Include="Markdig" Version="1.6.0" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="9.0.1" />
     <PackageReference Include="NLog" Version="6.2.2" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="11.0.0" />
     <PackageReference Include="Microsoft.Windows.CsWin32" Version="0.3.371" PrivateAssets="all" />
+    <PackageReference Include="Velopack" Version="1.2.161" />
     <PackageReference Include="Froststrap.DiscordRPC" Version="1.0.0" />
     <PackageReference Include="Froststrap.LucideAvalonia" Version="2.1.1" />
+    <PackageReference Include="StbImageSharp" Version="2.30.15" />
+    <PackageReference Include="LiveChartsCore.SkiaSharpView.Avalonia" Version="2.2.0" />
   </ItemGroup>
 
   <ItemGroup>
@@ -61,10 +104,14 @@ SPDX-License-Identifier: MPL-2.0
   <ItemGroup>
     <PackageReference Include="Avalonia.Skia" Version="12.2.1" />
     <PackageReference Include="Avalonia.HarfBuzz" Version="12.2.1" />
-    <PackageReference Include="Avalonia.Win32" Version="12.2.1" Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
+    <PackageReference Include="Avalonia.Win32" Version="12.2.1" />
     <PackageReference Include="Avalonia.X11" Version="12.2.1" Condition="$([MSBuild]::IsOSPlatform('Linux')) or $([MSBuild]::IsOSPlatform('FreeBSD'))" />
     <PackageReference Include="Avalonia.Wayland" Version="12.2.1" Condition="$([MSBuild]::IsOSPlatform('Linux')) or $([MSBuild]::IsOSPlatform('FreeBSD'))" />
     <PackageReference Include="Avalonia.Native" Version="12.2.1" Condition="$([MSBuild]::IsOSPlatform('OSX'))" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Froststrap.Tests" />
   </ItemGroup>
 
   <ItemGroup>

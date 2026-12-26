@@ -14,7 +14,7 @@ internal abstract class CookieStore(Func<ClientInstall> install) : ICookieStore
 
     public abstract string? CookiesPath { get; }
 
-    public abstract Task<string> ReadAuthCookieAsync();
+    public abstract Task<StoredCookies> ReadAsync();
 
     public abstract bool WriteAuthCookie(string plainCookie);
 
@@ -44,6 +44,28 @@ internal abstract class CookieStore(Func<ClientInstall> install) : ICookieStore
         return value < 1_000_000_000_000_000L ? value + 1_000_000_000_000_000L : value;
     }
 
+    protected const string AuthCookieName = ".ROBLOSECURITY";
+
+    protected const string TrackerCookieName = "RBXEventTrackerV2";
+
+    protected static async Task<string> ReadTextShared(string path)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var reader = new StreamReader(stream);
+
+        return await reader.ReadToEndAsync();
+    }
+
+    protected static async Task<byte[]> ReadBytesShared(string path)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var buffer = new MemoryStream();
+
+        await stream.CopyToAsync(buffer);
+
+        return buffer.ToArray();
+    }
+
     protected static void BackupFile(string filePath)
     {
         if (File.Exists(filePath))
@@ -58,7 +80,7 @@ internal sealed class NullCookieStore() : CookieStore(() => throw new InvalidOpe
 {
     public override string? CookiesPath => null;
 
-    public override Task<string> ReadAuthCookieAsync() => Task.FromResult(string.Empty);
+    public override Task<StoredCookies> ReadAsync() => Task.FromResult(new StoredCookies(string.Empty, string.Empty));
 
     public override bool WriteAuthCookie(string plainCookie)
     {
@@ -74,6 +96,7 @@ internal static class CookieStores
         CookieFormat.ProtectedNetscape when OperatingSystem.IsWindows() => new ProtectedCookieStore(install),
         CookieFormat.BinaryCookies => new BinaryCookieStore(install),
         CookieFormat.PlainHeader => new PlainCookieStore(install),
+        CookieFormat.RosemaryJar => new RosemaryCookieStore(install),
         _ => new NullCookieStore()
     };
 }

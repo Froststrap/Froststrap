@@ -4,6 +4,10 @@
 
 using Froststrap.Clients.Contracts;
 using Froststrap.Integrations;
+using Froststrap.Integrations.Discord;
+#if OVERLAY
+using Froststrap.Integrations.Overlay;
+#endif
 
 namespace Froststrap;
 
@@ -20,6 +24,10 @@ internal sealed class Session : IDisposable
     public readonly IntegrationWatcher? IntegrationWatcher;
 
     public readonly WindowManipulation? WindowManipulation;
+
+#if OVERLAY
+    public readonly IOverlayHost? Overlay;
+#endif
 
     public readonly Softkey? Softkey;
 
@@ -56,7 +64,7 @@ internal sealed class Session : IDisposable
 
         ProcessId = sessionData.ProcessId;
 
-        if (OperatingSystem.IsWindowsVersionAtLeast(5, 0) && App.Settings.Prop.EnableWindowManipulation && App.Settings.Prop.EnableActivityTracking)
+        if (OperatingSystem.IsWindowsVersionAtLeast(5, 0) && (App.Settings.Prop.EnableWindowManipulation || App.Settings.Prop.FullscreenMode == FullscreenMode.Borderless))
             WindowManipulation = new(sessionData.ProcessId);
 
         if (_client.RuntimeEnvironment is not null && App.Settings.Prop.StudioGameMode && (sessionData.LaunchMode == LaunchMode.Studio || sessionData.LaunchMode == LaunchMode.StudioAuth))
@@ -95,6 +103,11 @@ internal sealed class Session : IDisposable
 
             if (sessionData.LaunchMode == LaunchMode.Player && App.Settings.Prop.SoftKeyEnabled)
                 Softkey = new Softkey(sessionData.ProcessId);
+
+#if OVERLAY
+            if (App.Settings.Prop.EnableOverlay && sessionData.ProcessId > 0)
+                Overlay = OverlayHostFactory.Create(sessionData.ProcessId, ActivityWatcher);
+#endif
 
             _notifyIcon = new(this);
         }
@@ -339,6 +352,10 @@ internal sealed class Session : IDisposable
         if (OperatingSystem.IsWindowsVersionAtLeast(5, 0))
             WindowManipulation?.Start();
 
+#if OVERLAY
+        Overlay?.Start();
+#endif
+
         bool isStudio = sessionData.LaunchMode == LaunchMode.Studio || sessionData.LaunchMode == LaunchMode.StudioAuth;
 
         try
@@ -440,6 +457,10 @@ internal sealed class Session : IDisposable
             _ = UnregisterGameModeWithDbusSendAsync(_gameModeHandle);
             _gameModeHandle = -1;
         }
+
+#if OVERLAY
+        Overlay?.Dispose();
+#endif
 
         if (OperatingSystem.IsWindowsVersionAtLeast(5, 0))
         {

@@ -6,6 +6,8 @@ using System.Runtime.Versioning;
 using System.Windows.Input;
 using Avalonia;
 using CommunityToolkit.Mvvm.Input;
+using Froststrap.Clients.Model;
+using Froststrap.Clients.Runtime;
 
 namespace Froststrap.UI.ViewModels;
 
@@ -22,7 +24,14 @@ internal static class GlobalViewModel
     public static bool IsLinux { get; } = OperatingSystem.IsLinux();
 
     public static bool IsWindowsOrLinux => IsWindows || IsLinux;
+
+    /// <summary>Hosts that use the Linux client setup (FreeBSD is detected as <see cref="HostPlatform.Linux"/>).</summary>
+    public static bool IsLinuxOrFreeBSD { get; } = OperatingSystem.IsLinux() || OperatingSystem.IsFreeBSD();
     public static bool IsWindowsOrMacOS => IsWindows || IsMacOS;
+
+    public static bool PlayerUsesDeploymentApi => App.Clients.Player.Capabilities.RequiresDeploymentApi;
+
+    public static bool PlayerIsExternallyManaged => App.Clients.Player.Layout.Shape == ExecutableShape.ExternalManaged;
 
     /// <summary>Height of the custom titlebar; macOS is taller to fit the inset traffic lights.</summary>
     public static double TitlebarHeight { get; } = IsMacOS ? 52 : 40;
@@ -63,7 +72,14 @@ internal static class GlobalViewModel
         };
     }
 
-    public static bool HasClientSettingsPage => App.Clients.Player.SettingsSync is not null || App.Clients.Studio.RuntimeEnvironment is not null;
+    /// <summary>Sober is available on Linux regardless of which player runtime is selected.</summary>
+    public static bool HasSoberSettingsPage => ClientEnvironment.SoberSupported;
+
+    /// <summary>Rosemary is a player runtime for Linux and FreeBSD regardless of which runtime is selected.</summary>
+    public static bool HasRosemarySettingsPage => IsLinuxOrFreeBSD;
+
+    /// <summary>Studio runs through a compatibility runtime (Wine or Rosemary), whichever one is selected.</summary>
+    public static bool HasStudioSettingsPage => IsLinuxOrFreeBSD;
 
     public static ICommand OpenWebpageCommand => new RelayCommand<string>(OpenWebpage);
 

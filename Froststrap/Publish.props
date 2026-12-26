@@ -46,9 +46,9 @@ SPDX-License-Identifier: MPL-2.0
   <PropertyGroup Condition="'$(RuntimeIdentifier)' != '' and !$([MSBuild]::IsOSPlatform('FreeBSD'))">
     <PublishSingleFile Condition="'$(PublishAot)' != 'true'">true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract Condition="'$(PublishAot)' != 'true'">true</IncludeNativeLibrariesForSelfExtract>
-    <PublishReadyToRun Condition="'$(PublishAot)' != 'true'">true</PublishReadyToRun>
-    <PublishReadyToRunComposite Condition="'$(PublishAot)' != 'true'">true</PublishReadyToRunComposite>
-    <EnableCompressionInSingleFile Condition="'$(PublishAot)' != 'true'">true</EnableCompressionInSingleFile>
+    <PublishReadyToRun Condition="'$(PublishAot)' != 'true' and '$(Configuration)' != 'Debug'">true</PublishReadyToRun>
+    <PublishReadyToRunComposite Condition="'$(PublishAot)' != 'true' and '$(Configuration)' != 'Debug'">true</PublishReadyToRunComposite>
+    <EnableCompressionInSingleFile Condition="'$(PublishAot)' != 'true' and '$(Configuration)' != 'Debug'">true</EnableCompressionInSingleFile>
     <SelfContained>true</SelfContained>
   </PropertyGroup>
 
@@ -57,7 +57,8 @@ SPDX-License-Identifier: MPL-2.0
   </ItemGroup>
 
   <ItemGroup>
-    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="9" />
+    <RuntimeHostConfigurationOption Include="System.GC.RetainVM" Value="false" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(PublishAot)' == 'true'">

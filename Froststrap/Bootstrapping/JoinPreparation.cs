@@ -21,13 +21,22 @@ internal sealed class JoinPreparation(GameJoinData joinData, Func<IBootstrapperD
         AppStorageManager.Apply();
 
         if (joinData.JoinType == GameJoinType.Unknown)
-            App.Logger.Warn("Unable to get join data");
+            App.Logger.Info("Unable to get join data");
 
         App.Logger.Info($"Join Type: {joinData.JoinType}");
         App.Logger.Info($"Join Origin: {joinData.JoinOrigin ?? "null"}");
         App.Logger.Info($"Place ID: {joinData.PlaceId?.ToString(CultureInfo.InvariantCulture) ?? "null"}");
         App.Logger.Info($"Job ID: {joinData.JobId ?? "null"}");
         App.Logger.Info($"Access Code: {joinData.AccessCode ?? "null"}");
+
+        try
+        {
+            await Integrations.AccountManager.AvatarOutfitService.ApplyForPlaceAsync(joinData.PlaceId);
+        }
+        catch (Exception ex)
+        {
+            App.Logger.Warn($"Failed to change avatar: {ex.Message}");
+        }
 
         if (launchCommandLine.StartsWith("roblox://", StringComparison.Ordinal))
         {

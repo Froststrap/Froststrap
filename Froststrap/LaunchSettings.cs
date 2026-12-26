@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 using Froststrap.Cli;
+using Froststrap.Integrations.Discord;
 using NLog;
 
 namespace Froststrap
@@ -23,11 +24,12 @@ namespace Froststrap
         public LaunchFlag GameShortcutFlag { get; } = new();
         public LaunchFlag ConsoleFlag { get; } = new();
         public LaunchFlag NoGpuFlag { get; } = new();
+        public LaunchFlag DiscordJoinFlag { get; } = new();
 
 #if DEBUG
         public static bool BypassUpdateCheck => true;
 #else
-        public static bool BypassUpdateCheck => BackgroundUpdate.IsCurrentProcess;
+        public static bool BypassUpdateCheck => BackgroundUpdate.IsCurrentProcess || App.LaunchSettings.DiscordJoinFlag.Active;
 #endif
 
         public bool Silent { get; set; }
@@ -63,6 +65,7 @@ namespace Froststrap
             SettingsFlag.Active = cli.Settings;
             NoLaunchFlag.Active = cli.NoLaunch;
             TestModeFlag.Active = cli.TestMode;
+            DiscordJoinFlag.Active = cli.DiscordJoin;
             UpgradeFlag.Active = cli.Upgrade;
             ForceFlag.Active = cli.Force;
             ConsoleFlag.Active = cli.ShowConsole;
@@ -112,7 +115,18 @@ namespace Froststrap
             {
                 string arg = targets[0];
 
-                if (arg.StartsWith("roblox:", StringComparison.OrdinalIgnoreCase)
+                // Handle Discord join URI (Linux: discord-<appId>://discordjoin?secret=...)
+                if (arg.Contains("discordjoin", StringComparison.OrdinalIgnoreCase) && arg.Contains("://", StringComparison.Ordinal))
+                {
+                    Logger.Info("Got Discord join URI argument");
+                    if (DiscordInvites.ParseJoinSecretFromUri(arg) is { } secret)
+                    {
+                        DiscordJoinFlag.Active = true;
+                        DiscordJoinFlag.Data = secret;
+                    }
+                    startIdx = 1;
+                }
+                else if (arg.StartsWith("roblox:", StringComparison.OrdinalIgnoreCase)
                     || arg.StartsWith("roblox-player:", StringComparison.OrdinalIgnoreCase))
                 {
                     Logger.Info("Got Roblox player argument");

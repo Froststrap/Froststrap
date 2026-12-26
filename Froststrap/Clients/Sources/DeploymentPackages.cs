@@ -33,7 +33,7 @@ internal sealed class DeploymentPackages(
 
         bool signedPackages = _source.HasPackageSignatures;
         string packageUrl = _source.GetPackageUrl(versionGuid, package.Name);
-        string robloxPackageLocation = Path.Combine(Paths.LocalAppData, "Roblox", "Downloads", package.Signature);
+        string robloxPackageLocation = Path.Combine(client.Install.SupportRoot ?? Path.Combine(Paths.LocalAppData, "Roblox"), "Downloads", package.Signature);
 
         if (File.Exists(package.DownloadPath))
         {

@@ -1,0 +1,719 @@
+<!--
+SPDX-FileCopyrightText: 2026 Froststrap
+
+SPDX-License-Identifier: MPL-2.0
+-->
+
+<UserControl
+    x:Class="Froststrap.UI.Elements.Settings.Pages.HomePage"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:Froststrap.UI.ViewModels.Settings"
+    xmlns:models="using:Froststrap.Models"
+    xmlns:controls="using:Froststrap.UI.Elements.Controls"
+    xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
+    xmlns:ui="using:FluentAvalonia.UI.Controls"
+    xmlns:utility="using:Froststrap.UI.Utility"
+    xmlns:overlay="using:Froststrap.UI.Elements.Overlay.Controls"
+    xmlns:resources="using:Froststrap.Localisation"
+    xmlns:settings="using:Froststrap.UI.Elements.Settings"
+    x:Name="RootPage"
+    x:DataType="vm:HomeViewModel">
+
+    <UserControl.Resources>
+
+        <!-- news card -->
+        <DataTemplate x:Key="NewsCardTemplate" x:DataType="vm:NewsCardViewModel">
+            <Border
+                Margin="2"
+                CornerRadius="14"
+                BorderThickness="2"
+                VerticalAlignment="Top"
+                BorderBrush="{Binding IsSelected, Converter={StaticResource NewsSelectionBorderConverter}}">
+                <Button
+                    Width="360"
+                    Margin="2,0"
+                    Padding="0"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    HorizontalContentAlignment="Stretch"
+                    VerticalAlignment="Top"
+                    ClickMode="Release"
+                    Command="{Binding #RootPage.((vm:HomeViewModel)DataContext).SelectNewsCommand}"
+                    CommandParameter="{Binding}">
+                    <Button.Styles>
+                        <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+                            <Setter Property="Background" Value="Transparent" />
+                        </Style>
+                    </Button.Styles>
+
+                    <controls:Card
+                        Height="310"
+                        Padding="0"
+                        CornerRadius="12"
+                        ClipToBounds="True">
+                        <Grid RowDefinitions="160,*,Auto">
+                            <!-- image -->
+                            <Border
+                                CornerRadius="12,12,0,0"
+                                ClipToBounds="True"
+                                Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                                <Image
+                                    utility:RemoteImage.SourceUrl="{Binding Entry.Image}"
+                                    Stretch="Uniform"
+                                    RenderOptions.BitmapInterpolationMode="HighQuality" />
+                            </Border>
+
+                            <StackPanel Grid.Row="1" Margin="16,12" Spacing="8">
+                                <!-- header with pinned badge -->
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <TextBlock
+                                        Text="{Binding Entry.Title}"
+                                        FontSize="16"
+                                        FontWeight="SemiBold"
+                                        TextTrimming="CharacterEllipsis"
+                                        VerticalAlignment="Center" />
+                                    <Border
+                                        Grid.Column="1"
+                                        IsVisible="{Binding Entry.Pinned}"
+                                        Padding="4,2"
+                                        CornerRadius="4"
+                                        Background="{DynamicResource SystemAccentColor}">
+                                        <TextBlock
+                                            Text="{x:Static resources:Strings.Menu_Home_Pinned}"
+                                            FontSize="10"
+                                            FontWeight="Bold"
+                                            Foreground="White" />
+                                    </Border>
+                                </Grid>
+
+                                <TextBlock
+                                    Text="{Binding Entry.Description}"
+                                    FontSize="12"
+                                    Opacity="0.7"
+                                    TextWrapping="Wrap"
+                                    MaxLines="3"
+                                    TextTrimming="CharacterEllipsis" />
+
+                                <!-- buttons -->
+                                <ItemsControl
+                                    IsVisible="{Binding Entry.HasButtons}"
+                                    ItemsSource="{Binding Entry.Buttons}"
+                                    Margin="0,4,0,0">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Orientation="Horizontal" Spacing="8" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="models:NewsButton">
+                                            <Panel>
+                                                <controls:IconButton
+                                                    IsVisible="{Binding Primary}"
+                                                    Classes="Primary"
+                                                    Command="{Binding #RootPage.((vm:HomeViewModel)DataContext).OpenNewsLinkCommand}"
+                                                    CommandParameter="{Binding Link}"
+                                                    Padding="12,6"
+                                                    FontSize="12"
+                                                    FontWeight="SemiBold"
+                                                    CornerRadius="6"
+                                                    Content="{Binding Name}" />
+                                                <controls:IconButton
+                                                    IsVisible="{Binding !Primary}"
+                                                    Command="{Binding #RootPage.((vm:HomeViewModel)DataContext).OpenNewsLinkCommand}"
+                                                    CommandParameter="{Binding Link}"
+                                                    Padding="12,6"
+                                                    FontSize="12"
+                                                    FontWeight="SemiBold"
+                                                    CornerRadius="6"
+                                                    Content="{Binding Name}" />
+                                            </Panel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+
+                            <!-- timestamp -->
+                            <TextBlock
+                                Grid.Row="2"
+                                Text="{Binding Entry.Timestamp, Converter={StaticResource UnixTimeToRelativeConverter}}"
+                                FontSize="10"
+                                Opacity="0.5"
+                                Margin="16,0,16,10"
+                                HorizontalAlignment="Right" />
+                        </Grid>
+                    </controls:Card>
+                </Button>
+            </Border>
+        </DataTemplate>
+
+        <!-- friend bubble -->
+        <DataTemplate x:Key="FriendTemplate" x:DataType="vm:FriendItem">
+            <Button
+                Width="104"
+                Margin="4,0"
+                Padding="0"
+                Background="Transparent"
+                BorderThickness="0"
+                HorizontalContentAlignment="Center"
+                VerticalAlignment="Top"
+                ClickMode="Release">
+                <Button.Styles>
+                    <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+                        <Setter Property="Background" Value="Transparent" />
+                    </Style>
+                </Button.Styles>
+
+                <Button.Flyout>
+                    <Flyout Placement="Bottom">
+                        <StackPanel Width="240" Spacing="8">
+                            <!-- in game: game info + join -->
+                            <StackPanel IsVisible="{Binding IsInGame}" Spacing="8">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                    <Border
+                                        Width="40"
+                                        Height="40"
+                                        CornerRadius="6"
+                                        ClipToBounds="True"
+                                        Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                                        <Image
+                                            utility:RemoteImage.SourceUrl="{Binding GameIconUrl}"
+                                            Stretch="UniformToFill"
+                                            RenderOptions.BitmapInterpolationMode="MediumQuality" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock
+                                            Text="{Binding PlayingText}"
+                                            FontSize="11"
+                                            Opacity="0.7"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <TextBlock
+                                            Text="{Binding GameName}"
+                                            FontWeight="SemiBold"
+                                            TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <controls:IconButton
+                                    Command="{Binding #RootPage.((vm:HomeViewModel)DataContext).JoinFriendCommand}"
+                                    CommandParameter="{Binding}"
+                                    IsEnabled="{Binding CanJoin}"
+                                    Icon="Play"
+                                    Content="{x:Static resources:Strings.Menu_Home_Join}"
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Center"
+                                    Classes="Primary" />
+                            </StackPanel>
+
+                            <!-- not in game -->
+                            <StackPanel IsVisible="{Binding !IsInGame}" Spacing="2">
+                                <TextBlock
+                                    Text="{Binding DisplayName}"
+                                    FontWeight="SemiBold"
+                                    TextTrimming="CharacterEllipsis" />
+                                <TextBlock
+                                    Text="{Binding SubText}"
+                                    FontSize="11"
+                                    Opacity="0.6" />
+                            </StackPanel>
+
+                            <controls:IconButton
+                                Command="{Binding #RootPage.((vm:HomeViewModel)DataContext).ViewFriendProfileCommand}"
+                                CommandParameter="{Binding}"
+                                Icon="ExternalLink"
+                                Content="{x:Static resources:Strings.Menu_Home_ViewProfile}"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Center" />
+                        </StackPanel>
+                    </Flyout>
+                </Button.Flyout>
+
+                <StackPanel Spacing="4" HorizontalAlignment="Center">
+                    <Panel Width="90" Height="90">
+                        <Border
+                            CornerRadius="45"
+                            ClipToBounds="True"
+                            Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                            <Image
+                                utility:RemoteImage.SourceUrl="{Binding AvatarUrl}"
+                                Stretch="UniformToFill"
+                                RenderOptions.BitmapInterpolationMode="HighQuality" />
+                        </Border>
+
+                        <!-- in game badge -->
+                        <Border
+                            IsVisible="{Binding IsInGame}"
+                            Width="26"
+                            Height="26"
+                            CornerRadius="13"
+                            Background="#22C55E"
+                            BorderBrush="{DynamicResource SolidBackgroundFillColorBaseBrush}"
+                            BorderThickness="2"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Bottom">
+                            <ic:Lucide
+                                Icon="Gamepad2"
+                                Height="14"
+                                Width="14"
+                                Foreground="White"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center" />
+                        </Border>
+
+                        <!-- online badge -->
+                        <Border
+                            IsVisible="{Binding IsOnlineNotInGame}"
+                            Width="20"
+                            Height="20"
+                            CornerRadius="10"
+                            Background="#3B82F6"
+                            BorderBrush="{DynamicResource SolidBackgroundFillColorBaseBrush}"
+                            BorderThickness="3"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Bottom" />
+                    </Panel>
+
+                    <TextBlock
+                        Text="{Binding DisplayName}"
+                        FontSize="12"
+                        FontWeight="SemiBold"
+                        TextAlignment="Center"
+                        TextTrimming="CharacterEllipsis"
+                        HorizontalAlignment="Center" />
+                    <TextBlock
+                        Text="{Binding SubText}"
+                        FontSize="11"
+                        Opacity="0.6"
+                        TextAlignment="Center"
+                        TextTrimming="CharacterEllipsis"
+                        HorizontalAlignment="Center" />
+                </StackPanel>
+            </Button>
+        </DataTemplate>
+
+        <!-- continue playing card -->
+        <DataTemplate x:Key="RecentGameTemplate" x:DataType="models:QuickPlayGameItem">
+            <controls:GameCard />
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <UserControl.Styles>
+        <Style Selector="Border.ProfileBadge">
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.ProfileBadge TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid>
+        <ScrollViewer
+            HorizontalScrollBarVisibility="Disabled"
+            VerticalScrollBarVisibility="Hidden"
+            IsVisible="{Binding !IsGamePageOpen}">
+            <StackPanel Margin="14,10" Spacing="20">
+
+            <!-- profile -->
+            <Border
+                IsVisible="{Binding IsLoggedIn}"
+                CornerRadius="14"
+                ClipToBounds="True"
+                Background="{DynamicResource ControlFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                BorderThickness="1">
+                <Grid RowDefinitions="160,Auto">
+                    <Border Grid.Row="0" ClipToBounds="True" Background="Transparent">
+                        <Panel>
+                            <Image
+                                utility:RemoteImage.SourceUrl="{Binding ProfileAvatarUrl}"
+                                Height="160"
+                                Stretch="Uniform"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Bottom"
+                                IsVisible="{Binding !HasAvatarModel}"
+                                RenderOptions.BitmapInterpolationMode="HighQuality" />
+                            <controls:Avatar3DView
+                                Model="{Binding AvatarModel}"
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Stretch"
+                                IsVisible="{Binding HasAvatarModel}" />
+                        </Panel>
+                    </Border>
+
+                    <Grid Grid.Row="1" Margin="20,0,20,16" ColumnDefinitions="Auto,*">
+                        <Border
+                            Grid.Column="0"
+                            Width="108"
+                            Height="108"
+                            CornerRadius="54"
+                            Margin="0,-54,18,0"
+                            VerticalAlignment="Top"
+                            ClipToBounds="True"
+                            Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                            BorderBrush="{DynamicResource SystemAccentColor}"
+                            BorderThickness="3">
+                            <Panel>
+                                <ic:Lucide
+                                    Icon="User"
+                                    Height="40"
+                                    Width="40"
+                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    IsVisible="{Binding ProfileHeadshotUrl, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                                <Image
+                                    utility:RemoteImage.SourceUrl="{Binding ProfileHeadshotUrl}"
+                                    Stretch="UniformToFill"
+                                    IsVisible="{Binding ProfileHeadshotUrl, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                    RenderOptions.BitmapInterpolationMode="HighQuality" />
+                            </Panel>
+                        </Border>
+
+                        <StackPanel Grid.Column="1" Margin="0,6,0,0" Spacing="4">
+                            <TextBlock
+                                Text="{Binding ProfileDisplayName}"
+                                FontSize="24"
+                                FontWeight="Bold"
+                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                TextTrimming="CharacterEllipsis" />
+                            <TextBlock
+                                Text="{Binding ProfileUsername}"
+                                FontSize="14"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                TextTrimming="CharacterEllipsis" />
+                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
+                                <Border Classes="ProfileBadge">
+                                    <TextBlock Text="{Binding FriendsBadgeText}" />
+                                </Border>
+                                <Border Classes="ProfileBadge">
+                                    <TextBlock Text="{Binding FollowersBadgeText}" />
+                                </Border>
+                                <Border Classes="ProfileBadge">
+                                    <TextBlock Text="{Binding FollowingBadgeText}" />
+                                </Border>
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <Border
+                IsVisible="{Binding !IsLoggedIn}"
+                Padding="20"
+                CornerRadius="14"
+                Background="{DynamicResource ControlFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                BorderThickness="1">
+                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center">
+                    <ic:Lucide
+                        Icon="User"
+                        Height="20"
+                        Width="20"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        VerticalAlignment="Center" />
+                    <TextBlock
+                        Text="{x:Static resources:Strings.Menu_AccountSelector_NotLoggedIn}"
+                        FontSize="13"
+                        FontWeight="SemiBold"
+                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                        VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+
+            <!-- news -->
+            <StackPanel Spacing="10" IsVisible="{Binding HasNews}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock
+                        Text="{x:Static resources:Strings.Menu_Home_News}"
+                        FontSize="18"
+                        FontWeight="SemiBold" />
+                </StackPanel>
+
+                <!-- hero preview -->
+                <Border
+                    Height="280"
+                    CornerRadius="12"
+                    ClipToBounds="True"
+                    Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                    <Panel>
+                        <Image
+                            utility:RemoteImage.SourceUrl="{Binding SelectedNewsCard.Entry.Image}"
+                            Stretch="UniformToFill"
+                            RenderOptions.BitmapInterpolationMode="HighQuality" />
+
+                        <!-- bottom fade overlay -->
+                        <Border VerticalAlignment="Bottom" Height="168">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                                    <GradientStop Color="#00000000" Offset="0" />
+                                    <GradientStop Color="#99000000" Offset="0.35" />
+                                    <GradientStop Color="#F2000000" Offset="0.65" />
+                                    <GradientStop Color="#FF000000" Offset="1" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <StackPanel Margin="16,0,60,12" VerticalAlignment="Bottom" Spacing="6">
+                                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                                    <TextBlock
+                                        Text="{Binding SelectedNewsCard.Entry.Title}"
+                                        FontSize="18"
+                                        FontWeight="Bold"
+                                        TextTrimming="CharacterEllipsis" />
+                                    <Border
+                                        IsVisible="{Binding SelectedNewsCard.Entry.Pinned}"
+                                        Padding="4,2"
+                                        CornerRadius="4"
+                                        Background="{DynamicResource SystemAccentColor}"
+                                        VerticalAlignment="Center">
+                                        <TextBlock
+                                            Text="{x:Static resources:Strings.Menu_Home_Pinned}"
+                                            FontSize="10"
+                                            FontWeight="Bold"
+                                            Foreground="White" />
+                                    </Border>
+                                </StackPanel>
+                                <TextBlock
+                                    Text="{Binding SelectedNewsCard.Entry.Description}"
+                                    FontSize="12"
+                                    Opacity="0.85"
+                                    TextWrapping="Wrap"
+                                    TextAlignment="Center"
+                                    MaxLines="2"
+                                    TextTrimming="CharacterEllipsis"
+                                    HorizontalAlignment="Center" />
+                                <ItemsControl
+                                    IsVisible="{Binding SelectedNewsCard.Entry.HasButtons}"
+                                    ItemsSource="{Binding SelectedNewsCard.Entry.Buttons}"
+                                    HorizontalAlignment="Center"
+                                    Margin="44,4,0,0">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="models:NewsButton">
+                                            <controls:IconButton
+                                                Classes.Primary="{Binding Primary}"
+                                                Command="{Binding #RootPage.((vm:HomeViewModel)DataContext).OpenNewsLinkCommand}"
+                                                CommandParameter="{Binding Link}"
+                                                MinWidth="120"
+                                                Height="32"
+                                                Padding="12,0"
+                                                FontSize="12"
+                                                FontWeight="SemiBold"
+                                                CornerRadius="6"
+                                                HorizontalContentAlignment="Center"
+                                                VerticalContentAlignment="Center"
+                                                VerticalAlignment="Center"
+                                                Content="{Binding Name}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock
+                                    Text="{Binding SelectedNewsCard.Entry.Timestamp, Converter={StaticResource UnixTimeToRelativeConverter}}"
+                                    FontSize="10"
+                                    Opacity="0.6"
+                                    HorizontalAlignment="Right" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- arrows -->
+                        <controls:IconButton
+                            Visual.ZIndex="2"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Center"
+                            Margin="12,0,0,0"
+                            Width="36"
+                            Height="36"
+                            Padding="0"
+                            HorizontalContentAlignment="Center"
+                            VerticalContentAlignment="Center"
+                            IconSize="18"
+                            Icon="ChevronLeft"
+                            Classes="Primary"
+                            CornerRadius="8"
+                            Command="{Binding PreviousNewsCommand}"
+                            IsEnabled="{Binding CanPreviousNews}"
+                            ToolTip.Tip="Previous" />
+                        <controls:IconButton
+                            Visual.ZIndex="2"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            Margin="0,0,12,0"
+                            Width="36"
+                            Height="36"
+                            Padding="0"
+                            HorizontalContentAlignment="Center"
+                            VerticalContentAlignment="Center"
+                            IconSize="18"
+                            Icon="ChevronRight"
+                            Classes="Primary"
+                            CornerRadius="8"
+                            Command="{Binding NextNewsCommand}"
+                            IsEnabled="{Binding CanNextNews}"
+                            ToolTip.Tip="Next" />
+                    </Panel>
+                </Border>
+
+                <!-- strip -->
+                <Grid MinHeight="334">
+                    <ScrollViewer
+                        HorizontalScrollBarVisibility="Auto"
+                        VerticalScrollBarVisibility="Disabled"
+                        Margin="0,4,0,0">
+                        <ItemsControl
+                            ItemsSource="{Binding News}"
+                            ItemTemplate="{StaticResource NewsCardTemplate}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                    </ScrollViewer>
+
+                    <ui:FAProgressRing
+                        IsVisible="{Binding IsNewsLoading}"
+                        IsActive="{Binding IsNewsLoading}"
+                        Width="40"
+                        Height="40"
+                        IsHitTestVisible="False"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Foreground="{DynamicResource SystemAccentColor}" />
+                </Grid>
+            </StackPanel>
+
+            <!-- friends -->
+            <StackPanel Spacing="10">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock
+                        Text="{x:Static resources:Strings.Menu_Home_Friends}"
+                        FontSize="18"
+                        FontWeight="SemiBold" />
+                    <TextBlock
+                        Text="{Binding FriendCount, StringFormat='({0})'}"
+                        FontSize="18"
+                        FontWeight="SemiBold"
+                        IsVisible="{Binding HasFriends}" />
+                    <TextBlock
+                        Text="{Binding OnlineText}"
+                        FontSize="12"
+                        Opacity="0.6"
+                        VerticalAlignment="Center"
+                        IsVisible="{Binding HasFriends}" />
+                </StackPanel>
+
+                <Grid MinHeight="140">
+                    <ScrollViewer
+                        HorizontalScrollBarVisibility="Hidden"
+                        VerticalScrollBarVisibility="Disabled">
+                        <ItemsControl
+                            ItemsSource="{Binding Friends}"
+                            ItemTemplate="{StaticResource FriendTemplate}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                    </ScrollViewer>
+
+                    <StackPanel
+                        IsVisible="{Binding ShowFriendsEmpty}"
+                        IsHitTestVisible="False"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center">
+                        <TextBlock
+                            IsVisible="{Binding IsLoggedIn}"
+                            Text="{x:Static resources:Strings.Menu_Home_NoFriends}"
+                            Opacity="0.6"
+                            HorizontalAlignment="Center" />
+                        <TextBlock
+                            IsVisible="{Binding !IsLoggedIn}"
+                            Text="{x:Static resources:Strings.Menu_Home_LoginFriends}"
+                            Opacity="0.6"
+                            HorizontalAlignment="Center" />
+                    </StackPanel>
+
+                    <ui:FAProgressRing
+                        IsVisible="{Binding IsFriendsLoading}"
+                        IsActive="{Binding IsFriendsLoading}"
+                        Width="40"
+                        Height="40"
+                        IsHitTestVisible="False"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Foreground="{DynamicResource SystemAccentColor}" />
+                </Grid>
+            </StackPanel>
+
+            <!-- continue playing -->
+            <StackPanel Spacing="10">
+                <TextBlock
+                    Text="{x:Static resources:Strings.Menu_Home_ContinuePlaying}"
+                    FontSize="18"
+                    FontWeight="SemiBold" />
+
+                <Grid MinHeight="200">
+                    <ScrollViewer
+                        Margin="{x:Static controls:GameCard.PopOverhangOffset}"
+                        HorizontalScrollBarVisibility="Disabled"
+                        VerticalScrollBarVisibility="Disabled">
+                        <ItemsControl
+                            ItemsSource="{Binding RecentGames}"
+                            ItemTemplate="{StaticResource RecentGameTemplate}"
+                            Padding="{x:Static controls:GameCard.PopOverhang}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                    </ScrollViewer>
+
+                    <StackPanel
+                        IsVisible="{Binding ShowRecentEmpty}"
+                        IsHitTestVisible="False"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center">
+                        <TextBlock
+                            IsVisible="{Binding IsLoggedIn}"
+                            Text="{x:Static resources:Strings.Menu_Home_NoRecent}"
+                            Opacity="0.6"
+                            HorizontalAlignment="Center" />
+                        <TextBlock
+                            IsVisible="{Binding !IsLoggedIn}"
+                            Text="{x:Static resources:Strings.Menu_Home_LoginRecent}"
+                            Opacity="0.6"
+                            HorizontalAlignment="Center" />
+                    </StackPanel>
+
+                    <ui:FAProgressRing
+                        IsVisible="{Binding IsRecentLoading}"
+                        IsActive="{Binding IsRecentLoading}"
+                        Width="40"
+                        Height="40"
+                        IsHitTestVisible="False"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Foreground="{DynamicResource SystemAccentColor}" />
+                </Grid>
+            </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <overlay:GamePageView
+            x:Name="GamePage"
+            IsVisible="{Binding #RootPage.((vm:HomeViewModel)DataContext).IsGamePageOpen}" />
+    </Grid>
+</UserControl>

@@ -2,7 +2,14 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-using Froststrap.Models.RobloxApi;
+using System.Text.Json.Serialization;
+using Froststrap.Integrations.OverlayModules;
+using Froststrap.Models.APIs.Roblox;
+using Froststrap.Models.APIs.RobloxParty;
+using Froststrap.Models.APIs.RobloxParty.Events;
+using Froststrap.Models.APIs.RealtimeMessaging;
+using Froststrap.RobloxInterfaces;
+using Froststrap.Services;
 
 namespace Froststrap
 {
@@ -32,10 +39,13 @@ namespace Froststrap
     [JsonSerializable(typeof(FontFace))]
     [JsonSerializable(typeof(RobloxCookies))]
     [JsonSerializable(typeof(AuthenticatedUser))]
+    [JsonSerializable(typeof(ApiPageResponse<PrivateServerEntry>))]
     [JsonSerializable(typeof(AccountManagerData))]
     [JsonSerializable(typeof(ApiArrayResponse<ThumbnailResponse>))]
     [JsonSerializable(typeof(ApiArrayResponse<GameDetailResponse>))]
     [JsonSerializable(typeof(UserPresenceResponse))]
+    [JsonSerializable(typeof(UserSettingsResponse))]
+    [JsonSerializable(typeof(UserDetailsBatchRequest))]
     [JsonSerializable(typeof(UserPresence))]
     [JsonSerializable(typeof(Message))]
     [JsonSerializable(typeof(RichPresence))]
@@ -64,6 +74,8 @@ namespace Froststrap
     [JsonSerializable(typeof(ThumbnailResponse))]
     [JsonSerializable(typeof(GameDetailResponse))]
     [JsonSerializable(typeof(UniverseIdResponse))]
+    [JsonSerializable(typeof(OutfitPageResponse))]
+    [JsonSerializable(typeof(List<PlaceDetailsResponse>))]
     [JsonSerializable(typeof(GradientStops))]
     [JsonSerializable(typeof(GradientExport))]
     [JsonSerializable(typeof(VersionCacheEntry))]
@@ -74,6 +86,47 @@ namespace Froststrap
     [JsonSerializable(typeof(JoinGameInstanceRequest))]
     [JsonSerializable(typeof(OmniRecommendationRequest))]
     [JsonSerializable(typeof(FetchResult))]
+    [JsonSerializable(typeof(Froststrap.UI.ViewModels.Settings.FriendsListResponse))]
+    [JsonSerializable(typeof(Froststrap.UI.ViewModels.Settings.HeadshotResponse))]
+    [JsonSerializable(typeof(Froststrap.UI.ViewModels.Settings.UserIdsRequest))]
+    [JsonSerializable(typeof(Froststrap.UI.ViewModels.Settings.UsersListResponse))]
+    [JsonSerializable(typeof(Froststrap.Models.NewsFile))]
+    [JsonSerializable(typeof(Froststrap.Models.NewsEntry))]
+    [JsonSerializable(typeof(Froststrap.Models.NewsButton))]
+    [JsonSerializable(typeof(JsonElement))]
+    [JsonSerializable(typeof(CloudTokenSet))]
+    [JsonSerializable(typeof(OverlayNotes))]
+    [JsonSerializable(typeof(ConversationsPage))]
+    [JsonSerializable(typeof(UserMessagesPage))]
+    [JsonSerializable(typeof(PrivateServerDetails))]
+    [JsonSerializable(typeof(FriendStatusResponse))]
+    [JsonSerializable(typeof(FriendFindResponse))]
+    [JsonSerializable(typeof(ApiArrayResponse<FriendResponse>))]
+    [JsonSerializable(typeof(ApiPageResponse<GameServerResponse>))]
+    [JsonSerializable(typeof(ApiArrayResponse<BadgeAwardedDate>))]
+    [JsonSerializable(typeof(ApiArrayResponse<GetUserResponse>))]
+    [JsonSerializable(typeof(SignalrMessage))]
+    [JsonSerializable(typeof(ChannelMarkedRead))]
+    [JsonSerializable(typeof(ChannelMetadataUpdate))]
+    [JsonSerializable(typeof(MessageEvent))]
+    [JsonSerializable(typeof(List<PresenceNotification>))]
+    [JsonSerializable(typeof(FriendshipNotification))]
+    [JsonSerializable(typeof(PrivateServerUpdateRequest))]
+    [JsonSerializable(typeof(PrivateServerPermissionsUpdateRequest))]
+    [JsonSerializable(typeof(ConversationPayload))]
+    [JsonSerializable(typeof(MessagesContents))]
+    [JsonSerializable(typeof(MarkConversationsReadRequest))]
+    [JsonSerializable(typeof(ApiArrayResponse<GameVotesResponse>))]
+    [JsonSerializable(typeof(ApiArrayResponse<PrivateServerUser>))]
+    [JsonSerializable(typeof(ApiPageResponse<BadgeResponse>))]
+    [JsonSerializable(typeof(ApiPageResponse<FavoriteGameData>))]
+    [JsonSerializable(typeof(ApiPageResponse<SubplaceData>))]
+    [JsonSerializable(typeof(OmniUserSearchResponse))]
+    [JsonSerializable(typeof(ApiArrayResponse<SocialLink>))]
+    [JsonSerializable(typeof(ApiArrayResponse<GameThumbnailResponse>))]
+    [JsonSerializable(typeof(GameFavoritesRequest))]
+    [JsonSerializable(typeof(Froststrap.UI.ViewModels.Settings.ProfileCountResponse))]
+    [JsonSerializable(typeof(Avatar3DManifest))]
     internal partial class JsonContext : JsonSerializerContext
     {
     }

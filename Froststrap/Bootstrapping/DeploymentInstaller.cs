@@ -240,6 +240,7 @@ internal sealed class DeploymentInstaller(
         MigrateCompatibilityFlags();
 
         context.AppData.DistributionState.VersionGuid = context.VersionGuid;
+        context.AppData.DistributionState.DistributorType = context.Client.Layout.Distributor;
 
         context.AppData.DistributionState.PackageHashes.Clear();
 

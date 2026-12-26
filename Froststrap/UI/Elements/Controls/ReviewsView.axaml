@@ -1,0 +1,179 @@
+<!--
+SPDX-FileCopyrightText: 2026 Froststrap
+
+SPDX-License-Identifier: MPL-2.0
+-->
+
+<UserControl
+    x:Class="Froststrap.UI.Elements.Controls.ReviewsView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
+    xmlns:resources="using:Froststrap.Localisation"
+    xmlns:ui="using:FluentAvalonia.UI.Controls"
+    xmlns:utility="using:Froststrap.UI.Utility"
+    xmlns:vm="clr-namespace:Froststrap.UI.ViewModels.Dialogs"
+    x:Name="RootReviews"
+    x:DataType="vm:RoReviewsViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.author">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="TextBlock.body">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="TextBlock.meta">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Opacity" Value="0.55" />
+        </Style>
+        <Style Selector="Button.vote">
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="Button.vote TextBlock">
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="*,Auto">
+        <Grid Grid.Row="0">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                          VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding Reviews}" Padding="10">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:RoReviewItemViewModel">
+                            <Border Padding="12" Margin="0,2" Background="#33000000" CornerRadius="8">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                    <Border Width="32" Height="32" CornerRadius="16"
+                                            Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                            ClipToBounds="True" VerticalAlignment="Top">
+                                        <Image utility:RemoteImage.SourceUrl="{Binding AvatarUrl}"
+                                               Stretch="UniformToFill" />
+                                    </Border>
+
+                                    <StackPanel Grid.Column="1" Spacing="4">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Classes="author" Text="{Binding AuthorName}" />
+                                            <TextBlock Classes="meta" Grid.Column="1" Text="{Binding Timestamp}" />
+                                        </Grid>
+                                        <TextBlock Classes="body" Text="{Binding DisplayContent}" />
+                                        <TextBlock Classes="meta"
+                                                   Text="{x:Static resources:Strings.RoReviews_Edited}"
+                                                   IsVisible="{Binding IsEdited}" />
+                                        <StackPanel Orientation="Horizontal" Spacing="4" Margin="-8,2,0,0">
+                                            <Button Classes="vote" Command="{Binding UpvoteCommand}"
+                                                    IsEnabled="{Binding #RootReviews.DataContext.IsAuthenticated}">
+                                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                                    <ic:Lucide Icon="ThumbsUp" Width="13" Height="13" />
+                                                    <TextBlock Text="{Binding Upvotes}" />
+                                                </StackPanel>
+                                            </Button>
+                                            <Button Classes="vote" Command="{Binding DownvoteCommand}"
+                                                    IsEnabled="{Binding #RootReviews.DataContext.IsAuthenticated}">
+                                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                                    <ic:Lucide Icon="ThumbsDown" Width="13" Height="13" />
+                                                    <TextBlock Text="{Binding Downvotes}" />
+                                                </StackPanel>
+                                            </Button>
+                                        </StackPanel>
+
+                                        <ItemsControl ItemsSource="{Binding Replies}" Margin="0,6,0,0">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:RoReviewItemViewModel">
+                                                    <Border Padding="10" Margin="0,2" Background="#22000000" CornerRadius="6">
+                                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                                            <Border Width="24" Height="24" CornerRadius="12"
+                                                                    Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                                                    ClipToBounds="True" VerticalAlignment="Top">
+                                                                <Image utility:RemoteImage.SourceUrl="{Binding AvatarUrl}"
+                                                                       Stretch="UniformToFill" />
+                                                            </Border>
+                                                            <StackPanel Grid.Column="1" Spacing="4">
+                                                                <Grid ColumnDefinitions="*,Auto">
+                                                                    <TextBlock Classes="author" Text="{Binding AuthorName}" />
+                                                                    <TextBlock Classes="meta" Grid.Column="1" Text="{Binding Timestamp}" />
+                                                                </Grid>
+                                                                <TextBlock Classes="body" Text="{Binding DisplayContent}" />
+                                                                <TextBlock Classes="meta"
+                                                                           Text="{x:Static resources:Strings.RoReviews_Edited}"
+                                                                           IsVisible="{Binding IsEdited}" />
+                                                                <StackPanel Orientation="Horizontal" Spacing="4" Margin="-8,2,0,0">
+                                                                    <Button Classes="vote" Command="{Binding UpvoteCommand}"
+                                                                            IsEnabled="{Binding #RootReviews.DataContext.IsAuthenticated}">
+                                                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                                                            <ic:Lucide Icon="ThumbsUp" Width="13" Height="13" />
+                                                                            <TextBlock Text="{Binding Upvotes}" />
+                                                                        </StackPanel>
+                                                                    </Button>
+                                                                    <Button Classes="vote" Command="{Binding DownvoteCommand}"
+                                                                            IsEnabled="{Binding #RootReviews.DataContext.IsAuthenticated}">
+                                                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                                                            <ic:Lucide Icon="ThumbsDown" Width="13" Height="13" />
+                                                                            <TextBlock Text="{Binding Downvotes}" />
+                                                                        </StackPanel>
+                                                                    </Button>
+                                                                </StackPanel>
+                                                            </StackPanel>
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <ui:FAProgressRing IsVisible="{Binding IsLoading}" IsActive="{Binding IsLoading}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Width="40" Height="40" />
+        </Grid>
+
+        <Border Grid.Row="1"
+                IsVisible="{Binding IsAuthenticated}"
+                Margin="10,0,10,10"
+                Padding="8"
+                Background="#33000000"
+                BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="8">
+            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                <TextBox Grid.ColumnSpan="2"
+                         Text="{Binding Draft, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                         AcceptsReturn="True"
+                         TextWrapping="Wrap"
+                         MinHeight="52"
+                         MaxLength="8000"
+                         FontSize="13"
+                         PlaceholderText="{x:Static resources:Strings.RoReviews_InputWatermark}"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         KeyDown="DraftKeyDown" />
+                <TextBlock Grid.Row="1" Classes="meta" VerticalAlignment="Center" Margin="4,0,0,0"
+                           Text="{Binding CharacterCount, StringFormat='{}{0}/8000'}" />
+                <Button Grid.Row="1" Grid.Column="1"
+                        Command="{Binding SubmitCommand}"
+                        Width="30" Height="30" Padding="0"
+                        Classes="accent"
+                        ToolTip.Tip="{x:Static resources:Strings.RoReviews_Submit}">
+                    <ic:Lucide Icon="ArrowRight" Width="16" Height="16" />
+                </Button>
+            </Grid>
+        </Border>
+
+        <Button Grid.Row="1"
+                IsVisible="{Binding !IsAuthenticated}"
+                Content="{x:Static resources:Strings.RoReviews_AuthorizeToSend}"
+                Command="{Binding AuthorizeCommand}"
+                Classes="accent"
+                HorizontalAlignment="Stretch"
+                Margin="10,0,10,10" />
+    </Grid>
+</UserControl>

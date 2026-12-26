@@ -14,7 +14,7 @@ using System.Windows.Input;
 
 namespace Froststrap.UI.ViewModels.Settings;
 
-internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDisposable
+internal abstract class ChannelViewModel : NotifyPropertyChangedViewModel, IDisposable
 {
     protected override string[] LocalizedProperties => [nameof(UpdateStatus), nameof(PlayerInfoLoadingText), nameof(StudioInfoLoadingText)];
 
@@ -24,11 +24,16 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
     private CancellationTokenSource? _playerHashCts;
     private bool _disposed;
     private bool _isMoving;
+    private readonly bool _loadPlayer;
 
-    public ChannelViewModel()
+    protected ChannelViewModel(bool loadPlayer, bool loadStudio)
     {
-        _ = LoadChannelDeployInfo(App.Settings.Prop.PlayerChannel, false);
-        _ = LoadChannelDeployInfo(App.Settings.Prop.StudioChannel, true);
+        _loadPlayer = loadPlayer;
+
+        if (loadPlayer)
+            _ = LoadChannelDeployInfo(App.Settings.Prop.PlayerChannel, false);
+        if (loadStudio)
+            _ = LoadChannelDeployInfo(App.Settings.Prop.StudioChannel, true);
 
         BrowsePlayerVersionHashCommand = new AsyncRelayCommand<object?>(BrowsePlayerVersionHashAsync);
         BrowseStudioVersionHashCommand = new AsyncRelayCommand<object?>(BrowseStudioVersionHashAsync);
@@ -39,6 +44,7 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
 
         App.SyncForceReinstallFromDisk();
         App.ForceReinstallChanged += OnForceReinstallChanged;
+        App.ClientRuntimesChanged += OnPlayerRuntimeChanged;
     }
 
     public bool AutomaticUpdatesEnabled
@@ -217,7 +223,7 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
             if (ValidateDomain(value))
                 App.Settings.Prop.RobloxDomain = value;
             else
-                _ = Frontend.ShowMessageBox(Strings.Menu_Deployment_DomainValidation, MessageBoxImage.Warning, MessageBoxButton.OK);
+                _ = Frontend.ShowMessageBox(Strings.Menu_Channel_RobloxDomain_InvalidDomain, MessageBoxImage.Warning, MessageBoxButton.OK);
         }
     }
 
@@ -233,6 +239,49 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
                 App.LaunchSettings.TestModeFlag.Active = value;
                 OnPropertyChanged(nameof(TestModeEnabled));
             }
+        }
+    }
+
+
+    public static List<string> ClientDistributions => Distributions.GetDistributions();
+
+    private string _selectedDistribution = Distributions.ClientDistributions[App.Settings.Prop.DistributorType];
+
+    public string SelectedDistribution
+    {
+        get => _selectedDistribution;
+        set
+        {
+            string previous = _selectedDistribution;
+
+            if (value == previous)
+                return;
+
+            DistributorType distributor = Distributions.GetDistributionFromName(value);
+
+            _selectedDistribution = value;
+            OnPropertyChanged(nameof(SelectedDistribution));
+
+            _ = Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(async () =>
+            {
+                if (distributor == DistributorType.VNGGames)
+                {
+                    var result = await Frontend.ShowMessageBox(
+                        Strings.Dialog_DistributorSelector_VNGWarning,
+                        MessageBoxImage.Warning,
+                        MessageBoxButton.OKCancel);
+
+                    if (result != MessageBoxResult.OK)
+                    {
+                        _selectedDistribution = previous;
+                        OnPropertyChanged(nameof(SelectedDistribution));
+                        return;
+                    }
+                }
+
+                Distributions.Set(distributor);
+                OnPropertyChanged(nameof(RobloxDomain));
+            });
         }
     }
 
@@ -451,6 +500,41 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
         set => App.Settings.Prop.UpdateRoblox = value;
     }
 
+    public static IReadOnlyList<LinuxPlayerRuntime> LinuxPlayerRuntimeOptions { get; } = Enum.GetValues<LinuxPlayerRuntime>();
+
+    public static LinuxPlayerRuntime SelectedLinuxPlayerRuntime
+    {
+        get => App.Settings.Prop.LinuxPlayerRuntime;
+        set
+        {
+            if (App.Settings.Prop.LinuxPlayerRuntime == value)
+                return;
+
+            App.Settings.Prop.LinuxPlayerRuntime = value;
+            App.SyncClientRuntimes();
+        }
+    }
+
+#pragma warning disable CA1822 // instance properties so compiled bindings can observe runtime changes
+    public bool PlayerIsExternallyManaged => GlobalViewModel.PlayerIsExternallyManaged;
+
+    public bool PlayerUsesDeploymentApi => GlobalViewModel.PlayerUsesDeploymentApi;
+#pragma warning restore CA1822
+
+    protected virtual void OnPlayerRuntimeChanged()
+    {
+        if (_disposed)
+            return;
+
+        OnPropertyChanged(nameof(SelectedLinuxPlayerRuntime));
+        OnPropertyChanged(nameof(PlayerIsExternallyManaged));
+        OnPropertyChanged(nameof(PlayerUsesDeploymentApi));
+        OnPropertyChanged(nameof(IsRobloxInstallationMissing));
+        OnPropertyChanged(nameof(ForceRobloxReinstallation));
+        if (_loadPlayer)
+            _ = LoadChannelDeployInfo(App.Settings.Prop.PlayerChannel, false);
+    }
+
     public static bool AutomaticallyUpdateSober
     {
         get => App.Settings.Prop.AutomaticallyUpdateSober;
@@ -544,6 +628,11 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
 
     private void RefreshBindings()
     {
+        App.SyncClientRuntimes();
+
+        OnPropertyChanged(nameof(SelectedLinuxPlayerRuntime));
+        OnPropertyChanged(nameof(PlayerIsExternallyManaged));
+        OnPropertyChanged(nameof(PlayerUsesDeploymentApi));
         OnPropertyChanged(nameof(AutomaticUpdatesEnabled));
         OnPropertyChanged(nameof(PreReleaseUpdatesEnabled));
         OnPropertyChanged(nameof(SelectedUpdateCheck));
@@ -732,9 +821,9 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
 
         try
         {
-            string baseUrl = string.IsNullOrEmpty(Deployment.BaseUrl)
+            string baseUrl = string.IsNullOrEmpty(Deployment.CdnUrl)
                 ? "https://setup.rbxcdn.com"
-                : Deployment.BaseUrl;
+                : Deployment.CdnUrl;
 
             string resourceUrl;
 
@@ -950,6 +1039,7 @@ internal sealed class ChannelViewModel : NotifyPropertyChangedViewModel, IDispos
         if (disposing)
         {
             App.ForceReinstallChanged -= OnForceReinstallChanged;
+            App.ClientRuntimesChanged -= OnPlayerRuntimeChanged;
 
             _playerCts?.Cancel();
             _playerCts?.Dispose();

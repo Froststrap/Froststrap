@@ -29,7 +29,7 @@ namespace Froststrap.UI.Elements.Settings
         private readonly AccountSelectorViewModel? _viewModel;
         private bool _disposed;
 
-        private AccountSelectorViewModel.AccountWithAvatar? _dragAccount;
+        private AccountSelectorViewModel.AccountRowViewModel? _dragAccount;
         private Control? _dragGrip;
         private Control? _dragRow;
         private int _dragSourceIndex = -1;
@@ -41,66 +41,80 @@ namespace Froststrap.UI.Elements.Settings
 
             _viewModel = new AccountSelectorViewModel();
             DataContext = _viewModel;
+
+            UpdateLayoutMode();
         }
 
         protected override void OnInitialized()
         {
             base.OnInitialized();
-
-            _viewModel?.OnManualAddRequested += HandleManualAddRequested;
         }
 
-        protected override void OnLoaded(RoutedEventArgs e)
+        private void UpdateLayoutMode()
         {
-            base.OnLoaded(e);
+            bool sidebar = SidebarLayout;
+            bool large = !sidebar && LargeLayout;
+
+            AccountButton.IsVisible = !sidebar && !large;
+            LargeAccountButton.IsVisible = large;
+            SidebarAccountButton.IsVisible = sidebar;
+            if (_viewModel != null)
+                _viewModel.LargeLayout = large;
+            UpdateSidebarCompact();
+            UpdateDropdownPlacement();
         }
 
-        private async void HandleManualAddRequested()
+        private void UpdateSidebarCompact()
         {
-            await ShowManualAccountDialogAsync();
+            bool compact = SidebarLayout && IsCompact;
+
+            SidebarDetails.IsVisible = !compact;
+            SidebarChevron.IsVisible = !compact;
+            SidebarContent.ColumnSpacing = compact ? 0 : 10;
+            SidebarContent.ColumnDefinitions[1].Width = compact ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
+            SidebarContent.HorizontalAlignment = compact ? Avalonia.Layout.HorizontalAlignment.Center : Avalonia.Layout.HorizontalAlignment.Stretch;
+            SidebarAccountButton.Width = double.NaN;
+            SidebarAccountButton.Height = 56;
+            SidebarAccountButton.Padding = compact ? new Thickness(0, 8) : new Thickness(8);
+            SidebarAccountButton.Margin = compact ? new Thickness(0, 8, 0, 4) : new Thickness(8, 8, 8, 4);
+            SidebarAccountButton.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch;
+            SidebarAccountButton.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top;
         }
 
-        private async Task ShowManualAccountDialogAsync()
+        private void UpdatePhotoPosition()
         {
-            try
-            {
-                App.Logger.Info("Showing manual cookie dialog");
+            bool right = PhotoPosition == PhotoSide.Right;
 
-                var dialog = new ManualCookieDialog();
-
-                var desktop = Application.Current?.ApplicationLifetime as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime;
-                var parent = desktop?.MainWindow ?? (desktop?.Windows.Count > 0 ? desktop.Windows[0] : null);
-
-                if (parent != null)
-                {
-                    var result = await dialog.ShowDialog<AccountManagerAccount?>(parent);
-
-                    if (result != null)
-                    {
-                        App.Logger.Info($"Dialog returned account: {result.Username}");
-
-                        _viewModel?.AddAccountDirect(result);
-                    }
-                }
-                else
-                {
-                    App.Logger.Error("Could not find a parent window.");
-                }
-            }
-            catch (Exception ex)
-            {
-                App.Logger.Error($"Couldn't show manual dialog: {ex.Message}");
-            }
-            finally
-            {
-                _viewModel?.IsAddingAccount = false;
-            }
+            DockPanel.SetDock(AvatarHost, right ? Dock.Right : Dock.Left);
+            AvatarHost.Margin = right ? new Thickness(8, 0, 0, 0) : new Thickness(0, 0, 8, 0);
         }
 
+        private void UpdateDropdownPlacement()
+        {
+            if (SidebarLayout)
+            {
+                AccountFlyout.PlacementTarget = SidebarAccountButton;
+                AccountFlyout.Placement = PlacementMode.RightEdgeAlignedTop;
+                AccountFlyout.HorizontalOffset = 6;
+                AccountFlyout.VerticalOffset = 0;
+                return;
+            }
+
+            bool down = DropdownDirection == DropdownSide.Down;
+
+            AccountFlyout.PlacementTarget = LargeLayout ? LargeAccountButton : AccountButton;
+            AccountFlyout.Placement = down ? PlacementMode.Bottom : PlacementMode.Top;
+            AccountFlyout.HorizontalOffset = 0;
+            AccountFlyout.VerticalOffset = down ? 6 : -6;
+        }
+
+        private void OnFlyoutPointerWheelChanged(object? sender, PointerWheelEventArgs e) => e.Handled = true;
+
+        // Drag-and-drop reordering handlers
         private void OnDragHandlePointerPressed(object? sender, PointerPressedEventArgs e)
         {
             if (sender is not Control grip) return;
-            if (grip.DataContext is not AccountSelectorViewModel.AccountWithAvatar account) return;
+            if (grip.DataContext is not AccountSelectorViewModel.AccountRowViewModel account) return;
             if (_viewModel == null) return;
             if (!e.GetCurrentPoint(grip).Properties.IsLeftButtonPressed) return;
 
@@ -207,7 +221,6 @@ namespace Froststrap.UI.Elements.Settings
 
         protected override void OnUnloaded(RoutedEventArgs e)
         {
-            _viewModel?.OnManualAddRequested -= HandleManualAddRequested;
             base.OnUnloaded(e);
         }
 
@@ -229,6 +242,7 @@ namespace Froststrap.UI.Elements.Settings
 
             _disposed = true;
         }
+
         public static readonly StyledProperty<PhotoSide> PhotoPositionProperty =
             AvaloniaProperty.Register<AccountSelectorView, PhotoSide>(nameof(PhotoPosition), PhotoSide.Left);
 
@@ -242,14 +256,9 @@ namespace Froststrap.UI.Elements.Settings
         {
             PhotoPositionProperty.Changed.AddClassHandler<AccountSelectorView>((view, _) => view.UpdatePhotoPosition());
             DropdownDirectionProperty.Changed.AddClassHandler<AccountSelectorView>((view, _) => view.UpdateDropdownPlacement());
-        }
-
-        private void UpdatePhotoPosition()
-        {
-            bool right = PhotoPosition == PhotoSide.Right;
-
-            DockPanel.SetDock(AvatarHost, right ? Dock.Right : Dock.Left);
-            AvatarHost.Margin = right ? new Thickness(8, 0, 0, 0) : new Thickness(0, 0, 8, 0);
+            LargeLayoutProperty.Changed.AddClassHandler<AccountSelectorView>((view, _) => view.UpdateLayoutMode());
+            SidebarLayoutProperty.Changed.AddClassHandler<AccountSelectorView>((view, _) => view.UpdateLayoutMode());
+            IsCompactProperty.Changed.AddClassHandler<AccountSelectorView>((view, _) => view.UpdateSidebarCompact());
         }
 
         public static readonly StyledProperty<DropdownSide> DropdownDirectionProperty =
@@ -261,12 +270,31 @@ namespace Froststrap.UI.Elements.Settings
             set => SetValue(DropdownDirectionProperty, value);
         }
 
-        private void UpdateDropdownPlacement()
-        {
-            bool down = DropdownDirection == DropdownSide.Down;
+        public static readonly StyledProperty<bool> LargeLayoutProperty =
+            AvaloniaProperty.Register<AccountSelectorView, bool>(nameof(LargeLayout), false);
 
-            AccountDropdown.Placement = down ? PlacementMode.Bottom : PlacementMode.Top;
-            AccountDropdown.VerticalOffset = down ? 6 : -6; // small gap away from the button
+        public bool LargeLayout
+        {
+            get => GetValue(LargeLayoutProperty);
+            set => SetValue(LargeLayoutProperty, value);
+        }
+
+        public static readonly StyledProperty<bool> SidebarLayoutProperty =
+            AvaloniaProperty.Register<AccountSelectorView, bool>(nameof(SidebarLayout), false);
+
+        public bool SidebarLayout
+        {
+            get => GetValue(SidebarLayoutProperty);
+            set => SetValue(SidebarLayoutProperty, value);
+        }
+
+        public static readonly StyledProperty<bool> IsCompactProperty =
+            AvaloniaProperty.Register<AccountSelectorView, bool>(nameof(IsCompact), false);
+
+        public bool IsCompact
+        {
+            get => GetValue(IsCompactProperty);
+            set => SetValue(IsCompactProperty, value);
         }
     }
 }

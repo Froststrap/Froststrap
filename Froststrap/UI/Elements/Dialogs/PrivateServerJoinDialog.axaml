@@ -64,7 +64,7 @@ SPDX-License-Identifier: MPL-2.0
 									<Border Margin="0,0,0,8" Padding="10" Background="#33000000" CornerRadius="6">
 										<Grid ColumnDefinitions="48, *, Auto">
 											<Border Grid.Column="0" Width="40" Height="40" CornerRadius="20" ClipToBounds="True" Background="#33000000">
-												<Image utility:RemoteImage.SourceUrl="{Binding OwnerAvatarUrl}"
+												<Image Source="{Binding OwnerAvatarBitmap}"
                                                        Stretch="UniformToFill"
                                                        RenderOptions.BitmapInterpolationMode="LowQuality"/>
 											</Border>

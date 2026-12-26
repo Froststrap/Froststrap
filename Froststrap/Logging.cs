@@ -20,7 +20,7 @@ namespace Froststrap
             """${date:format=HH\:mm\:ss} ${pad:padding=-5:inner=${level:uppercase=true}} ${froststrap-callsite} - ${froststrap-message} ${froststrap-exception}""";
 
         private const string ConsoleLayout =
-            """${froststrap-date} ${froststrap-level} ${froststrap-message} ${froststrap-exception}""";
+            """${froststrap-date} ${froststrap-level} ${froststrap-callsite} - ${froststrap-message} ${froststrap-exception}""";
 
         public const string CallsiteProperty = "Callsite";
 

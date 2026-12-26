@@ -1,0 +1,122 @@
+<!--
+SPDX-FileCopyrightText: 2026 Froststrap
+
+SPDX-License-Identifier: MPL-2.0
+-->
+
+<UserControl
+    x:Class="Froststrap.UI.Elements.Settings.Pages.FroststrapSettingsPage"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Froststrap.UI.Elements.Controls"
+    xmlns:l="using:Froststrap.UI.Localisation"
+    xmlns:gv="using:Froststrap.UI.ViewModels"
+    xmlns:vm="using:Froststrap.UI.ViewModels.Settings"
+    x:DataType="vm:FroststrapSettingsViewModel">
+    <ScrollViewer
+        Grid.Row="1"
+        VerticalScrollBarVisibility="Hidden"
+        IsScrollInertiaEnabled="True"
+    >
+        <StackPanel Margin="14,10">
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                <controls:CardAction
+                    Grid.Column="0"
+                    Header="{l:Tr Menu_BottomButtons_ImportSettings}"
+                    Command="{Binding ImportSettingsCommand}"
+                    CommandParameter="{Binding $parent[UserControl]}"
+                    Icon="Import" />
+
+                <controls:CardAction
+                    Grid.Column="1"
+                    Header="{l:Tr Menu_BottomButtons_ResetSettingsToDefault}"
+                    Command="{Binding ResetSettingsToDefaultCommand}"
+                    Icon="RotateCcw" />
+
+                <controls:CardAction
+                    Grid.Column="2"
+                    Header="{l:Tr Menu_BottomButtons_ExportSettings}"
+                    Command="{Binding ExportSettingsCommand}"
+                    CommandParameter="{Binding $parent[UserControl]}"
+                    Icon="ArrowRightFromLine" />
+            </Grid>
+
+            <controls:SectionHeader
+                Title="{l:Tr Menu_FroststrapSettings_Title}"
+                Description="{l:Tr Menu_Deployment_Froststrap_Description}" />
+
+            <controls:OptionControl
+                Header="{l:Tr Menu_Deployment_CheckForUpdates_Title}"
+                Description="{l:Tr Menu_Deployment_CheckForUpdates_Description}">
+                <StackPanel Spacing="8" HorizontalAlignment="Right">
+                    <Button
+                        Content="{l:Tr Menu_Deployment_CheckForUpdates_Button}"
+                        Command="{Binding CheckForUpdatesCommand}"
+                        IsEnabled="{Binding CanCheckForUpdates}"
+                        HorizontalAlignment="Right"
+                        Classes="accent" />
+
+                    <TextBlock
+                        Text="{Binding UpdateStatus}"
+                        IsVisible="{Binding HasUpdateStatus}"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        FontSize="12"
+                        HorizontalAlignment="Right"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </controls:OptionControl>
+
+            <controls:ToggleOption
+                Header="{l:Tr Menu_Bootstrapper_AutoUpdate_Title}"
+                Description="{l:Tr Menu_Bootstrapper_AutoUpdate_Description}"
+                IsChecked="{Binding AutomaticUpdatesEnabled}" />
+
+            <controls:ToggleOption
+                Header="{l:Tr Menu_Deployment_AutoPreReleaseUpdate_Title}"
+                Description="{l:Tr Menu_Deployment_AutoPreReleaseUpdate_Description}"
+                IsChecked="{Binding PreReleaseUpdatesEnabled}" />
+
+            <controls:ToggleOption
+                Header="{l:Tr Menu_TestMode}"
+                Description="{l:Tr Menu_TestMode_Description}"
+                IsChecked="{Binding TestModeEnabled}" />
+
+            <controls:OptionControl
+                Header="{l:Tr Menu_Deployment_Onboarding_Title}"
+                Description="{l:Tr Menu_Deployment_Onboarding_Description}">
+                <Button
+                    Content="{l:Tr Menu_Deployment_Onboarding_Button}"
+                    Command="{Binding RestartOnboardingCommand}"
+                    HorizontalAlignment="Right"
+                    Classes="accent" />
+            </controls:OptionControl>
+
+            <controls:OptionControl
+                Header="{l:Tr Menu_Deployment_MoveInstallation_Title}"
+                Description="{l:Tr Menu_Deployment_MoveInstallation_Description}"
+                IsVisible="{x:Static gv:GlobalViewModel.IsWindowsOrMacOS}">
+                <Grid
+                    ColumnDefinitions="*,Auto"
+                    RowDefinitions="Auto,Auto"
+                    ColumnSpacing="4"
+                    RowSpacing="8"
+                    Width="200">
+                    <TextBox Text="{Binding StorageDirectory, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+                    <controls:IconButton
+                        Grid.Column="1"
+                        Command="{Binding BrowseStorageDirectoryCommand}"
+                        CommandParameter="{Binding $parent[UserControl]}"
+                        Icon="Folder" />
+
+                    <Button
+                        Grid.Row="1"
+                        Grid.ColumnSpan="2"
+                        Content="{l:Tr Menu_Deployment_MoveInstallation}"
+                        Command="{Binding MoveStorageDirectoryCommand}"
+                        HorizontalAlignment="Stretch" />
+                </Grid>
+            </controls:OptionControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

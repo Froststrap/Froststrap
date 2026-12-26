@@ -32,9 +32,22 @@ internal interface IClientLayout
     /// </summary>
     bool MatchProcessNamePrefix { get; }
 
+    /// <summary>
+    /// Text a process's command line must contain for it to belong to this client, when more than one client runs
+    /// under the same process name (Rosemary runs both the player and Studio as <c>rosemary</c>). Null when the
+    /// name alone is enough.
+    /// </summary>
+    string? ProcessCommandLineMarker { get; }
+
     string? CrashHandlerProcessName { get; }
 
     string? SigningTeamId { get; }
+
+    DistributorType Distributor { get; }
+
+    string CdnPath { get; }
+
+    bool SupportsCustomChannels { get; }
 
     CookieFormat CookieFormat { get; }
 

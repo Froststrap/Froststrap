@@ -65,6 +65,11 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
 
     public static WindowNotificationManager? NotificationManager { get; private set; }
 
+    public static void NavigateToIntegrations()
+    {
+        Instance?._viewModel?.NavigateToIntegrationsCommand.Execute(null);
+    }
+
     private static Models.Persistable.WindowState State => App.State.Prop.SettingsWindow;
     private readonly MainWindowViewModel? _viewModel;
 
@@ -134,8 +139,8 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
         if (showAlreadyRunningWarning)
             ShowAlreadyRunningNotification();
 
-        gbs.Opacity = _viewModel.GBSEnabled ? 1 : 0.5;
-        gbs.IsEnabled = _viewModel.GBSEnabled;
+        App.GlobalSettings.LoadedChanged += OnGlobalSettingsLoadedChanged;
+        UpdateGbsEnabled();
 
         LoadState();
 
@@ -157,13 +162,24 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
         }, DispatcherPriority.Loaded);
     }
 
+    private void OnGlobalSettingsLoadedChanged(object? sender, EventArgs e)
+    {
+        Dispatcher.UIThread.Post(UpdateGbsEnabled);
+    }
+
+    private void UpdateGbsEnabled()
+    {
+        _viewModel?.RefreshGbsEnabled();
+
+        bool enabled = _viewModel?.GBSEnabled ?? App.GlobalSettings.Loaded;
+        gbs.Opacity = enabled ? 1 : 0.5;
+        gbs.IsEnabled = enabled;
+    }
+
     private static List<string> GetPrewarmPages()
     {
         // the mod generator isn't prewarmed: its glyph previews cost ~30MB and are only built while it's on screen anyway
-        List<string> pages = ["integrations", "appearance", "fastflags", "mods", "shortcuts"];
-
-        if (UI.ViewModels.GlobalViewModel.HasClientSettingsPage)
-            pages.Add("linuxsettings");
+        List<string> pages = ["integrations", "appearance", "fastflags", "mods", "shortcuts", "playersettings", "studiosettings", "froststrapsettings"];
 
         if (BootstrapperViewModel.HasFreshRegionCache())
             pages.Insert(1, "bootstrapper");
@@ -363,31 +379,35 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
     {
         return pageTag switch
         {
+            "home" => () => _viewModel?.NavigateToHomeCommand.Execute(null),
             "integrations" => () => _viewModel?.NavigateToIntegrationsCommand.Execute(null),
             "bootstrapper" => () => _viewModel?.NavigateToBootstrapperCommand.Execute(null),
-            "linuxsettings" => () => _viewModel?.NavigateToLinuxSettingsCommand.Execute(null),
+            "playersettings" => () => _viewModel?.NavigateToPlayerSettingsCommand.Execute(null),
+            "studiosettings" => () => _viewModel?.NavigateToStudioSettingsCommand.Execute(null),
+            "froststrapsettings" => () => _viewModel?.NavigateToFroststrapSettingsCommand.Execute(null),
             "mods" => () => _viewModel?.NavigateToPresetModsCommand.Execute(null),
             "fastflags" => () => _viewModel?.NavigateToFastFlagsCommand.Execute(null),
             "appearance" => () => _viewModel?.NavigateToAppearanceCommand.Execute(null),
             "globalsettings" => () => _viewModel?.NavigateToGlobalSettingsCommand.Execute(null),
             "shortcuts" => () => _viewModel?.NavigateToShortcutsCommand.Execute(null),
             "quickplay" => () => _viewModel?.NavigateToQuickPlayCommand.Execute(null),
-            "channels" => () => _viewModel?.NavigateToChannelsCommand.Execute(null),
             _ => null
         };
     }
 
     private readonly Dictionary<string, (Func<string> Title, LucideIconNames Icon)> _pageInfo = new()
     {
+        ["home"] = (() => Strings.Menu_Home_Title, LucideIconNames.House),
         ["integrations"] = (() => Strings.Menu_Integrations_Title, LucideIconNames.Plus),
         ["bootstrapper"] = (() => Strings.Menu_Bootstrapper_Title, LucideIconNames.Play),
-        ["linuxsettings"] = (() => Strings.Menu_LinuxSettings_Title, LucideIconNames.Settings),
+        ["playersettings"] = (() => Strings.Menu_PlayerSettings_Title, LucideIconNames.Joystick),
+        ["studiosettings"] = (() => Strings.Menu_StudioSettings_Title, LucideIconNames.Hammer),
+        ["froststrapsettings"] = (() => Strings.Menu_FroststrapSettings_Title, LucideIconNames.Settings),
         ["mods"] = (() => Strings.Menu_PresetMods_Title, LucideIconNames.BookOpen),
         ["fastflags"] = (() => Strings.Menu_FastFlags_Title, LucideIconNames.Flag),
         ["appearance"] = (() => Strings.Menu_Appearance_Title, LucideIconNames.Palette),
         ["globalsettings"] = (() => Strings.Menu_GlobalSettings_Title, LucideIconNames.PenLine),
-        ["shortcuts"] = (() => Strings.Common_Shortcuts, LucideIconNames.Link2),
-        ["channels"] = (() => Strings.Common_Deployment, LucideIconNames.HardDriveUpload)
+        ["shortcuts"] = (() => Strings.Common_Shortcuts, LucideIconNames.Link2)
     };
 
     [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "Deliberate: page views are long-lived UI objects owned by the page host")]
@@ -519,6 +539,22 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
     {
         if (e.InvokedItemContainer is FANavigationViewItem navItem && navItem.Tag is string tag)
         {
+            if (tag == "about")
+            {
+                _viewModel?.OpenAboutCommand.Execute(null);
+
+                if (_viewModel != null)
+                {
+                    string page = _viewModel.SelectedPage;
+
+                    Dispatcher.UIThread.Post(
+                        () => UpdateSelectedNavigationViewItem(page),
+                        DispatcherPriority.Loaded);
+                }
+
+                return;
+            }
+
             if (_viewModel != null && _viewModel.SelectedPage == tag)
             {
                 return;
@@ -557,14 +593,16 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
     {
         IntegrationsViewModel => new IntegrationsPage(),
         BootstrapperViewModel => new BootstrapperPage(),
-        LinuxSettingsViewModel => new LinuxSettingsPage(),
+        PlayerSettingsViewModel => new PlayerSettingsPage(),
+        StudioSettingsViewModel => new StudioSettingsPage(),
+        FroststrapSettingsViewModel => new FroststrapSettingsPage(),
         ModsPresetsViewModel => new ModsPresetsPage(),
         FastFlagsViewModel => new FastFlagsPage(),
         AppearanceViewModel => new AppearancePage(),
         GlobalSettingsViewModel => new GlobalSettingsPage(),
         ShortcutsViewModel => new ShortcutsPage(),
         QuickPlayViewModel => new QuickPlayPage(),
-        ChannelViewModel => new ChannelPage(),
+        HomeViewModel => new HomePage(),
         GlobalSettingsEditorViewModel => new GlobalSettingsEditor(),
         FastFlagEditorViewModel => new FastFlagEditor(),
         CommunityModsViewModel => new CommunityModsPage(),
@@ -767,18 +805,18 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
 
         var allPageTags = new List<string>
         {
+            "home",
             "integrations",
             "bootstrapper",
-            "channels",
+            "playersettings",
+            "studiosettings",
+            "froststrapsettings",
             "mods",
             "appearance",
             "fastflags",
             "globalsettings",
             "shortcuts"
         };
-
-        if (UI.ViewModels.GlobalViewModel.HasClientSettingsPage)
-            allPageTags.Add("linuxsettings");
 
         if (!_viewModel.GBSEnabled)
             allPageTags.Remove("globalsettings");
@@ -808,13 +846,14 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
                     {
                         "integrations" => new IntegrationsViewModel(),
                         "bootstrapper" => new BootstrapperViewModel(),
-                        "linuxsettings" => new LinuxSettingsViewModel(),
+                        "playersettings" => new PlayerSettingsViewModel(),
+                        "studiosettings" => new StudioSettingsViewModel(),
+                        "froststrapsettings" => new FroststrapSettingsViewModel(),
                         "mods" => new ModsPresetsViewModel(),
                         "fastflags" => new FastFlagsViewModel(),
                         "appearance" => new AppearanceViewModel(),
                         "globalsettings" => new GlobalSettingsViewModel(),
                         "shortcuts" => new ShortcutsViewModel(),
-                        "channels" => new ChannelViewModel(),
                         _ => null
                     };
 
@@ -1002,8 +1041,10 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
         pageTransitionCts?.Cancel();
         pageTransitionCts?.Dispose();
         pageTransitionCts = null;
+
+        _viewModel?.Dispose();
     }
-    
+
     #region Event Handlers
 
     private async void MainWindow_Closing(object? sender, CancelEventArgs e)
@@ -1040,6 +1081,7 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
 
     private void MainWindow_Closed(object? sender, EventArgs e)
     {
+        App.GlobalSettings.LoadedChanged -= OnGlobalSettingsLoadedChanged;
         Dispose();
 
         if (_remoteDataHandler != null)
@@ -1053,6 +1095,13 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
         NotificationManager = null;
         Instance = null;
         App.SettingsOpen = false;
+
+        _ = Task.Run(() =>
+        {
+            GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+            GC.WaitForPendingFinalizers();
+            GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+        }, CancellationToken.None);
 
         App.Logger.Info("Settings window closed");
     }
