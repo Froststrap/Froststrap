@@ -191,11 +191,15 @@ internal sealed class DeploymentPackages(
         }
     }
 
+    private static readonly RegexOptions FilterOptions = OperatingSystem.IsWindows()
+        ? RegexOptions.IgnoreCase | RegexOptions.CultureInvariant
+        : RegexOptions.None;
+
     private void ExtractZipBcl(string zipPath, string targetFolder, string? fileFilter)
     {
         Regex[]? compiledFilters = null;
         if (!string.IsNullOrEmpty(fileFilter))
-            compiledFilters = [.. fileFilter.Split(';').Select(p => new Regex(p))];
+            compiledFilters = [.. fileFilter.Split(';').Select(p => new Regex(p, FilterOptions))];
 
         string fullTargetFolder = Path.GetFullPath(targetFolder);
         if (!fullTargetFolder.EndsWith(Path.DirectorySeparatorChar, StringComparison.Ordinal))
@@ -311,7 +315,7 @@ internal sealed class DeploymentPackages(
                 {
                     var regexList = new List<string>();
                     foreach (string file in files)
-                        regexList.Add("^" + Regex.Escape(file) + "$");
+                        regexList.Add("^" + Regex.Escape(file.Replace('\\', '/')) + "$");
                     fileFilter = string.Join(';', regexList);
                 }
 
@@ -382,7 +386,7 @@ internal sealed class DeploymentPackages(
     {
         Regex[]? compiledFilters = null;
         if (!string.IsNullOrEmpty(fileFilter))
-            compiledFilters = [.. fileFilter.Split(';').Select(p => new Regex(p))];
+            compiledFilters = [.. fileFilter.Split(';').Select(p => new Regex(p, FilterOptions))];
 
         await Task.Run(async () =>
         {
