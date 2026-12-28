@@ -156,6 +156,8 @@ namespace Froststrap.Models.Persistable
 
         // Misc Stuff
         public bool ForceLocalData { get; set; }
+        /// <summary>Read news from a locally running docs site. Only honoured by debug builds.</summary>
+        public bool UseLocalDocs { get; set; }
         public bool DebugDisableVersionPackageCleanup { get; set; }
     }
 }

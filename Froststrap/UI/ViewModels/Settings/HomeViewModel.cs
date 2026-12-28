@@ -300,7 +300,7 @@ internal sealed class HomeViewModel : NotifyPropertyChangedViewModel, IDisposabl
 
         OpenNewsLinkCommand = new RelayCommand<string>(link =>
         {
-            if (!string.IsNullOrWhiteSpace(link) && link.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            if (link is not null && NewsService.IsAllowedLink(link))
                 Process.Start(new ProcessStartInfo(link) { UseShellExecute = true });
         });
 
@@ -338,6 +338,7 @@ internal sealed class HomeViewModel : NotifyPropertyChangedViewModel, IDisposabl
             });
         };
         AccountManager.Shared.ActiveAccountChanged += _onAccountChanged;
+        NewsService.SourceChanged += OnNewsSourceChanged;
 
         _presenceTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
         _presenceTimer.Tick += (_, _) => _ = LoadFriendsAsync(showSpinner: false);
@@ -868,6 +869,8 @@ internal sealed class HomeViewModel : NotifyPropertyChangedViewModel, IDisposabl
         }
     }
 
+    private void OnNewsSourceChanged() => _ = LoadNewsAsync();
+
     private async Task LoadNewsAsync()
     {
         int seq = Interlocked.Increment(ref _newsSeq);
@@ -903,9 +906,7 @@ internal sealed class HomeViewModel : NotifyPropertyChangedViewModel, IDisposabl
 
     private void SelectNewsAt(int index)
     {
-        if (News.Count == 0) return;
-
-        _newsIndex = Math.Clamp(index, 0, News.Count - 1);
+        _newsIndex = Math.Clamp(index, 0, Math.Max(0, News.Count - 1));
         for (int i = 0; i < News.Count; i++)
             News[i].IsSelected = i == _newsIndex;
 
@@ -940,6 +941,7 @@ internal sealed class HomeViewModel : NotifyPropertyChangedViewModel, IDisposabl
         {
             _presenceTimer.Stop();
             AccountManager.Shared.ActiveAccountChanged -= _onAccountChanged;
+            NewsService.SourceChanged -= OnNewsSourceChanged;
         }
 
         _disposed = true;
