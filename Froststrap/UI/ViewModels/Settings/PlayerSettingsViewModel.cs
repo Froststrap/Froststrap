@@ -30,7 +30,7 @@ internal sealed class PlayerSettingsViewModel : ChannelViewModel
     public bool RosemarySupported => GlobalViewModel.IsLinuxOrFreeBSD;
 #pragma warning restore CA1822
 
-    public bool SoberEnabled => SoberSupported && SoberSettingsSync.Shared.Loaded;
+    public bool SoberEnabled => SoberSupported && SoberSettingsSync.Shared.IsConfigured;
 
     public bool ShowSoberSettings => SoberSupported && ClientEnvironment.EffectivePlayerRuntime == LinuxPlayerRuntime.Sober;
 
@@ -47,38 +47,38 @@ internal sealed class PlayerSettingsViewModel : ChannelViewModel
 
     public static bool SoberAllowGamepadPermission
     {
-        get => Settings.GetPreset("AllowGamepadPermission") == "true";
-        set => Settings.SetPreset("AllowGamepadPermission", value);
+        get => Settings.Read(c => c.AllowGamepadPermission == true);
+        set => Settings.Edit(c => c.AllowGamepadPermission = value);
     }
 
     public static bool SoberEnableGamemode
     {
-        get => Settings.GetPreset("EnableGamemode") == "true";
-        set => Settings.SetPreset("EnableGamemode", value);
+        get => Settings.Read(c => c.EnableGamemode == true);
+        set => Settings.Edit(c => c.EnableGamemode = value);
     }
 
     public static bool SoberEnableHiDpi
     {
-        get => Settings.GetPreset("EnableHiDpi") == "true";
-        set => Settings.SetPreset("EnableHiDpi", value);
+        get => Settings.Read(c => c.EnableHiDpi == true);
+        set => Settings.Edit(c => c.EnableHiDpi = value);
     }
 
     public static bool SoberTouchMode
     {
-        get => Settings.GetPreset("TouchMode") == "on";
-        set => Settings.SetPreset("TouchMode", value ? "on" : "off");
+        get => Settings.Read(c => c.TouchMode == "on");
+        set => Settings.Edit(c => c.TouchMode = value ? "on" : "off");
     }
 
     public static bool SoberUseConsoleExperience
     {
-        get => Settings.GetPreset("UseConsoleExperience") == "true";
-        set => Settings.SetPreset("UseConsoleExperience", value);
+        get => Settings.Read(c => c.UseConsoleExperience == true);
+        set => Settings.Edit(c => c.UseConsoleExperience = value);
     }
 
     public static bool SoberUseOpengl
     {
-        get => Settings.GetPreset("UseOpengl") == "true";
-        set => Settings.SetPreset("UseOpengl", value);
+        get => Settings.Read(c => c.UseOpengl == true);
+        set => Settings.Edit(c => c.UseOpengl = value);
     }
 
     public EnvEntryList EnvironmentVariables { get; }

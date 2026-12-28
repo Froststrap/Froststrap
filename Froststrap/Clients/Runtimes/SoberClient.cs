@@ -43,7 +43,7 @@ internal sealed class SoberClient(
 
     public const string FlatpakId = "org.vinegarhq.Sober";
 
-    public override IClientLauncher Launcher => _soberLauncher ??= new SoberLauncher(Layout, (FlatpakProcessService)Processes, SettingsSync!);
+    public override IClientLauncher Launcher => _soberLauncher ??= new SoberLauncher(Layout, (FlatpakProcessService)Processes, SoberSettingsSync.Shared);
 
     public override IProcessService Processes => _soberProcesses ??= new FlatpakProcessService(Layout, FlatpakId);
 

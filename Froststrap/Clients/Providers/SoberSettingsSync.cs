@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
+using System.Text.Json.Nodes;
+
 using Froststrap.Clients.Contracts;
 
 namespace Froststrap.Clients.Providers;
@@ -15,25 +17,13 @@ internal sealed class SoberSettingsSync : ISettingsSync
 
     private SoberSettingsSync() { }
 
-    public bool Loaded
+    public bool IsConfigured
     {
         get
         {
             lock (_gate)
-                return _settings.Loaded;
+                return _settings.IsConfigured;
         }
-    }
-
-    public string? GetPreset(string name)
-    {
-        lock (_gate)
-            return _settings.GetPreset(name);
-    }
-
-    public void SetPreset(string name, object? value)
-    {
-        lock (_gate)
-            _settings.SetPreset(name, value);
     }
 
     public bool HasUnsavedChanges
@@ -41,8 +31,26 @@ internal sealed class SoberSettingsSync : ISettingsSync
         get
         {
             lock (_gate)
-                return _settings.Loaded && _settings.HasUnsavedChanges;
+                return _settings.HasUnsavedChanges;
         }
+    }
+
+    public string DescribeChanges()
+    {
+        lock (_gate)
+            return _settings.DescribeChanges();
+    }
+
+    public TValue Read<TValue>(Func<SoberConfig, TValue> read)
+    {
+        lock (_gate)
+            return read(_settings.Prop);
+    }
+
+    public void Edit(Action<SoberConfig> edit)
+    {
+        lock (_gate)
+            edit(_settings.Prop);
     }
 
     public void Load()
@@ -51,52 +59,55 @@ internal sealed class SoberSettingsSync : ISettingsSync
             _settings.Load(alertFailure: false);
     }
 
+    /// <summary>Loads the config if it isn't loaded yet, or tries again if Sober hadn't written it last time.</summary>
     public void EnsureLoaded()
     {
         lock (_gate)
         {
-            if (!_settings.Loaded)
+            if (!_settings.IsConfigured)
                 _settings.Load(alertFailure: false);
         }
     }
 
-    public void Save()
+    public bool Save()
     {
         lock (_gate)
-            _settings.Save();
+            return _settings.Save();
+    }
+
+    public bool TrySave(out Exception? error)
+    {
+        lock (_gate)
+            return _settings.TrySave(out error);
     }
 
     public void SyncFastFlags(IReadOnlyDictionary<string, object> flags)
     {
-        try
+        lock (_gate)
         {
-            lock (_gate)
+            if (!_settings.IsConfigured)
+                _settings.Load(alertFailure: false);
+
+            if (!_settings.IsConfigured)
+                return;
+
+            var fflags = new JsonObject();
+
+            foreach (var kvp in flags)
             {
-                if (!_settings.Loaded)
-                    _settings.Load(alertFailure: false);
+                string val = kvp.Value?.ToString() ?? "";
 
-                var fflagsDict = _settings.GetOrCreateFFlagsContainer();
-
-                foreach (var kvp in flags)
-                {
-                    string val = kvp.Value?.ToString() ?? "";
-                    if (bool.TryParse(val, out bool boolResult))
-                        fflagsDict[kvp.Key] = boolResult;
-                    else if (long.TryParse(val, out long longResult))
-                        fflagsDict[kvp.Key] = longResult;
-                    else if (double.TryParse(val, NumberStyles.Float, CultureInfo.InvariantCulture, out double doubleResult))
-                        fflagsDict[kvp.Key] = doubleResult;
-                    else
-                        fflagsDict[kvp.Key] = val;
-                }
-
-                _settings.Save();
-                App.Logger.Info($"Successfully synced {fflagsDict.Count} flags.");
+                fflags[kvp.Key] =
+                    bool.TryParse(val, out bool boolResult) ? JsonValue.Create(boolResult)
+                    : long.TryParse(val, NumberStyles.Integer, CultureInfo.InvariantCulture, out long longResult) ? JsonValue.Create(longResult)
+                    : double.TryParse(val, NumberStyles.Float, CultureInfo.InvariantCulture, out double doubleResult) ? JsonValue.Create(doubleResult)
+                    : JsonValue.Create(val);
             }
-        }
-        catch (Exception ex)
-        {
-            App.Logger.Error($"Failed to sync flags: {ex}");
+
+            _settings.Prop.FFlags = fflags;
+
+            if (_settings.TrySave(out Exception? error) || error is null)
+                App.Logger.Info($"Synced {fflags.Count} flags to Sober.");
         }
     }
 }

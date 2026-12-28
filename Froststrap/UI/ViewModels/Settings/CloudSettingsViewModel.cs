@@ -132,7 +132,8 @@ internal sealed class CloudSettingsViewModel : NotifyPropertyChangedViewModel
             if (SelectedAccount != null)
                 App.Settings.Prop.CloudActiveAccountIds[CloudAuthService.EnvironmentName(_selectedEnvironment)] = SelectedAccount.AccountId;
             App.Settings.Prop.CloudApiEnvironment = value;
-            App.Settings.Save();
+            App.Settings.SaveSetting(nameof(App.Settings.Prop.CloudApiEnvironment));
+            App.Settings.SaveSetting(nameof(App.Settings.Prop.CloudActiveAccountIds));
             _ = RefreshAsync();
         }
     }
@@ -144,7 +145,7 @@ internal sealed class CloudSettingsViewModel : NotifyPropertyChangedViewModel
         {
             if (!SetProperty(ref _selectedAccount, value)) return;
             SetActiveAccountSetting(value);
-            App.Settings.Save();
+            App.Settings.SaveSetting(nameof(App.Settings.Prop.CloudActiveAccountIds));
             _services?.SetActiveAccount(value);
             OnPropertyChanged(nameof(AccountIdText));
             OnPropertyChanged(nameof(RobloxUserIdText));
@@ -266,7 +267,7 @@ internal sealed class CloudSettingsViewModel : NotifyPropertyChangedViewModel
         if (App.Settings.Prop.CloudApiEnvironment != CloudEnvironment.Production)
         {
             App.Settings.Prop.CloudApiEnvironment = CloudEnvironment.Production;
-            App.Settings.Save();
+            App.Settings.SaveSetting(nameof(App.Settings.Prop.CloudApiEnvironment));
         }
         _deviceName = Environment.MachineName.Length > 64 ? Environment.MachineName[..64] : Environment.MachineName;
         _robloxUserId = AccountManager.Shared.ActiveAccount?.UserId.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
@@ -297,7 +298,7 @@ internal sealed class CloudSettingsViewModel : NotifyPropertyChangedViewModel
             var account = await _services.Auth(SelectedEnvironment).RegisterDeviceAsync(SelectedEnvironment, request);
             LinkCode = string.Empty;
             SetActiveAccountSetting(account);
-            App.Settings.Save();
+            App.Settings.SaveSetting(nameof(App.Settings.Prop.CloudActiveAccountIds));
             _services.SetActiveAccount(account);
             await _services.PlaytimeEvents.EvaluateAsync();
             if (Accounts.All(item => item.AccountId != account.AccountId || item.Environment != account.Environment))
@@ -617,7 +618,7 @@ internal sealed class CloudSettingsViewModel : NotifyPropertyChangedViewModel
             _revokedDevices.Clear();
         _selectedAccount = account;
         SetActiveAccountSetting(account);
-        App.Settings.Save();
+        App.Settings.SaveSetting(nameof(App.Settings.Prop.CloudActiveAccountIds));
         _services?.SetActiveAccount(account);
         OnPropertyChanged(nameof(SelectedAccount));
         OnPropertyChanged(nameof(AccountIdText));

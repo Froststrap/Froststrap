@@ -23,6 +23,7 @@ namespace Froststrap
     [JsonSerializable(typeof(RobloxState))]
     [JsonSerializable(typeof(RemoteDataBase))]
     [JsonSerializable(typeof(Dictionary<string, object>))]
+    [JsonSerializable(typeof(Froststrap.Clients.Providers.SoberConfig))]
     [JsonSerializable(typeof(Dictionary<string, string>))]
     [JsonSerializable(typeof(Dictionary<string, string[]>))]
     [JsonSerializable(typeof(List<object>))]

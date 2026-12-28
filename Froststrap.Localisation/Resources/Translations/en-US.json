@@ -1101,6 +1101,7 @@
   "Menu_PlayerSettings_Title": "Player Settings",
   "Menu_FroststrapSettings_Title": "Froststrap",
   "Menu_SoberSettings_Title": "Sober Settings",
+  "Menu_LinuxSettings_SoberNotConfigured": "Launch Roblox through Sober once so it creates its settings file. These options can be changed after that.",
   "Menu_RosemarySettings_Title": "Rosemary Settings",
   "Menu_RosemarySettings_NotSelected": "Rosemary isn't the selected Linux player runtime, so these settings aren't used. Pick it on the Deployment page.",
   "Menu_StudioSettings_Title": "Studio Settings",

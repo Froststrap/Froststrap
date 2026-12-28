@@ -201,7 +201,7 @@ internal sealed class RosemaryVersionDialogViewModel : NotifyPropertyChangedView
             string next = string.Equals(current, tag, StringComparison.Ordinal) ? string.Empty : tag ?? string.Empty;
 
             App.Settings.Prop.RosemaryVersionTag = next;
-            App.Settings.Save();
+            App.Settings.SaveSetting(nameof(App.Settings.Prop.RosemaryVersionTag));
 
             foreach (var row in Versions)
                 row.SetSelectedSilently(string.Equals(row.Tag, next, StringComparison.Ordinal));

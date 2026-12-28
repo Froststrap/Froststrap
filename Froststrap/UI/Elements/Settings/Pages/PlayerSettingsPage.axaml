@@ -259,6 +259,13 @@ SPDX-License-Identifier: MPL-2.0
             <StackPanel IsVisible="{Binding ShowSoberSettings}">
                 <controls:SectionHeader Title="{l:Tr Common_Sober}" />
 
+                <TextBlock
+                    IsVisible="{Binding !SoberEnabled}"
+                    Text="{l:Tr Menu_LinuxSettings_SoberNotConfigured}"
+                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                    TextWrapping="Wrap"
+                    Margin="0,0,0,8" />
+
                 <controls:ToggleOption
                     Header="{l:Tr Menu_LinuxSettings_AllowGamepadPermission_Title}"
                     Description="{l:Tr Menu_LinuxSettings_AllowGamepadPermission_Description}"

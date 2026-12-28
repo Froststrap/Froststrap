@@ -208,7 +208,8 @@ namespace Froststrap.UI.ViewModels.Settings.Mods
 
                     App.Settings.Prop.SelectedCustomTheme = finalName;
                     App.Settings.Prop.BootstrapperStyle = BootstrapperStyle.CustomDialog;
-                    App.Settings.Save();
+                    App.Settings.SaveSetting(nameof(App.Settings.Prop.SelectedCustomTheme));
+                    App.Settings.SaveSetting(nameof(App.Settings.Prop.BootstrapperStyle));
 
                     _ = Frontend.ShowMessageBox(string.Format(CultureInfo.InvariantCulture, Strings.Menu_CommunityMods_ThemeInstalled, finalName), MessageBoxImage.Information);
                 }

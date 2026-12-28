@@ -65,7 +65,6 @@ internal sealed class EnvEntry : NotifyPropertyChangedViewModel
             owner.Remove(currentKey);
 
         originalKey = currentKey;
-        App.Settings.Save();
     }
 }
 
@@ -99,7 +98,6 @@ internal sealed class EnvEntryList : NotifyPropertyChangedViewModel
     {
         entry.Remove();
         Entries.Remove(entry);
-        App.Settings.Save();
         OnPropertyChanged(nameof(HasEntries));
     }
 }
