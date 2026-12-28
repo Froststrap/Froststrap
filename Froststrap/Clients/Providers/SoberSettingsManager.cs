@@ -78,6 +78,10 @@ internal sealed class SoberSettingsManager : JsonManager<Dictionary<string, obje
                 long l => l.ToString(CultureInfo.InvariantCulture),
                 double d => d.ToString(CultureInfo.InvariantCulture),
                 string s => s,
+                JsonElement { ValueKind: JsonValueKind.True } => "true",
+                JsonElement { ValueKind: JsonValueKind.False } => "false",
+                JsonElement { ValueKind: JsonValueKind.String } e => e.GetString(),
+                JsonElement e => e.GetRawText(),
                 _ => val.ToString()
             };
         }
