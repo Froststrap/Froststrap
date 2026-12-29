@@ -56,7 +56,7 @@ internal sealed class SoberLayout : ClientLayoutBase
             : null;
 
         if (apk is null)
-            return base.ContentEntries(contentRoot);
+            return [];
 
         const string prefix = "assets/";
 

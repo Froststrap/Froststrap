@@ -66,7 +66,15 @@ internal sealed class ModEngine(
         if (modPaths.Restore == RestoreStrategy.VersionBackup)
             EnsureMacResourcesBackup(contentDirectory, context.VersionGuid);
 
-        Func<string, string> canonical = BuildCaseMap(contentDirectory, modPaths.ContentEntries);
+        Func<string, string> caseMap = BuildCaseMap(contentDirectory, modPaths.ContentEntries);
+        var wrongCasePaths = new HashSet<string>(StringComparer.Ordinal);
+        string canonical(string path)
+        {
+            string fixedPath = caseMap(path);
+            if (!string.Equals(fixedPath, path, StringComparison.Ordinal))
+                wrongCasePaths.Add(path);
+            return fixedPath;
+        }
 
         var currentModManifest = new Dictionary<string, ModFileEntry>(StringComparer.OrdinalIgnoreCase);
 
@@ -363,6 +371,27 @@ internal sealed class ModEngine(
         }
 
         var fileResults = await Task.WhenAll(fileTasks);
+
+        foreach (string path in wrongCasePaths)
+        {
+            string stale = Path.Combine(contentDirectory, path);
+            if (!File.Exists(stale))
+                continue;
+
+            try
+            {
+                File.Delete(stale);
+                App.Logger.Info($"Removed '{path}' applied with the wrong case");
+
+                string? parent = Path.GetDirectoryName(stale);
+                if (parent is not null && !Directory.EnumerateFileSystemEntries(parent).Any())
+                    Directory.Delete(parent);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                App.Logger.Warn($"Could not remove '{path}': {ex.Message}");
+            }
+        }
         success = success && fileResults.All(r => r);
 
         if (App.Settings.Prop.UseFastFlagManager)
@@ -416,17 +445,6 @@ internal sealed class ModEngine(
         {
             if (currentModManifest.ContainsKey(fileLocation))
                 continue;
-
-            if (!string.Equals(canonical(fileLocation), fileLocation, StringComparison.Ordinal))
-            {
-                string stale = Path.Combine(contentDirectory, fileLocation);
-                if (File.Exists(stale))
-                {
-                    File.Delete(stale);
-                    App.Logger.Info($"Removed '{fileLocation}' applied with the wrong case");
-                }
-                continue;
-            }
 
             string actualFile = fileLocation;
             string? fileNameWithoutExt = Path.GetFileNameWithoutExtension(fileLocation);
