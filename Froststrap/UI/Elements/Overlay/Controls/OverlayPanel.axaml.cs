@@ -22,8 +22,6 @@ namespace Froststrap.UI.Elements.Overlay.Controls
 
         private static int _topmostZIndex;
 
-        static OverlayPanel() => ContentPaddingProperty.OverrideDefaultValue<OverlayPanel>(new Thickness(12));
-
         [GeneratedStyledProperty(DefaultValue = "")]
         public partial string Title { get; set; }
 
@@ -33,8 +31,14 @@ namespace Froststrap.UI.Elements.Overlay.Controls
         [GeneratedStyledProperty]
         public partial object? PanelContent { get; set; }
 
-        [GeneratedStyledProperty]
-        public partial Thickness ContentPadding { get; set; }
+        public static readonly StyledProperty<Thickness> ContentPaddingProperty =
+            AvaloniaProperty.Register<OverlayPanel, Thickness>(nameof(ContentPadding), new Thickness(12));
+
+        public Thickness ContentPadding
+        {
+            get => GetValue(ContentPaddingProperty);
+            set => SetValue(ContentPaddingProperty, value);
+        }
 
         [GeneratedStyledProperty]
         public partial ICommand? CloseCommand { get; set; }

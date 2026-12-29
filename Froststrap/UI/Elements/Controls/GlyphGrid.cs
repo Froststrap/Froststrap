@@ -22,9 +22,6 @@ internal sealed partial class GlyphGrid : Control
 
     static GlyphGrid()
     {
-        TileMarginProperty.OverrideDefaultValue<GlyphGrid>(new Thickness(4));
-        TilePaddingProperty.OverrideDefaultValue<GlyphGrid>(new Thickness(8));
-        TileCornerRadiusProperty.OverrideDefaultValue<GlyphGrid>(new CornerRadius(4));
         AffectsMeasure<GlyphGrid>(ItemsSourceProperty, TileSizeProperty, TileMarginProperty);
         AffectsRender<GlyphGrid>(TilePaddingProperty, TileCornerRadiusProperty, TileBackgroundProperty,
             TileBorderBrushProperty, GlyphMarginProperty, TileAlignmentProperty);
@@ -36,14 +33,32 @@ internal sealed partial class GlyphGrid : Control
     [GeneratedStyledProperty(DefaultValue = 56d)]
     public partial double TileSize { get; set; }
 
-    [GeneratedStyledProperty]
-    public partial Thickness TileMargin { get; set; }
+    public static readonly StyledProperty<Thickness> TileMarginProperty =
+        AvaloniaProperty.Register<GlyphGrid, Thickness>(nameof(TileMargin), new Thickness(4));
 
-    [GeneratedStyledProperty]
-    public partial Thickness TilePadding { get; set; }
+    public Thickness TileMargin
+    {
+        get => GetValue(TileMarginProperty);
+        set => SetValue(TileMarginProperty, value);
+    }
 
-    [GeneratedStyledProperty]
-    public partial CornerRadius TileCornerRadius { get; set; }
+    public static readonly StyledProperty<Thickness> TilePaddingProperty =
+        AvaloniaProperty.Register<GlyphGrid, Thickness>(nameof(TilePadding), new Thickness(8));
+
+    public Thickness TilePadding
+    {
+        get => GetValue(TilePaddingProperty);
+        set => SetValue(TilePaddingProperty, value);
+    }
+
+    public static readonly StyledProperty<CornerRadius> TileCornerRadiusProperty =
+        AvaloniaProperty.Register<GlyphGrid, CornerRadius>(nameof(TileCornerRadius), new CornerRadius(4));
+
+    public CornerRadius TileCornerRadius
+    {
+        get => GetValue(TileCornerRadiusProperty);
+        set => SetValue(TileCornerRadiusProperty, value);
+    }
 
     [GeneratedStyledProperty]
     public partial IBrush? TileBackground { get; set; }

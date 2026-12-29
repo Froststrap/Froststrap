@@ -21,13 +21,17 @@ namespace Froststrap.UI.Elements.Controls
 {
     internal sealed partial class AotDataGridColumn : AvaloniaObject
     {
-        static AotDataGridColumn() => WidthProperty.OverrideDefaultValue<AotDataGridColumn>(GridLength.Star);
-
         [GeneratedStyledProperty]
         public partial object? Header { get; set; }
 
-        [GeneratedStyledProperty]
-        public partial GridLength Width { get; set; }
+        public static readonly StyledProperty<GridLength> WidthProperty =
+            AvaloniaProperty.Register<AotDataGridColumn, GridLength>(nameof(Width), GridLength.Star);
+
+        public GridLength Width
+        {
+            get => GetValue(WidthProperty);
+            set => SetValue(WidthProperty, value);
+        }
 
         [GeneratedStyledProperty(DefaultValue = 40d)]
         public partial double MinWidth { get; set; }
