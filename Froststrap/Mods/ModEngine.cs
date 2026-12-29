@@ -12,6 +12,8 @@ internal sealed record ModContext
 {
     public required ModPaths ModPaths { get; init; }
 
+    public required string ClientId { get; init; }
+
     public required string VersionDirectory { get; init; }
 
     public required string VersionGuid { get; init; }
@@ -66,15 +68,8 @@ internal sealed class ModEngine(
         if (modPaths.Restore == RestoreStrategy.VersionBackup)
             EnsureMacResourcesBackup(contentDirectory, context.VersionGuid);
 
-        Func<string, string> caseMap = BuildCaseMap(contentDirectory, modPaths.ContentEntries);
-        var wrongCasePaths = new HashSet<string>(StringComparer.Ordinal);
-        string canonical(string path)
-        {
-            string fixedPath = caseMap(path);
-            if (!string.Equals(fixedPath, path, StringComparison.Ordinal))
-                wrongCasePaths.Add(path);
-            return fixedPath;
-        }
+        Func<string, string>? caseMap = BuildCaseMap(contentDirectory, modPaths.ContentEntries);
+        string canonical(string path) => caseMap?.Invoke(path) ?? path;
 
         var currentModManifest = new Dictionary<string, ModFileEntry>(StringComparer.OrdinalIgnoreCase);
 
@@ -372,26 +367,8 @@ internal sealed class ModEngine(
 
         var fileResults = await Task.WhenAll(fileTasks);
 
-        foreach (string path in wrongCasePaths)
-        {
-            string stale = Path.Combine(contentDirectory, path);
-            if (!File.Exists(stale))
-                continue;
-
-            try
-            {
-                File.Delete(stale);
-                App.Logger.Info($"Removed '{path}' applied with the wrong case");
-
-                string? parent = Path.GetDirectoryName(stale);
-                if (parent is not null && !Directory.EnumerateFileSystemEntries(parent).Any())
-                    Directory.Delete(parent);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                App.Logger.Warn($"Could not remove '{path}': {ex.Message}");
-            }
-        }
+        if (caseMap is not null)
+            RemoveWrongCaseFiles(contentDirectory, caseMap);
         success = success && fileResults.All(r => r);
 
         if (App.Settings.Prop.UseFastFlagManager)
@@ -441,7 +418,12 @@ internal sealed class ModEngine(
         }
 
         var fileRestoreMap = new Dictionary<string, List<string>>();
-        foreach (string fileLocation in context.AppData.DistributionState.ModManifest)
+        var distributionState = context.AppData.DistributionState;
+        List<string> previousManifest = distributionState.ClientModManifests.TryGetValue(context.ClientId, out var clientManifest)
+            ? clientManifest
+            : distributionState.ModManifest;
+
+        foreach (string fileLocation in previousManifest)
         {
             if (currentModManifest.ContainsKey(fileLocation))
                 continue;
@@ -521,7 +503,7 @@ internal sealed class ModEngine(
 
         if (BackgroundUpdate.IsCurrentProcess || !context.AppData.DistributionStateManager.HasFileOnDiskChanged())
         {
-            context.AppData.DistributionState.ModManifest = [.. currentModManifest.Keys];
+            distributionState.ClientModManifests[context.ClientId] = [.. currentModManifest.Keys];
             context.AppData.DistributionStateManager.Save();
         }
 
@@ -582,10 +564,10 @@ internal sealed class ModEngine(
         App.Logger.Info("Mod folder initialization complete.");
     }
 
-    private static Func<string, string> BuildCaseMap(string contentDirectory, Func<IEnumerable<string>>? contentEntries)
+    private static Func<string, string>? BuildCaseMap(string contentDirectory, Func<IEnumerable<string>>? contentEntries)
     {
-        if (contentEntries is null || !IsCaseSensitive(contentDirectory))
-            return path => path;
+        if (contentEntries is null || !Directory.Exists(contentDirectory) || !IsCaseSensitive(contentDirectory))
+            return null;
 
         var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         try
@@ -596,8 +578,11 @@ internal sealed class ModEngine(
         catch (Exception ex)
         {
             App.Logger.Warn($"Could not list client content for case matching: {ex.Message}");
-            return path => path;
+            return null;
         }
+
+        if (map.Count == 0)
+            return null;
 
         return path =>
         {
@@ -609,6 +594,33 @@ internal sealed class ModEngine(
             }
             return result;
         };
+    }
+
+    private static void RemoveWrongCaseFiles(string contentDirectory, Func<string, string> caseMap)
+    {
+        foreach (string file in Directory.EnumerateFiles(contentDirectory, "*", SearchOption.AllDirectories).ToList())
+        {
+            string relative = Path.GetRelativePath(contentDirectory, file);
+            if (string.Equals(caseMap(relative), relative, StringComparison.Ordinal))
+                continue;
+
+            try
+            {
+                File.Delete(file);
+                App.Logger.Info($"Removed '{relative}' applied with the wrong case");
+
+                string? parent = Path.GetDirectoryName(file);
+                while (parent is not null && parent.Length > contentDirectory.Length && !Directory.EnumerateFileSystemEntries(parent).Any())
+                {
+                    Directory.Delete(parent);
+                    parent = Path.GetDirectoryName(parent);
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                App.Logger.Warn($"Could not remove '{relative}': {ex.Message}");
+            }
+        }
     }
 
     private static bool IsCaseSensitive(string directory)

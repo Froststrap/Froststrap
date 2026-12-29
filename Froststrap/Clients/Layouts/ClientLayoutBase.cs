@@ -62,12 +62,8 @@ internal abstract class ClientLayoutBase : IClientLayout
     public virtual IEnumerable<string> ContentEntries(string contentRoot)
     {
         string signature = Path.Combine(Path.GetDirectoryName(contentRoot)!, "_CodeSignature", "CodeResources");
-        if (File.Exists(signature))
-            return SignedEntries(signature, Path.GetFileName(contentRoot) + "/");
-
-        return Directory.Exists(contentRoot)
-            ? Directory.EnumerateFileSystemEntries(contentRoot, "*", SearchOption.AllDirectories)
-                .Select(p => Path.GetRelativePath(contentRoot, p))
+        return File.Exists(signature)
+            ? SignedEntries(signature, Path.GetFileName(contentRoot) + "/")
             : [];
     }
 
