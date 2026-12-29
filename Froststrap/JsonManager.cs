@@ -81,8 +81,8 @@ namespace Froststrap
                     _prop = settings;
                     Loaded = true;
                     LastFileHash = FastHash.FromString(contents);
-                    _savedHash = ComputeHash(_prop);
                     _savedJson = JsonHelper.Serialize(_prop);
+                    _savedHash = FastHash.FromString(_savedJson);
 
                     App.Logger.Info("Loaded successfully!");
                     return true;
@@ -91,8 +91,8 @@ namespace Froststrap
                 {
                     App.Logger.Error($"Could not find {FileLocation}.");
                     Loaded = true;
-                    _savedHash = ComputeHash(_prop);
                     _savedJson = JsonHelper.Serialize(_prop);
+                    _savedHash = FastHash.FromString(_savedJson);
                     return false;
                 }
             }
@@ -149,10 +149,10 @@ namespace Froststrap
                 string contents = JsonHelper.Serialize(Prop);
 
                 File.WriteAllText(FileLocation, contents);
-
+                
                 LastFileHash = FastHash.FromString(contents);
-                _savedHash = ComputeHash(Prop);
-                _savedJson = JsonHelper.Serialize(Prop);
+                _savedHash = LastFileHash;
+                _savedJson = contents;
                 App.Logger.Info("Save complete!");
                 return true;
             }
@@ -188,8 +188,7 @@ namespace Froststrap
                     string existingContent = File.ReadAllText(FileLocation);
                     if (!string.IsNullOrWhiteSpace(existingContent))
                     {
-                        using var doc = JsonDocument.Parse(existingContent);
-                        existingJson = JsonNode.Parse(doc.RootElement.GetRawText())?.AsObject() ?? [];
+                        existingJson = JsonNode.Parse(existingContent)?.AsObject() ?? [];
                     }
                 }
 

@@ -515,6 +515,7 @@ namespace Froststrap.Integrations
 
                     if (((int)resp.StatusCode == 429 || (int)resp.StatusCode >= 500) && attempt < maxAttempts)
                     {
+                        resp.Dispose();
                         await Task.Delay(500 * attempt, cancellationToken).ConfigureAwait(false);
                         continue;
                     }
@@ -537,7 +538,7 @@ namespace Froststrap.Integrations
                 using var request = new HttpRequestMessage(HttpMethod.Get, UrlBuilder.BuildApiUrl("users", "v1/users/authenticated", secure: true));
                 request.Headers.Add("Cookie", $".ROBLOSECURITY={roblosecurityCookie}");
 
-                var response = await _client.SendAsync(request);
+                using var response = await _client.SendAsync(request);
                 return response.StatusCode == HttpStatusCode.OK;
             }
             catch
@@ -604,7 +605,7 @@ namespace Froststrap.Integrations
                 using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                 cts.CancelAfter(TimeSpan.FromMilliseconds(1500));
 
-                var response = await SendJoinRequestWithRetriesAsync(placeId, jobId, roblosecurity, cts.Token);
+                using var response = await SendJoinRequestWithRetriesAsync(placeId, jobId, roblosecurity, cts.Token);
 
                 if (response.StatusCode == HttpStatusCode.Unauthorized ||
                     response.StatusCode == HttpStatusCode.Forbidden)

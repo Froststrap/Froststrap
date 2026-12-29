@@ -2,26 +2,10 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-using Froststrap.AppData;
 using Froststrap.Clients.Model;
 using Froststrap.RobloxInterfaces;
 
 namespace Froststrap.Mods;
-
-internal sealed record ModContext
-{
-    public required ModPaths ModPaths { get; init; }
-
-    public required string VersionDirectory { get; init; }
-
-    public required string VersionGuid { get; init; }
-
-    public required ClientTarget Target { get; init; }
-
-    public required IAppData AppData { get; init; }
-
-    public required IReadOnlyDictionary<string, string> PackageDirectoryMap { get; init; }
-}
 
 internal sealed class ModEngine(
     ModContext context,
@@ -51,7 +35,7 @@ internal sealed class ModEngine(
         var allMods = App.State.Prop.Mods.ToList();
         var allModFolderNames = allMods.Select(m => m.FolderName).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        var activeMods = App.State.Prop.Mods
+        var activeMods = allMods
             .Where(m => m.Enabled && (
                 m.Target == ModTarget.Both ||
                 (context.Target == ClientTarget.Studio && m.Target == ModTarget.Studio) ||
@@ -179,7 +163,7 @@ internal sealed class ModEngine(
 
             App.Logger.Info($"Processing mod '{mod.FolderName}' (priority: {mod.Priority})");
 
-            foreach (string file in Directory.GetFiles(modSource, "*.*", SearchOption.AllDirectories))
+            foreach (string file in Directory.EnumerateFiles(modSource, "*.*", SearchOption.AllDirectories))
             {
                 string relativeFile = Path.GetRelativePath(modSource, file);
 
@@ -216,7 +200,7 @@ internal sealed class ModEngine(
             foreach (string dir in Directory.GetDirectories(Paths.Modifications))
             {
                 string dirName = Path.GetFileName(dir);
-                if (allModFolderNames.Contains(dirName, StringComparer.OrdinalIgnoreCase))
+                if (allModFolderNames.Contains(dirName))
                     continue;
 
                 if (!Directory.Exists(dir))
@@ -313,14 +297,12 @@ internal sealed class ModEngine(
                             targetInfo.LastWriteTime == sourceInfo.LastWriteTime)
                         {
                             needsCopy = false;
-                        }
-                        else
+                            }
+                            
+                        else if (targetInfo.Length == sourceInfo.Length)
                         {
                             var sourceHashTask = Task.Run(() => FastHash.FromFile(sourceFile));
-                            var targetHashTask = Task.Run(() => FastHash.FromFile(fileVersionFolder));
-                            await Task.WhenAll(sourceHashTask, targetHashTask);
 
-                            if (await sourceHashTask == await targetHashTask)
                             {
                                 needsCopy = false;
 
@@ -374,7 +356,7 @@ internal sealed class ModEngine(
                 try
                 {
                     bool match = File.Exists(dest) &&
-                        (await Task.Run(() => FastHash.FromFile(source)) == await Task.Run(() => FastHash.FromFile(dest)));
+                        FastHash.FromFile(source) == FastHash.FromFile(dest);
                     if (!match)
                     {
                         Directory.CreateDirectory(Path.GetDirectoryName(dest)!);

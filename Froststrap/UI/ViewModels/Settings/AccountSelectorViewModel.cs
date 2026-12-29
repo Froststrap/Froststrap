@@ -144,18 +144,8 @@ namespace Froststrap.UI.ViewModels.Settings
 
             _accountManager = AccountManager.Shared;
             _accountManager.ActiveAccountChanged += OnActiveAccountChanged;
-
-            Task.Run(async () =>
-            {
-                try
-                {
-                    await InitializeDataAsync();
-                }
-                catch (Exception ex)
-                {
-                    App.Logger.Error($"Safe catch: {ex.Message}");
-                }
-            });
+            
+            _ = InitializeDataAsync();
         }
 
         private async Task InitializeDataAsync()
