@@ -37,7 +37,9 @@ sealed class Program
         if (OperatingSystem.IsLinux())
             LinuxDesktopEntry.EnsureInstalled();
 
-        _ = Task.Run(() => AppInitializer.RunMacSecurityDiagnostics());
+        if (OperatingSystem.IsMacOS())
+            _ = Task.Run(AppInitializer.RunMacSecurityDiagnostics);
+
         NativeLog.Register();
 
         if (!cli.TryCreateLaunchSettings(out var launchSettings, out int exitCode))

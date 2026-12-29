@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 2026 Froststrap
+// SPDX-FileCopyrightText: 2026 Froststrap
 //
 // SPDX-License-Identifier: MPL-2.0
 
@@ -456,7 +456,7 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
         AccountManager.Shared.ActiveAccountChanged += _onAccountChangedUiRefresh;
 
         AccountManager.Shared.ActiveAccountChanged += OnActiveAccountChanged;
-        _ = SafeInitializeAsync();
+        _ = InitializeAsync();
     }
 
     internal static async Task JoinBestRegionCoreAsync(QuickPlayGameItem item)
@@ -518,27 +518,23 @@ internal sealed class QuickPlayViewModel : NotifyPropertyChangedViewModel, IDisp
         var dialog = new PrivateServerJoinDialog { DataContext = vm };
         await dialog.ShowDialog(owner);
     }
-
-    private async Task SafeInitializeAsync()
+    
+    private async Task InitializeAsync()
     {
         try
         {
-            await Initialize();
+            _allHistory = await Task.Run(() => LoadLocalHistory(_cachePath));
+            _recentGamesLoaded = false;
+
+            if (SelectedTab == QuickPlayTab.Continue)
+            {
+                IsLoading = true;
+                await LoadRecentGamesAsync();
+            }
         }
         catch (Exception ex)
         {
             App.Logger.Error($"QuickPlay initialization failed: {ex.Message}");
-        }
-    }
-
-    private async Task Initialize()
-    {
-        _allHistory = await Task.Run(() => LoadLocalHistory(_cachePath));
-        _recentGamesLoaded = false;
-        if (SelectedTab == QuickPlayTab.Continue)
-        {
-            IsLoading = true;
-            await LoadRecentGamesAsync();
         }
     }
 

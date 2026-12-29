@@ -368,20 +368,9 @@ namespace Froststrap.UI.ViewModels.Settings
             _accountManager = AccountManager.Shared;
             _accountManager.ActiveAccountChanged += OnActiveAccountChanged;
 
-            // Initialize selected add method
             SelectedAddMethod = AddMethods.FirstOrDefault(m => m.Method == AddMethod.QuickSignIn);
 
-            Task.Run(async () =>
-            {
-                try
-                {
-                    await InitializeDataAsync();
-                }
-                catch (Exception ex)
-                {
-                    App.Logger.Error($"Safe catch: {ex.Message}");
-                }
-            });
+            _ = InitializeDataAsync();
         }
 
         private async Task InitializeDataAsync()

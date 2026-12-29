@@ -226,8 +226,6 @@ namespace Froststrap.Integrations.AccountManager
                     dialog.AdapterCreated += (_, _) =>
                         _ = PrepareLoginPageAsync(dialog, completionSource, cookieTimeout);
 
-                    ShowSetupIndicator(dialog);
-
                     var owner = GetActiveWindow();
                     if (owner != null)
                         dialog.Show(owner);

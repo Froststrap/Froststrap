@@ -22,23 +22,9 @@ namespace Froststrap
                 || link.StartsWith("roblox:", StringComparison.OrdinalIgnoreCase))
                 return link;
 
-            Uri uri;
-            try
-            {
-                uri = new Uri(link, UriKind.Absolute);
-            }
-            catch (UriFormatException)
-            {
-                // tolerate schemeless links (e.g. "www.roblox.com/games/123")
-                try
-                {
-                    uri = new Uri("https://" + link, UriKind.Absolute);
-                }
-                catch (UriFormatException)
-                {
-                    return null;
-                }
-            }
+            if (!Uri.TryCreate(link, UriKind.Absolute, out var uri)
+                && !Uri.TryCreate("https://" + link, UriKind.Absolute, out uri))
+                return null;
 
             if (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
                 return null;
