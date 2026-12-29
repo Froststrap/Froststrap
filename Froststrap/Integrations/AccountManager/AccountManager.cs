@@ -192,7 +192,7 @@ namespace Froststrap.Integrations.AccountManager
             {
                 ActiveAccount = acc;
                 ActiveAccountChanged?.Invoke(acc);
-                SaveAccounts();
+                SaveAccountsCore(writeCredentials: false);
             }
         }
 
