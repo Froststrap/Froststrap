@@ -10,7 +10,7 @@ internal sealed class SoberSettingsManager : JsonManager<SoberConfig>
 
     public override string ClassName => nameof(SoberSettingsManager);
     public override string FileName => "config.json";
-    public override string FileLocation => Path.Combine(Paths.Versions, "Sober", "config", "sober", FileName);
+    public override string FileLocation => Path.Combine(Paths.Versions, Froststrap.Clients.Layouts.SoberLayout.DirectoryName, "config", "sober", FileName);
 
     /// <summary>Sober has written its config, so there is something to edit and save.</summary>
     public bool IsConfigured { get; private set; }

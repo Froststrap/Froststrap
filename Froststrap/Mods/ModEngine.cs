@@ -66,6 +66,8 @@ internal sealed class ModEngine(
         if (modPaths.Restore == RestoreStrategy.VersionBackup)
             EnsureMacResourcesBackup(contentDirectory, context.VersionGuid);
 
+        Func<string, string> canonical = BuildCaseMap(contentDirectory, modPaths.ContentEntries);
+
         var currentModManifest = new Dictionary<string, ModFileEntry>(StringComparer.OrdinalIgnoreCase);
 
         string modFontFamiliesFolder = Path.Combine(Paths.Modifications, "content", "fonts", "families");
@@ -195,7 +197,7 @@ internal sealed class ModEngine(
 
                 var info = new FileInfo(file);
 
-                allModFiles[relativeFile] = (file, mod.FolderName, info);
+                allModFiles[canonical(relativeFile)] = (file, mod.FolderName, info);
             }
         }
 
@@ -210,7 +212,7 @@ internal sealed class ModEngine(
                     continue;
 
                 var info = new FileInfo(file);
-                allModFiles[relativeFile] = (file, "BaseModification", info);
+                allModFiles[canonical(relativeFile)] = (file, "BaseModification", info);
             }
 
             foreach (string dir in Directory.GetDirectories(Paths.Modifications))
@@ -232,7 +234,7 @@ internal sealed class ModEngine(
                         continue;
 
                     var info = new FileInfo(file);
-                    allModFiles[relativeFile] = (file, "BaseModification", info);
+                    allModFiles[canonical(relativeFile)] = (file, "BaseModification", info);
                 }
             }
         }
@@ -254,7 +256,7 @@ internal sealed class ModEngine(
                     string originalName = fileNameWithoutExt[..^7];
                     actualFile = Path.Combine(directory, originalName + Path.GetExtension(relativeFile));
                 }
-                filesToDelete.Add(actualFile);
+                filesToDelete.Add(canonical(actualFile));
             }
         }
 
@@ -415,6 +417,17 @@ internal sealed class ModEngine(
             if (currentModManifest.ContainsKey(fileLocation))
                 continue;
 
+            if (!string.Equals(canonical(fileLocation), fileLocation, StringComparison.Ordinal))
+            {
+                string stale = Path.Combine(contentDirectory, fileLocation);
+                if (File.Exists(stale))
+                {
+                    File.Delete(stale);
+                    App.Logger.Info($"Removed '{fileLocation}' applied with the wrong case");
+                }
+                continue;
+            }
+
             string actualFile = fileLocation;
             string? fileNameWithoutExt = Path.GetFileNameWithoutExtension(fileLocation);
 
@@ -549,6 +562,42 @@ internal sealed class ModEngine(
         }
 
         App.Logger.Info("Mod folder initialization complete.");
+    }
+
+    private static Func<string, string> BuildCaseMap(string contentDirectory, Func<IEnumerable<string>>? contentEntries)
+    {
+        if (contentEntries is null || !IsCaseSensitive(contentDirectory))
+            return path => path;
+
+        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            foreach (string entry in contentEntries())
+                map.TryAdd(entry, entry);
+        }
+        catch (Exception ex)
+        {
+            App.Logger.Warn($"Could not list client content for case matching: {ex.Message}");
+            return path => path;
+        }
+
+        return path =>
+        {
+            string result = "";
+            foreach (string segment in path.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries))
+            {
+                string next = result.Length == 0 ? segment : Path.Combine(result, segment);
+                result = map.TryGetValue(next, out string? actual) ? actual : next;
+            }
+            return result;
+        };
+    }
+
+    private static bool IsCaseSensitive(string directory)
+    {
+        string full = Path.GetFullPath(directory);
+        string flipped = new([.. full.Select(c => char.IsUpper(c) ? char.ToLowerInvariant(c) : char.ToUpperInvariant(c))]);
+        return flipped != full && !Directory.Exists(flipped);
     }
 
     private static bool ShouldSkipBaseModFile(string relativeFile) =>

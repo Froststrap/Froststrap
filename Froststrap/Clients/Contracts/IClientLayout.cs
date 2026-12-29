@@ -74,5 +74,8 @@ internal interface IClientLayout
     /// <summary>Where game content and client settings live inside a version directory.</summary>
     (string ContentRoot, string ClientSettingsRoot) ModRoots(string versionRoot);
 
+    /// <summary>Relative paths of the client's stock content files and folders, used to match mod paths to their real casing.</summary>
+    IEnumerable<string> ContentEntries(string contentRoot);
+
     ClientInstall Resolve(ClientResolveContext context);
 }

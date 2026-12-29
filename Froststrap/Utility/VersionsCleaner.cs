@@ -82,6 +82,9 @@ internal static class VersionsCleaner
         {
             string dirName = Path.GetFileName(dir);
 
+            if (ClientCatalog.ProtectedDirectoryNames.Contains(dirName, StringComparer.OrdinalIgnoreCase))
+                continue;
+
             // to make static directory work on studio linux
             if (externalPlayer && dirName == Path.GetFileName(App.Clients.Player.Install.InstallRoot))
                 continue;

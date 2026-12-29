@@ -12,6 +12,8 @@ namespace Froststrap.Clients.Layouts;
 /// </summary>
 internal sealed class SoberLayout : ClientLayoutBase
 {
+    public const string DirectoryName = "Sober";
+
     public override string ClientId => "sober";
 
     public override ClientTarget Target => ClientTarget.Player;
@@ -46,9 +48,28 @@ internal sealed class SoberLayout : ClientLayoutBase
 
     public override IReadOnlyList<string> ExcludedLogTokens => [];
 
+    public override IEnumerable<string> ContentEntries(string contentRoot)
+    {
+        string packages = Path.Combine(Path.GetDirectoryName(contentRoot)!, "packages");
+        string? apk = Directory.Exists(packages)
+            ? Directory.EnumerateFiles(packages, "base.apk", SearchOption.AllDirectories).FirstOrDefault()
+            : null;
+
+        if (apk is null)
+            return base.ContentEntries(contentRoot);
+
+        const string prefix = "assets/";
+
+        using var zip = System.IO.Compression.ZipFile.OpenRead(apk);
+        return PathsWithParents(zip.Entries
+            .Where(e => e.FullName.StartsWith(prefix, StringComparison.Ordinal))
+            .Select(e => e.FullName[prefix.Length..])
+            .ToList());
+    }
+
     public override ClientInstall Resolve(ClientResolveContext context)
     {
-        string root = Path.Combine(context.VersionsRoot, "Sober");
+        string root = Path.Combine(context.VersionsRoot, DirectoryName);
         string data = Path.Combine(root, "data", "sober");
 
         return new ClientInstall
