@@ -67,8 +67,6 @@ fn run(host: &Host) -> Result<(), Box<dyn std::error::Error>> {
             .collect();
 
         let result = func(args.len() as i32, argv.as_ptr(), host);
-
-        println!("Froststrap exited with code: {result}");
     }
 
     Ok(())
