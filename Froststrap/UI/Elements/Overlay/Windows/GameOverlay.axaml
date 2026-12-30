@@ -56,7 +56,9 @@ SPDX-License-Identifier: MPL-2.0
             <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
         </Style>
         <Style Selector="ToggleButton.panelToggle:checked /template/ Border#PART_Bd">
-            <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+            <Setter Property="Background">
+                <SolidColorBrush Color="{DynamicResource SystemAccentColor}" Opacity="0.8" />
+            </Setter>
         </Style>
         <Style Selector="ToggleButton.panelToggle:checked">
             <Setter Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
