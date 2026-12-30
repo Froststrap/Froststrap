@@ -2,26 +2,10 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-using Froststrap.AppData;
 using Froststrap.Clients.Model;
 using Froststrap.RobloxInterfaces;
 
 namespace Froststrap.Mods;
-
-internal sealed record ModContext
-{
-    public required ModPaths ModPaths { get; init; }
-
-    public required string VersionDirectory { get; init; }
-
-    public required string VersionGuid { get; init; }
-
-    public required ClientTarget Target { get; init; }
-
-    public required IAppData AppData { get; init; }
-
-    public required IReadOnlyDictionary<string, string> PackageDirectoryMap { get; init; }
-}
 
 internal sealed class ModEngine(
     ModContext context,
@@ -51,7 +35,7 @@ internal sealed class ModEngine(
         var allMods = App.State.Prop.Mods.ToList();
         var allModFolderNames = allMods.Select(m => m.FolderName).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        var activeMods = App.State.Prop.Mods
+        var activeMods = allMods
             .Where(m => m.Enabled && (
                 m.Target == ModTarget.Both ||
                 (context.Target == ClientTarget.Studio && m.Target == ModTarget.Studio) ||
@@ -65,6 +49,9 @@ internal sealed class ModEngine(
 
         if (modPaths.Restore == RestoreStrategy.VersionBackup)
             EnsureMacResourcesBackup(contentDirectory, context.VersionGuid);
+
+        Func<string, string>? caseMap = BuildCaseMap(contentDirectory, modPaths.ContentEntries);
+        string canonical(string path) => caseMap?.Invoke(path) ?? path;
 
         var currentModManifest = new Dictionary<string, ModFileEntry>(StringComparer.OrdinalIgnoreCase);
 
@@ -117,9 +104,7 @@ internal sealed class ModEngine(
             Directory.CreateDirectory(fontFamiliesFolder);
 
             string contentFolder = Path.Combine(contentDirectory, "content");
-            Directory.CreateDirectory(contentFolder);
             string fontsFolder = Path.Combine(contentFolder, "fonts");
-            Directory.CreateDirectory(fontsFolder);
             string familiesFolder = Path.Combine(fontsFolder, "families");
             Directory.CreateDirectory(familiesFolder);
 
@@ -168,7 +153,7 @@ internal sealed class ModEngine(
             );
         }
 
-        var allModFiles = new Dictionary<string, (string SourcePath, int Priority, string ModName, FileInfo Info)>(StringComparer.OrdinalIgnoreCase);
+        var allModFiles = new Dictionary<string, (string SourcePath, string ModName, FileInfo Info)>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var mod in activeMods)
         {
@@ -181,7 +166,7 @@ internal sealed class ModEngine(
 
             App.Logger.Info($"Processing mod '{mod.FolderName}' (priority: {mod.Priority})");
 
-            foreach (string file in Directory.GetFiles(modSource, "*.*", SearchOption.AllDirectories))
+            foreach (string file in Directory.EnumerateFiles(modSource, "*.*", SearchOption.AllDirectories))
             {
                 string relativeFile = Path.GetRelativePath(modSource, file);
 
@@ -197,7 +182,7 @@ internal sealed class ModEngine(
 
                 var info = new FileInfo(file);
 
-                allModFiles[relativeFile] = (file, mod.Priority, mod.FolderName, info);
+                allModFiles[canonical(relativeFile)] = (file, mod.FolderName, info);
             }
         }
 
@@ -212,13 +197,13 @@ internal sealed class ModEngine(
                     continue;
 
                 var info = new FileInfo(file);
-                allModFiles[relativeFile] = (file, int.MaxValue, "BaseModification", info);
+                allModFiles[canonical(relativeFile)] = (file, "BaseModification", info);
             }
 
             foreach (string dir in Directory.GetDirectories(Paths.Modifications))
             {
                 string dirName = Path.GetFileName(dir);
-                if (allModFolderNames.Contains(dirName, StringComparer.OrdinalIgnoreCase))
+                if (allModFolderNames.Contains(dirName))
                     continue;
 
                 if (!Directory.Exists(dir))
@@ -234,7 +219,7 @@ internal sealed class ModEngine(
                         continue;
 
                     var info = new FileInfo(file);
-                    allModFiles[relativeFile] = (file, int.MaxValue, "BaseModification", info);
+                    allModFiles[canonical(relativeFile)] = (file, "BaseModification", info);
                 }
             }
         }
@@ -256,7 +241,7 @@ internal sealed class ModEngine(
                     string originalName = fileNameWithoutExt[..^7];
                     actualFile = Path.Combine(directory, originalName + Path.GetExtension(relativeFile));
                 }
-                filesToDelete.Add(actualFile);
+                filesToDelete.Add(canonical(actualFile));
             }
         }
 
@@ -297,7 +282,7 @@ internal sealed class ModEngine(
             if (cancellationToken.IsCancellationRequested) return true;
 
             string relativeFile = entry.Key;
-            var (sourceFile, priority, modName, sourceInfo) = entry.Value;
+            var (sourceFile, modName, sourceInfo) = entry.Value;
             string fileVersionFolder = Path.Combine(contentDirectory, relativeFile);
 
             fileTasks.Add(Task.Run(async () =>
@@ -315,14 +300,12 @@ internal sealed class ModEngine(
                             targetInfo.LastWriteTime == sourceInfo.LastWriteTime)
                         {
                             needsCopy = false;
-                        }
-                        else
+                            }
+                            
+                        else if (targetInfo.Length == sourceInfo.Length)
                         {
                             var sourceHashTask = Task.Run(() => FastHash.FromFile(sourceFile));
-                            var targetHashTask = Task.Run(() => FastHash.FromFile(fileVersionFolder));
-                            await Task.WhenAll(sourceHashTask, targetHashTask);
 
-                            if (await sourceHashTask == await targetHashTask)
                             {
                                 needsCopy = false;
 
@@ -363,21 +346,23 @@ internal sealed class ModEngine(
         }
 
         var fileResults = await Task.WhenAll(fileTasks);
+
+        if (caseMap is not null)
+            RemoveWrongCaseFiles(contentDirectory, caseMap);
         success = success && fileResults.All(r => r);
 
         if (App.Settings.Prop.UseFastFlagManager)
         {
-            bool profileApplied = false;
             string source = Path.Combine(Paths.Modifications, "ClientSettings", "ClientAppSettings.json");
             string rel = Path.Combine("ClientSettings", "ClientAppSettings.json");
             string dest = Path.Combine(clientSettingsBaseDirectory, rel);
 
-            if (!profileApplied && modPaths.Support == ModSupport.BundleFiles && File.Exists(source))
+            if (modPaths.Support == ModSupport.BundleFiles && File.Exists(source))
             {
                 try
                 {
                     bool match = File.Exists(dest) &&
-                        (await Task.Run(() => FastHash.FromFile(source)) == await Task.Run(() => FastHash.FromFile(dest)));
+                        FastHash.FromFile(source) == FastHash.FromFile(dest);
                     if (!match)
                     {
                         Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
@@ -413,7 +398,12 @@ internal sealed class ModEngine(
         }
 
         var fileRestoreMap = new Dictionary<string, List<string>>();
-        foreach (string fileLocation in context.AppData.DistributionState.ModManifest)
+        var distributionState = context.AppData.DistributionState;
+        List<string> previousManifest = distributionState.ClientModManifests.TryGetValue(context.ClientId, out var clientManifest)
+            ? clientManifest
+            : distributionState.ModManifest;
+
+        foreach (string fileLocation in previousManifest)
         {
             if (currentModManifest.ContainsKey(fileLocation))
                 continue;
@@ -493,7 +483,7 @@ internal sealed class ModEngine(
 
         if (BackgroundUpdate.IsCurrentProcess || !context.AppData.DistributionStateManager.HasFileOnDiskChanged())
         {
-            context.AppData.DistributionState.ModManifest = [.. currentModManifest.Keys];
+            distributionState.ClientModManifests[context.ClientId] = [.. currentModManifest.Keys];
             context.AppData.DistributionStateManager.Save();
         }
 
@@ -552,6 +542,72 @@ internal sealed class ModEngine(
         }
 
         App.Logger.Info("Mod folder initialization complete.");
+    }
+
+    private static Func<string, string>? BuildCaseMap(string contentDirectory, Func<IEnumerable<string>>? contentEntries)
+    {
+        if (contentEntries is null || !Directory.Exists(contentDirectory) || !IsCaseSensitive(contentDirectory))
+            return null;
+
+        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            foreach (string entry in contentEntries())
+                map.TryAdd(entry, entry);
+        }
+        catch (Exception ex)
+        {
+            App.Logger.Warn($"Could not list client content for case matching: {ex.Message}");
+            return null;
+        }
+
+        if (map.Count == 0)
+            return null;
+
+        return path =>
+        {
+            string result = "";
+            foreach (string segment in path.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries))
+            {
+                string next = result.Length == 0 ? segment : Path.Combine(result, segment);
+                result = map.TryGetValue(next, out string? actual) ? actual : next;
+            }
+            return result;
+        };
+    }
+
+    private static void RemoveWrongCaseFiles(string contentDirectory, Func<string, string> caseMap)
+    {
+        foreach (string file in Directory.EnumerateFiles(contentDirectory, "*", SearchOption.AllDirectories).ToList())
+        {
+            string relative = Path.GetRelativePath(contentDirectory, file);
+            if (string.Equals(caseMap(relative), relative, StringComparison.Ordinal))
+                continue;
+
+            try
+            {
+                File.Delete(file);
+                App.Logger.Info($"Removed '{relative}' applied with the wrong case");
+
+                string? parent = Path.GetDirectoryName(file);
+                while (parent is not null && parent.Length > contentDirectory.Length && !Directory.EnumerateFileSystemEntries(parent).Any())
+                {
+                    Directory.Delete(parent);
+                    parent = Path.GetDirectoryName(parent);
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                App.Logger.Warn($"Could not remove '{relative}': {ex.Message}");
+            }
+        }
+    }
+
+    private static bool IsCaseSensitive(string directory)
+    {
+        string full = Path.GetFullPath(directory);
+        string flipped = new([.. full.Select(c => char.IsUpper(c) ? char.ToLowerInvariant(c) : char.ToUpperInvariant(c))]);
+        return flipped != full && !Directory.Exists(flipped);
     }
 
     private static bool ShouldSkipBaseModFile(string relativeFile) =>

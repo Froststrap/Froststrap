@@ -129,7 +129,8 @@ internal sealed class Bootstrapper : IDisposable
                 contentRoot,
                 clientSettingsRoot,
                 TargetClient.Capabilities.ModSupport,
-                TargetClient.Capabilities.RestoreStrategy);
+                TargetClient.Capabilities.RestoreStrategy,
+                () => TargetClient.Layout.ContentEntries(contentRoot));
         }
     }
 
@@ -602,6 +603,7 @@ internal sealed class Bootstrapper : IDisposable
         new ModContext
         {
             ModPaths = CurrentModPaths,
+            ClientId = TargetClient.Layout.ClientId,
             VersionDirectory = _latestVersionDirectory,
             VersionGuid = _latestVersionGuid,
             Target = TargetClient.Target,

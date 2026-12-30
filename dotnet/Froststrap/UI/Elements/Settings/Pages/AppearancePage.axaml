@@ -492,7 +492,7 @@ SPDX-License-Identifier: MPL-2.0
                                     Icon="Trash"
                                     Content="{l:Tr Common_Delete}"
                                     IsEnabled="{Binding HasSelectedEntry}"
-                                    Command="{Binding SelectedPlace.RemoveCommand}"
+                                    Command="{Binding RemoveSelectedPlaceCommand}"
                                     HorizontalAlignment="Stretch" />
                             </Grid>
 

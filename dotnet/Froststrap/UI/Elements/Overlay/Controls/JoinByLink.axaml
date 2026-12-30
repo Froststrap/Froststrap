@@ -65,109 +65,111 @@ SPDX-License-Identifier: MPL-2.0
                IsOpen="{Binding JoinByLink.IsOpen, Mode=TwoWay}"
                PlacementTarget="{Binding #LinkButton}"
                Placement="Top"
-               VerticalOffset="-6"
+               VerticalOffset="-10"
                HorizontalOffset="0"
                IsLightDismissEnabled="True"
                Opened="LinkPopup_Opened">
-            <Border Width="360"
-                    Margin="12"
-                    Padding="14,12"
-                    CornerRadius="10"
-                    Background="{DynamicResource SolidBackgroundFillColorTertiaryBrush}"
-                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1">
-                <StackPanel Spacing="10">
+            <Panel>
+                <Border Width="360"
+                        Margin="12"
+                        Padding="14,12"
+                        CornerRadius="10"
+                        Background="{DynamicResource SolidBackgroundFillColorTertiaryBrush}"
+                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1">
+                    <StackPanel Spacing="10">
 
 
-                    <Border Padding="10"
-                            CornerRadius="8"
-                            Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
-                            BorderThickness="1"
-                            IsVisible="{Binding JoinByLink.HasGame}">
-                        <Grid ColumnDefinitions="Auto,*">
+                        <Border Padding="10"
+                                CornerRadius="8"
+                                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                                BorderThickness="1"
+                                IsVisible="{Binding JoinByLink.HasGame}">
+                            <Grid ColumnDefinitions="Auto,*">
 
-                            <Border Width="56" Height="56"
-                                    CornerRadius="8"
-                                    Background="{DynamicResource ControlFillColorDefaultBrush}"
-                                    ClipToBounds="True">
-                                <Image Source="{Binding JoinByLink.GameBitmap}"
-                                       Width="56" Height="56"
-                                       Stretch="UniformToFill"
-                                       RenderOptions.BitmapInterpolationMode="HighQuality" />
-                            </Border>
+                                <Border Width="56" Height="56"
+                                        CornerRadius="8"
+                                        Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                        ClipToBounds="True">
+                                    <Image Source="{Binding JoinByLink.GameBitmap}"
+                                           Width="56" Height="56"
+                                           Stretch="UniformToFill"
+                                           RenderOptions.BitmapInterpolationMode="HighQuality" />
+                                </Border>
 
-                            <StackPanel Grid.Column="1"
-                                        Margin="12,0,0,0"
-                                        VerticalAlignment="Center"
-                                        Spacing="3">
-                                <TextBlock Text="{Binding JoinByLink.GameName}"
-                                           FontSize="14"
-                                           FontWeight="SemiBold"
-                                           TextTrimming="CharacterEllipsis"
-                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-
-                                <StackPanel Orientation="Horizontal"
-                                            Spacing="4"
-                                            IsVisible="{Binding JoinByLink.HasCreator}">
-                                    <TextBlock Text="{Binding JoinByLink.GameCreator, StringFormat='By {0}'}"
-                                               FontSize="11"
-                                               VerticalAlignment="Center"
+                                <StackPanel Grid.Column="1"
+                                            Margin="12,0,0,0"
+                                            VerticalAlignment="Center"
+                                            Spacing="3">
+                                    <TextBlock Text="{Binding JoinByLink.GameName}"
+                                               FontSize="14"
+                                               FontWeight="SemiBold"
                                                TextTrimming="CharacterEllipsis"
-                                               Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
-                                    <Image Source="avares://Froststrap/Resources/RobloxVerified.png"
-                                           Width="12" Height="12"
-                                           VerticalAlignment="Center"
-                                           RenderOptions.BitmapInterpolationMode="HighQuality"
-                                           IsVisible="{Binding JoinByLink.IsVerified}" />
+                                               Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+
+                                    <StackPanel Orientation="Horizontal"
+                                                Spacing="4"
+                                                IsVisible="{Binding JoinByLink.HasCreator}">
+                                        <TextBlock Text="{Binding JoinByLink.GameCreator, StringFormat='By {0}'}"
+                                                   FontSize="11"
+                                                   VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                                        <Image Source="avares://Froststrap/Resources/RobloxVerified.png"
+                                               Width="12" Height="12"
+                                               VerticalAlignment="Center"
+                                               RenderOptions.BitmapInterpolationMode="HighQuality"
+                                               IsVisible="{Binding JoinByLink.IsVerified}" />
+                                    </StackPanel>
+
+                                    <StackPanel Orientation="Horizontal"
+                                                Spacing="4"
+                                                IsVisible="{Binding JoinByLink.HasPlaying}">
+                                        <ic:Lucide Icon="Users"
+                                                   Width="11" Height="11"
+                                                   VerticalAlignment="Center"
+                                                   StrokeBrush="{DynamicResource TextFillColorTertiaryBrush}" />
+                                        <TextBlock Text="{Binding JoinByLink.Playing, Converter={StaticResource NumberAbbreviationConverter}}"
+                                                   FontSize="11"
+                                                   VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                                        <TextBlock Text="{x:Static resources:Strings.Menu_Overlay_SearchBar_Playing}"
+                                                   FontSize="11"
+                                                   VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                                    </StackPanel>
                                 </StackPanel>
-
-                                <StackPanel Orientation="Horizontal"
-                                            Spacing="4"
-                                            IsVisible="{Binding JoinByLink.HasPlaying}">
-                                    <ic:Lucide Icon="Users"
-                                               Width="11" Height="11"
-                                               VerticalAlignment="Center"
-                                               StrokeBrush="{DynamicResource TextFillColorTertiaryBrush}" />
-                                    <TextBlock Text="{Binding JoinByLink.Playing, Converter={StaticResource NumberAbbreviationConverter}}"
-                                               FontSize="11"
-                                               VerticalAlignment="Center"
-                                               Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
-                                    <TextBlock Text="{x:Static resources:Strings.Menu_Overlay_SearchBar_Playing}"
-                                               FontSize="11"
-                                               VerticalAlignment="Center"
-                                               Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
-                                </StackPanel>
-                            </StackPanel>
-                        </Grid>
-                    </Border>
+                            </Grid>
+                        </Border>
 
 
-                    <TextBlock Text="{x:Static resources:Strings.Menu_Overlay_JoinByLink_Title}"
-                               FontSize="14"
-                               FontWeight="SemiBold"
-                               Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                        <TextBlock Text="{x:Static resources:Strings.Menu_Overlay_JoinByLink_Title}"
+                                   FontSize="14"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
 
-                    <TextBox x:Name="LinkBox"
-                             Text="{Binding JoinByLink.Link, Mode=TwoWay}"
-                             PlaceholderText="{x:Static resources:Strings.Menu_Overlay_JoinByLink_Placeholder}"
-                             KeyDown="LinkBox_KeyDown" />
+                        <TextBox x:Name="LinkBox"
+                                 Text="{Binding JoinByLink.Link, Mode=TwoWay}"
+                                 PlaceholderText="{x:Static resources:Strings.Menu_Overlay_JoinByLink_Placeholder}"
+                                 KeyDown="LinkBox_KeyDown" />
 
-                    <TextBlock Text="{Binding JoinByLink.Status}"
-                               FontSize="12"
-                               TextAlignment="Center"
-                               TextWrapping="Wrap"
-                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                               IsVisible="{Binding JoinByLink.HasStatus}" />
+                        <TextBlock Text="{Binding JoinByLink.Status}"
+                                   FontSize="12"
+                                   TextAlignment="Center"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                   IsVisible="{Binding JoinByLink.HasStatus}" />
 
-                    <controls:IconButton Classes="Primary"
-                                         HorizontalAlignment="Stretch"
-                                         HorizontalContentAlignment="Center"
-                                         Icon="LogIn"
-                                         Content="{x:Static resources:Strings.Menu_Overlay_JoinByLink_Join}"
-                                         Command="{Binding JoinByLink.JoinCommand}" />
-                </StackPanel>
-            </Border>
+                        <controls:IconButton Classes="Primary"
+                                             HorizontalAlignment="Stretch"
+                                             HorizontalContentAlignment="Center"
+                                             Icon="LogIn"
+                                             Content="{x:Static resources:Strings.Menu_Overlay_JoinByLink_Join}"
+                                             Command="{Binding JoinByLink.JoinCommand}" />
+                    </StackPanel>
+                </Border>
+            </Panel>
         </Popup>
     </StackPanel>
 </UserControl>

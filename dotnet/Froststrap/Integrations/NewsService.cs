@@ -10,59 +10,101 @@ namespace Froststrap.Integrations;
 
 internal static class NewsService
 {
-    private const string NewsUrl = "https://raw.githubusercontent.com/Froststrap/config/refs/heads/main/News.json";
-    private static readonly string CachePath = Path.Combine(Paths.Cache, "News.json");
+    private const string FeedPath = "/blog/feed.json";
+
+    private static string CachePath => Path.Combine(Paths.Cache, "BlogFeed.json");
+
+#if DEBUG
+    private static bool UseLocalDocs => App.Settings.Prop.UseLocalDocs;
+#else
+    private static bool UseLocalDocs => false;
+#endif
+
+    /// <summary>Raised when news should be reloaded because it now comes from a different site.</summary>
+    public static event Action? SourceChanged;
+
+    public static void NotifySourceChanged() => SourceChanged?.Invoke();
+
+    /// <summary>The docs site whose blog is shown as news.</summary>
+    private static Uri DocsUri => new(UseLocalDocs ? ProjectInfo.LocalDocsUrl : ProjectInfo.DocsUrl);
+
+    /// <summary>News links must be https, except those pointing at the docs site currently in use.</summary>
+    public static bool IsAllowedLink(string? link) =>
+        Uri.TryCreate(link, UriKind.Absolute, out Uri? uri)
+        && (uri.Scheme == Uri.UriSchemeHttps || DocsUri.IsBaseOf(uri));
 
     public static async Task<List<NewsEntry>> GetNewsAsync()
     {
+        bool local = UseLocalDocs;
+        Uri docsUri = DocsUri;
+
         try
         {
-            var newsFile = await FetchAndParseAsync();
-            if (newsFile?.News == null)
-                return LoadFromCache();
-
-            if (newsFile.News.Count == 0)
-                return [];
-
-            var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-            var currentVersion = GetAppVersion();
-
-            var filtered = newsFile.News
-                .Where(e => IsValidEntry(e, now, currentVersion))
-                .OrderByDescending(e => e.Pinned)
-                .ThenByDescending(e => e.Timestamp)
-                .ToList();
-
-            return filtered;
+            var newsFile = await FetchAndParseAsync(docsUri, useCache: !local);
+            if (newsFile?.News != null)
+                return Prepare(newsFile.News, docsUri);
         }
         catch (Exception ex)
         {
             App.Logger.Error($"News fetch failed: {ex.Message}");
-            return LoadFromCache();
         }
+
+        // The cache holds live posts, which would hide that the local site isn't running
+        return local ? [] : LoadFromCache(docsUri);
     }
 
-    private static async Task<NewsFile?> FetchAndParseAsync()
+    internal static List<NewsEntry> Prepare(List<NewsEntry> news, Uri docsUri)
+    {
+        var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        var currentVersion = GetAppVersion();
+
+        var entries = news
+            .Where(e => IsValidEntry(e, now, currentVersion))
+            .OrderByDescending(e => e.Pinned)
+            .ThenByDescending(e => e.Timestamp)
+            .ToList();
+
+        foreach (var entry in entries)
+        {
+            entry.Image = ResolveUrl(docsUri, entry.Image);
+
+            foreach (var button in entry.Buttons)
+                button.Link = ResolveUrl(docsUri, button.Link) ?? "";
+        }
+
+        return entries;
+    }
+
+    /// <summary>The feed uses site-relative URLs, so that it works from both the live and the local site.</summary>
+    private static string? ResolveUrl(Uri docsUri, string? url) =>
+        !string.IsNullOrWhiteSpace(url) && Uri.TryCreate(docsUri, url, out Uri? resolved) ? resolved.AbsoluteUri : null;
+
+    private static async Task<NewsFile?> FetchAndParseAsync(Uri docsUri, bool useCache)
     {
         try
         {
-            using var response = await App.HttpClient.GetAsync(new Uri(NewsUrl));
+            Uri feedUri = new(docsUri, FeedPath);
+            using var response = await App.HttpClient.GetAsync(feedUri);
             if (!response.IsSuccessStatusCode)
+            {
+                App.Logger.Warn($"News feed {feedUri} returned {(int)response.StatusCode}");
                 return null;
+            }
 
             var json = await response.Content.ReadAsStringAsync();
             if (string.IsNullOrWhiteSpace(json))
                 return null;
 
             var newsFile = JsonHelper.Deserialize<NewsFile>(json);
-            if (newsFile != null)
+            if (newsFile != null && useCache)
             {
                 await WriteCacheAsync(json);
             }
             return newsFile;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            App.Logger.Warn($"Could not load news from {docsUri}: {ex.Message}");
             return null;
         }
     }
@@ -80,7 +122,7 @@ internal static class NewsService
         }
     }
 
-    private static List<NewsEntry> LoadFromCache()
+    private static List<NewsEntry> LoadFromCache(Uri docsUri)
     {
         try
         {
@@ -92,14 +134,7 @@ internal static class NewsService
             if (newsFile?.News == null)
                 return [];
 
-            var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-            var currentVersion = GetAppVersion();
-
-            return newsFile.News
-                .Where(e => IsValidEntry(e, now, currentVersion))
-                .OrderByDescending(e => e.Pinned)
-                .ThenByDescending(e => e.Timestamp)
-                .ToList();
+            return Prepare(newsFile.News, docsUri);
         }
         catch (Exception ex)
         {

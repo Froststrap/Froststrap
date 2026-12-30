@@ -62,10 +62,10 @@ namespace Froststrap.UI.Elements.Bootstrapper
 
         private static T HandleXml<T>(CustomDialog dialog, XElement xmlElement) where T : class
         {
-            if (!_elementHandlerMap.ContainsKey(xmlElement.Name.ToString()))
+            if (!_elementHandlerMap.TryGetValue(xmlElement.Name.ToString(), out var handler))
                 throw new CustomThemeException("CustomTheme.Errors.UnknownElement", xmlElement.Name);
 
-            var element = _elementHandlerMap[xmlElement.Name.ToString()](dialog, xmlElement);
+            var element = handler(dialog, xmlElement);
             if (element is not T)
                 throw new CustomThemeException("CustomTheme.Errors.ElementInvalidChild", xmlElement.Parent!.Name, xmlElement.Name);
 

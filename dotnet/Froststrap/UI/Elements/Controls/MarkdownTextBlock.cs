@@ -15,24 +15,15 @@ using MarkdigInline = Markdig.Syntax.Inlines.Inline;
 
 namespace Froststrap.UI.Elements.Controls
 {
-    internal sealed class MarkdownTextBlock : TextBlock
+    internal sealed partial class MarkdownTextBlock : TextBlock
     {
         private static readonly MarkdownPipeline _markdownPipeline = new MarkdownPipelineBuilder()
             .UseEmphasisExtras(Markdig.Extensions.EmphasisExtras.EmphasisExtraOptions.Marked)
             .UseSoftlineBreakAsHardlineBreak()
             .Build();
 
-        public static readonly StyledProperty<string> MarkdownTextProperty =
-            AvaloniaProperty.Register<MarkdownTextBlock, string>(
-                nameof(MarkdownText),
-                defaultValue: string.Empty,
-                defaultBindingMode: BindingMode.OneWay);
-
-        public string MarkdownText
-        {
-            get => GetValue(MarkdownTextProperty);
-            set => SetValue(MarkdownTextProperty, value);
-        }
+        [GeneratedStyledProperty(DefaultValue = "", DefaultBindingMode = BindingMode.OneWay)]
+        public partial string MarkdownText { get; set; }
 
         static MarkdownTextBlock()
         {

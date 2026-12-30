@@ -67,8 +67,7 @@ SPDX-License-Identifier: MPL-2.0
                 HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Stretch"
                 VerticalContentAlignment="Center"
-                Command="{Binding ToggleFlyoutCommand}"
-                IsVisible="{Binding !LargeLayout}">
+                Command="{Binding ToggleFlyoutCommand}">
             <Button.Styles>
                 <Style Selector="Button:pointerover /template/ ContentPresenter">
                     <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}"/>
@@ -138,7 +137,6 @@ SPDX-License-Identifier: MPL-2.0
 
         <!-- Large button (for Home page) -->
         <Button x:Name="LargeAccountButton"
-                IsVisible="{Binding LargeLayout}"
                 Background="{DynamicResource ControlFillColorSecondaryBrush}"
                 BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                 BorderThickness="1"
@@ -186,7 +184,7 @@ SPDX-License-Identifier: MPL-2.0
                 </Grid>
 
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                    <TextBlock Text="{Binding CurrentAccount.DisplayName}"
+                    <TextBlock Text="{Binding CurrentAccountName}"
                                FontSize="14"
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
@@ -222,6 +220,100 @@ SPDX-License-Identifier: MPL-2.0
             </Grid>
         </Button>
 
+        <!-- Sidebar button (for settings navigation pane) -->
+        <Button x:Name="SidebarAccountButton"
+                IsVisible="False"
+                Command="{Binding ToggleFlyoutCommand}">
+            <Button.Styles>
+                <Style Selector="Button">
+                    <Setter Property="Background" Value="Transparent" />
+                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                    <Setter Property="BorderThickness" Value="0" />
+                    <Setter Property="Padding" Value="8" />
+                    <Setter Property="CornerRadius" Value="8" />
+                    <Setter Property="Cursor" Value="Hand" />
+                    <Setter Property="HorizontalAlignment" Value="Stretch" />
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    <Setter Property="VerticalContentAlignment" Value="Center" />
+                </Style>
+                <Style Selector="Button:pointerover /template/ ContentPresenter">
+                    <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+                </Style>
+                <Style Selector="Button:pressed /template/ ContentPresenter">
+                    <Setter Property="Background" Value="{DynamicResource ControlFillColorTertiaryBrush}" />
+                </Style>
+            </Button.Styles>
+
+            <Grid x:Name="SidebarContent"
+                  ColumnDefinitions="Auto,*,Auto"
+                  ColumnSpacing="10"
+                  VerticalAlignment="Center">
+                <Grid x:Name="SidebarAvatarHost" Width="40" Height="40">
+                    <Border CornerRadius="20"
+                            Background="{DynamicResource ControlFillColorDefaultBrush}"
+                            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            ClipToBounds="True">
+                        <Panel>
+                            <ic:Lucide Icon="User"
+                                       Height="20"
+                                       Width="20"
+                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       IsVisible="{Binding CurrentAccountAvatarUrl, Converter={x:Static StringConverters.IsNullOrEmpty}}"/>
+                            <Image utility:RemoteImage.SourceUrl="{Binding CurrentAccountAvatarUrl}"
+                                   Stretch="UniformToFill"
+                                   IsVisible="{Binding CurrentAccountAvatarUrl, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                        </Panel>
+                    </Border>
+
+                    <Ellipse Width="11" Height="11"
+                             HorizontalAlignment="Right"
+                             VerticalAlignment="Bottom"
+                             Margin="0,0,-2,-2"
+                             ToolTip.Tip="{Binding PresenceTooltip}"
+                             Fill="{Binding PresenceBrush}"
+                             IsVisible="{Binding CurrentAccount, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                </Grid>
+
+                <StackPanel x:Name="SidebarDetails"
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Spacing="2"
+                            MinWidth="0">
+                    <TextBlock Text="{Binding CurrentAccountName}"
+                               FontSize="14"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                               TextTrimming="CharacterEllipsis"
+                               IsVisible="{Binding CurrentAccount, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                    <TextBlock Text="{Binding CurrentAccountDisplayName}"
+                               FontSize="11"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                               TextTrimming="CharacterEllipsis"
+                               IsVisible="{Binding CurrentAccount, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                    <TextBlock Text="{x:Static resources:Strings.Menu_AccountSelector_NotLoggedIn}"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                               TextTrimming="CharacterEllipsis"
+                               VerticalAlignment="Center"
+                               IsVisible="{Binding CurrentAccount, Converter={x:Static ObjectConverters.IsNull}}"/>
+                </StackPanel>
+
+                <ic:Lucide x:Name="SidebarChevron"
+                           Grid.Column="2"
+                           Icon="ChevronDown"
+                           Height="11"
+                           Width="11"
+                           StrokeBrush="{DynamicResource TextFillColorTertiaryBrush}"
+                           HorizontalAlignment="Right"
+                           Margin="0,0,4,0"
+                           VerticalAlignment="Center"/>
+            </Grid>
+        </Button>
+
         <!-- Flyout/Popup -->
         <Popup x:Name="AccountFlyout"
                IsOpen="{Binding IsFlyoutOpen}"
@@ -229,6 +321,7 @@ SPDX-License-Identifier: MPL-2.0
                PlacementConstraintAdjustment="SlideX"
                VerticalOffset="6"
                IsLightDismissEnabled="True"
+               Closed="OnFlyoutClosed"
                MaxHeight="600">
             <Border MinWidth="320"
                     MaxWidth="380"
@@ -316,50 +409,13 @@ SPDX-License-Identifier: MPL-2.0
                                     </Border>
 
                                     <!-- Greeting -->
-                                    <TextBlock Text="{Binding CurrentAccount.DisplayName, StringFormat='Hi, {0}!'}"
+                                    <TextBlock Text="{Binding CurrentAccountName, StringFormat='Hi, {0}!'}"
                                                FontSize="20"
                                                FontWeight="SemiBold"
                                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                                TextAlignment="Center"
                                                HorizontalAlignment="Center"
                                                TextTrimming="CharacterEllipsis"/>
-
-                                    <!-- Manage Roblox Account pill -->
-                                    <Button Padding="16,8"
-                                            MinHeight="36"
-                                            CornerRadius="18"
-                                            BorderBrush="{DynamicResource SystemAccentColor}"
-                                            BorderThickness="1"
-                                            Background="Transparent"
-                                            Foreground="{DynamicResource SystemAccentColor}"
-                                            Command="{Binding OpenManageRobloxAccountCommand}"
-                                            HorizontalAlignment="Center"
-                                            HorizontalContentAlignment="Center"
-                                            VerticalContentAlignment="Center"
-                                            Cursor="Hand">
-                                        <Button.Styles>
-                                            <Style Selector="Button:pointerover /template/ ContentPresenter">
-                                                <Setter Property="Background" Value="{DynamicResource SystemAccentColor10}"/>
-                                                <Setter Property="Foreground" Value="{DynamicResource SystemAccentColor}"/>
-                                                <Setter Property="BorderBrush" Value="{DynamicResource SystemAccentColor}"/>
-                                            </Style>
-                                            <Style Selector="Button:pressed /template/ ContentPresenter">
-                                                <Setter Property="Background" Value="{DynamicResource SystemAccentColor10}"/>
-                                                <Setter Property="Foreground" Value="{DynamicResource SystemAccentColor}"/>
-                                                <Setter Property="BorderBrush" Value="{DynamicResource SystemAccentColor}"/>
-                                            </Style>
-                                        </Button.Styles>
-                                        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
-                                            <ic:Lucide Icon="Settings" Height="16" Width="16"
-                                                       Foreground="{DynamicResource SystemAccentColor}"
-                                                       VerticalAlignment="Center"/>
-                                            <TextBlock Text="{x:Static resources:Strings.Menu_AccountSelector_ManageRobloxAccount}"
-                                                       FontSize="12"
-                                                       FontWeight="SemiBold"
-                                                       Foreground="{DynamicResource SystemAccentColor}"
-                                                       VerticalAlignment="Center"/>
-                                        </StackPanel>
-                                    </Button>
                                 </StackPanel>
                             </Border>
 
@@ -502,7 +558,7 @@ SPDX-License-Identifier: MPL-2.0
 
                             <!-- Add Another Account Section -->
                             <controls:CardExpander Header="{x:Static resources:Strings.Menu_AccountSelector_AddAnotherAccount}"
-                                                   IsExpanded="{Binding IsAddExpanded}"
+                                                   IsExpanded="{Binding IsAddExpanded, Mode=TwoWay}"
                                                    CornerRadius="16"
                                                    Margin="0"
                                                    Padding="0">
@@ -591,8 +647,7 @@ SPDX-License-Identifier: MPL-2.0
                                             </Border>
 
                                             <!-- Waiting / generating -->
-                                            <Border IsVisible="{Binding NoQuickSignCode}"
-                                                    Padding="14,12"
+                                            <Border Padding="14,12"
                                                     Background="{DynamicResource ControlFillColorDefaultBrush}"
                                                     CornerRadius="8"
                                                     BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
@@ -610,15 +665,6 @@ SPDX-License-Identifier: MPL-2.0
                                                                TextWrapping="Wrap"/>
                                                 </Grid>
                                             </Border>
-
-                                            <Button IsVisible="{Binding NoQuickSignCode}"
-                                                    Content="{x:Static resources:Strings.Menu_AccountSelector_GetNewCode}"
-                                                    Classes="Primary"
-                                                    Padding="16,10"
-                                                    CornerRadius="8"
-                                                    HorizontalAlignment="Stretch"
-                                                    HorizontalContentAlignment="Center"
-                                                    Command="{Binding StartQuickSignInCommand}"/>
                                         </StackPanel>
                                     </Border>
 
@@ -687,7 +733,7 @@ SPDX-License-Identifier: MPL-2.0
                                                                  Height="60"
                                                                  AcceptsReturn="True"
                                                                  TextWrapping="Wrap"
-                                                                 PasswordChar="{Binding IsNotShowingPassword, ConverterParameter=●}"
+                                                                 PasswordChar="{Binding ManualCookiePasswordChar}"
                                                                  Background="Transparent"
                                                                  BorderThickness="0"
                                                                  />
@@ -700,9 +746,9 @@ SPDX-License-Identifier: MPL-2.0
                                                                 Command="{Binding ToggleManualCookieVisibilityCommand}"
                                                                 VerticalAlignment="Top"
                                                                 Margin="0,8,0,0">
-                                                            <ic:Lucide Icon="{Binding IsShowingPassword, ConverterParameter=EyeOff, ConverterParameter=Eye}"
+                                                            <ic:Lucide Icon="{Binding ManualCookieVisibilityIcon}"
                                                                        Height="18" Width="18"
-                                                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                                                                       StrokeBrush="{DynamicResource TextFillColorSecondaryBrush}"/>
                                                         </Button>
                                                     </Grid>
                                                 </Grid>
@@ -750,11 +796,11 @@ SPDX-License-Identifier: MPL-2.0
                                                                        Stretch="UniformToFill"/>
                                                             </Border>
                                                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                                                                <TextBlock Text="{Binding ManualCookiePreviewAccount.DisplayName}"
+                                                                <TextBlock Text="{Binding ManualCookiePreviewName}"
                                                                            FontSize="13"
                                                                            FontWeight="SemiBold"
                                                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
-                                                                <TextBlock Text="{Binding ManualCookiePreviewAccount.Username, StringFormat='@{0}'}"
+                                                                <TextBlock Text="{Binding ManualCookiePreviewUsername, StringFormat='@{0}'}"
                                                                            FontSize="11"
                                                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
                                                             </StackPanel>

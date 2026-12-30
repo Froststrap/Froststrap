@@ -190,20 +190,16 @@ internal sealed class FastFlagManager : JsonManager<Dictionary<string, object>>
         return mapping.First().Key;
     }
 
-    public override bool Save()
+    protected override void OnBeforeSave()
     {
         foreach (var key in Prop.Keys.ToList())
             Prop[key] = Prop[key].ToString()!;
+    }
 
-        bool saved = base.Save();
-
-        if (saved)
-        {
-            OriginalProp = new(Prop);
-            App.Clients.Player.SettingsSync?.SyncFastFlags(Prop);
-        }
-
-        return saved;
+    protected override void OnAfterSave()
+    {
+        OriginalProp = new(Prop);
+        App.Clients.Player.SettingsSync?.SyncFastFlags(Prop);
     }
 
     public override bool Load(bool alertFailure = true)
@@ -216,7 +212,7 @@ internal sealed class FastFlagManager : JsonManager<Dictionary<string, object>>
         switch (App.Settings.Prop.FullscreenMode)
         {
             case FullscreenMode.Exclusive:
-                if (GetPreset("Rendering.ManualFullscreen") != "False")
+                if (GetPreset("Rendering.ManualFullscreen") is null)
                 {
                     SetPreset("Rendering.ManualFullscreen", "False");
                     changed = true;

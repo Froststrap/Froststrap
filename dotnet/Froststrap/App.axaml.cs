@@ -230,7 +230,7 @@ internal sealed partial class App : Application
     {
         var db = new Froststrap.Services.PlaytimeDb();
         PlaytimeDatabase = db;
-        var cloudServices = new CloudServices(db, HttpClient);
+        var cloudServices = new CloudServices(db, HttpClient, syncEnabled: () => Settings.Prop.CloudSyncEnabled);
         CloudServices = cloudServices;
 
         string environment = Froststrap.Services.CloudAuthService.EnvironmentName(Settings.Prop.CloudApiEnvironment);
@@ -248,9 +248,60 @@ internal sealed partial class App : Application
             Settings.Prop.CloudActiveAccountIds[environment] = activeCloudAccount.AccountId;
             Settings.Save();
             cloudServices.SetActiveAccount(activeCloudAccount);
-            await cloudServices.PlaytimeEvents.EvaluateAsync();
         }
 
+        if (!TryAcquirePlaytimeLock())
+        {
+            Logger.Info("Another Froststrap process is tracking playtime; waiting for it to exit");
+            _ = WaitForPlaytimeLockAsync(db, cloudServices);
+            return;
+        }
+
+        await StartPlaytimeTrackingAsync(db, cloudServices);
+    }
+
+    private static FileStream? _playtimeLock;
+
+    private static bool TryAcquirePlaytimeLock()
+    {
+        try
+        {
+            _playtimeLock = new FileStream(Path.Combine(Paths.DataRoot, "playtime.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+            return true;
+        }
+        catch (IOException)
+        {
+            return false;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    private static async Task WaitForPlaytimeLockAsync(Froststrap.Services.PlaytimeDb db, CloudServices cloudServices)
+    {
+        try
+        {
+            while (!TryAcquirePlaytimeLock())
+            {
+                await Task.Delay(TimeSpan.FromSeconds(30));
+                if (!ReferenceEquals(CloudServices, cloudServices))
+                    return;
+            }
+
+            Logger.Info("Playtime lock acquired; starting tracking");
+            await StartPlaytimeTrackingAsync(db, cloudServices);
+        }
+        catch (Exception ex)
+        {
+            Logger.Error(ex, "Failed to start playtime tracking after acquiring lock");
+        }
+    }
+
+    private static async Task StartPlaytimeTrackingAsync(Froststrap.Services.PlaytimeDb db, CloudServices cloudServices)
+    {
+        await cloudServices.PlaytimeEvents.EvaluateAsync();
         cloudServices.SyncEngine.Start();
 
         if (!Settings.Prop.EnablePlaytimeTracking)
@@ -790,6 +841,13 @@ internal sealed partial class App : Application
         if (Settings.Prop.Theme == Theme.Custom && Settings.Prop.BackgroundType == BackgroundMode.Image)
         {
             Settings.Prop.Theme = Theme.Image;
+            Settings.Save();
+        }
+
+        if (Settings.Prop.CloudApiEnvironment != Froststrap.Services.CloudEnvironment.Production)
+        {
+            Logger.Info($"Migrating Cloud API environment '{Settings.Prop.CloudApiEnvironment}' to Production");
+            Settings.Prop.CloudApiEnvironment = Froststrap.Services.CloudEnvironment.Production;
             Settings.Save();
         }
 

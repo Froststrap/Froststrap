@@ -3,7 +3,9 @@
 // SPDX-License-Identifier: MPL-2.0
 
 using Avalonia.Input;
+#if _WIN32
 using Avalonia.Win32.Input;
+#endif
 
 using Froststrap.Models.Overlay;
 
@@ -53,7 +55,7 @@ namespace Froststrap.Integrations.Overlay.Platform.Windows
                 hwnd,
                 id,
                 native,
-                (uint)KeyInterop.VirtualKeyFromKey(resolvedKey));
+                VirtualKey(resolvedKey));
 
             if (registered)
                 App.Logger.Info($"{description} hotkey is {shortcut}");
@@ -68,5 +70,12 @@ namespace Froststrap.Integrations.Overlay.Platform.Windows
             if (hwnd != HWND.Null)
                 PInvoke.UnregisterHotKey(hwnd, id);
         }
+
+        private static uint VirtualKey(Key key) =>
+#if _WIN32
+            (uint)KeyInterop.VirtualKeyFromKey(key);
+#else
+            throw new PlatformNotSupportedException();
+#endif
     }
 }

@@ -32,35 +32,36 @@ namespace Froststrap
 
         public bool IsSaved => File.Exists(FileLocation);
 
-        protected string? _savedHash;
-        protected string? _savedJson;
+        private JsonObject? _baseline;
 
-        protected virtual string ComputeHash(T obj)
-        {
-            string json = JsonHelper.Serialize(obj);
-            return FastHash.FromString(json);
-        }
+        /// <summary>When the file can't be read, overwrite it with defaults. Turn off for files another program owns.</summary>
+        protected virtual bool ResetFileOnLoadFailure => true;
 
-        public bool HasUnsavedChanges
-        {
-            get
-            {
-                if (_savedHash == null) return true;
-                return ComputeHash(Prop) != _savedHash;
-            }
-        }
+        protected virtual bool CanSave => true;
+
+        protected virtual JsonSerializerOptions? ReadOptions => null;
+
+        protected virtual void OnBeforeSave() { }
+
+        protected virtual void OnAfterSave() { }
+
+        private JsonObject CurrentNode() => JsonHelper.SerializeToNode(Prop) as JsonObject ?? [];
+
+        protected void MarkSaved() => _baseline = CurrentNode();
+
+        public bool HasUnsavedChanges =>
+            CanSave && (_baseline is null || !JsonNode.DeepEquals(_baseline, CurrentNode()));
 
         public string DescribeChanges()
         {
-            if (_savedJson is null) return "(no baseline)";
+            if (_baseline is null) return "(no baseline)";
             try
             {
-                var before = JsonNode.Parse(_savedJson) as JsonObject ?? [];
-                var after = JsonHelper.SerializeToNode(Prop) as JsonObject ?? [];
-                var changed = before.Select(p => p.Key).Union(after.Select(p => p.Key))
-                    .Where(k => before[k]?.ToJsonString() != after[k]?.ToJsonString())
+                var after = CurrentNode();
+                var changed = _baseline.Select(p => p.Key).Union(after.Select(p => p.Key))
+                    .Where(k => !JsonNode.DeepEquals(_baseline[k], after[k]))
                     .ToList();
-                return changed.Count == 0 ? "(hash differs, no key diff)" : string.Join(", ", changed);
+                return changed.Count == 0 ? "(no key diff)" : string.Join(", ", changed);
             }
             catch (Exception ex) { return $"(diff failed: {ex.Message})"; }
         }
@@ -75,14 +76,13 @@ namespace Froststrap
                 {
                     string contents = File.ReadAllText(FileLocation);
 
-                    T settings = JsonHelper.Deserialize<T>(contents)
+                    T settings = JsonHelper.Deserialize<T>(contents, ReadOptions)
                         ?? throw new InvalidOperationException($"{ClassName} deserialization returned null.");
 
                     _prop = settings;
                     Loaded = true;
                     LastFileHash = FastHash.FromString(contents);
-                    _savedHash = ComputeHash(_prop);
-                    _savedJson = JsonHelper.Serialize(_prop);
+                    MarkSaved();
 
                     App.Logger.Info("Loaded successfully!");
                     return true;
@@ -91,8 +91,7 @@ namespace Froststrap
                 {
                     App.Logger.Warn($"Could not find {FileLocation}.");
                     Loaded = true;
-                    _savedHash = ComputeHash(_prop);
-                    _savedJson = JsonHelper.Serialize(_prop);
+                    MarkSaved();
                     return false;
                 }
             }
@@ -126,48 +125,75 @@ namespace Froststrap
                 }
 
                 Loaded = true;
-                Save();
+
+                if (ResetFileOnLoadFailure)
+                    Save();
 
                 return false;
             }
         }
 
-        public virtual bool Save()
+        /// <summary>Saves, showing a message box if writing fails.</summary>
+        public bool Save()
         {
+            bool saved = TrySave(out Exception? error);
+
+            if (error is not null)
+            {
+                string errorMessage = string.Format(CultureInfo.InvariantCulture, Strings.Bootstrapper_JsonManagerSaveFailed, ClassName, error.Message);
+                _ = Frontend.ShowMessageBox(errorMessage, MessageBoxImage.Warning);
+            }
+
+            return saved;
+        }
+
+        /// <summary>Saves without any UI. Returns true if the file was written; <paramref name="error"/> is set if writing failed.</summary>
+        public bool TrySave(out Exception? error)
+        {
+            error = null;
+
+            if (!CanSave)
+            {
+                App.Logger.Info($"{ClassName}: nothing to save to, skipping.");
+                return false;
+            }
+
+            OnBeforeSave();
+
             if (!HasUnsavedChanges)
             {
-                App.Logger.Info("No changes, skipping save.");
+                App.Logger.Info($"{ClassName}: no changes, skipping save.");
                 return false;
             }
 
             App.Logger.Info($"Saving to {FileLocation}...");
 
-            Directory.CreateDirectory(Path.GetDirectoryName(FileLocation)!);
-
             try
             {
                 string contents = JsonHelper.Serialize(Prop);
 
-                File.WriteAllText(FileLocation, contents);
+                AtomicFile.WriteAllText(FileLocation, contents);
 
                 LastFileHash = FastHash.FromString(contents);
-                _savedHash = ComputeHash(Prop);
-                _savedJson = JsonHelper.Serialize(Prop);
+                MarkSaved();
                 App.Logger.Info("Save complete!");
-                return true;
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or NotSupportedException)
             {
-                App.Logger.Error("Failed to save");
+                App.Logger.Error($"Failed to save {ClassName}");
                 App.Logger.Error(ex);
-
-                string errorMessage = string.Format(CultureInfo.InvariantCulture, Strings.Bootstrapper_JsonManagerSaveFailed, ClassName, ex.Message);
-                _ = Frontend.ShowMessageBox(errorMessage, MessageBoxImage.Warning);
-
+                error = ex;
                 return false;
             }
+
+            OnAfterSave();
+            return true;
         }
 
+        /// <summary>
+        /// Writes a single property straight to disk, leaving every other property in the file as it is.
+        /// Other unsaved changes stay unsaved.
+        /// </summary>
         public virtual void SaveSetting(string SettingName)
         {
             if (string.IsNullOrEmpty(SettingName))
@@ -178,8 +204,6 @@ namespace Froststrap
 
             App.Logger.Info($"Saving setting '{SettingName}' to {FileLocation}");
 
-            Directory.CreateDirectory(Path.GetDirectoryName(FileLocation)!);
-
             try
             {
                 JsonObject existingJson = [];
@@ -187,32 +211,27 @@ namespace Froststrap
                 {
                     string existingContent = File.ReadAllText(FileLocation);
                     if (!string.IsNullOrWhiteSpace(existingContent))
-                    {
-                        using var doc = JsonDocument.Parse(existingContent);
-                        existingJson = JsonNode.Parse(doc.RootElement.GetRawText())?.AsObject() ?? [];
-                    }
+                        existingJson = JsonNode.Parse(existingContent, documentOptions: new() { CommentHandling = JsonCommentHandling.Skip })?.AsObject() ?? [];
                 }
 
-                var currentJson = JsonHelper.SerializeToNode(Prop)?.AsObject();
-                _ = currentJson ?? throw new InvalidOperationException("Failed to serialize current object.");
+                var currentJson = CurrentNode();
 
-                if (currentJson.TryGetPropertyValue(SettingName, out JsonNode? value))
-                {
-                    existingJson[SettingName] = value?.DeepClone();
-                    App.Logger.Info($"Updated Setting '{SettingName}'");
-                }
-                else
+                if (!currentJson.TryGetPropertyValue(SettingName, out JsonNode? value))
                 {
                     App.Logger.Error($"Setting '{SettingName}' not found – aborting save.");
                     return;
                 }
 
+                existingJson[SettingName] = value?.DeepClone();
+
                 string contents = existingJson.ToJsonString(JsonHelper.Options);
-                File.WriteAllText(FileLocation, contents);
+                AtomicFile.WriteAllText(FileLocation, contents);
                 LastFileHash = FastHash.FromString(contents);
-                _savedHash = ComputeHash(Prop);
-                _savedJson = JsonHelper.Serialize(Prop);
-                App.Logger.Info("SaveSetting complete!");
+
+                if (_baseline is not null)
+                    _baseline[SettingName] = value?.DeepClone();
+
+                App.Logger.Info($"Updated Setting '{SettingName}'");
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
             {

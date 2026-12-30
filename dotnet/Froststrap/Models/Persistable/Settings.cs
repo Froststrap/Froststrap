@@ -39,7 +39,8 @@ namespace Froststrap.Models.Persistable
         public bool ShowGameHistoryMenu { get; set; } = true;
         public bool PlaytimeCounter { get; set; } = true;
         public bool EnablePlaytimeTracking { get; set; } = true;
-        public CloudEnvironment CloudApiEnvironment { get; set; } = CloudEnvironment.Staging;
+        public CloudEnvironment CloudApiEnvironment { get; set; } = CloudEnvironment.Production;
+        public bool CloudSyncEnabled { get; set; } = true;
         public Dictionary<string, string> CloudActiveAccountIds { get; set; } = [];
         public TrayDoubleClickAction DoubleClickAction { get; set; } = TrayDoubleClickAction.ServerInfo;
         public bool UseDisableAppPatch { get; set; }
@@ -155,6 +156,8 @@ namespace Froststrap.Models.Persistable
 
         // Misc Stuff
         public bool ForceLocalData { get; set; }
+        /// <summary>Read news from a locally running docs site. Only honoured by debug builds.</summary>
+        public bool UseLocalDocs { get; set; }
         public bool DebugDisableVersionPackageCleanup { get; set; }
     }
 }

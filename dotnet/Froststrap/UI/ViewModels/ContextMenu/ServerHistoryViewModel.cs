@@ -19,7 +19,6 @@ namespace Froststrap.UI.ViewModels.ContextMenu
         public string Error { get; private set; } = String.Empty;
 
         public ICommand CloseWindowCommand => new RelayCommand(RequestClose);
-        public ICommand CleanOldHistoryCommand => new RelayCommand(CleanOldHistory);
 
         public EventHandler? RequestCloseEvent;
 
@@ -212,12 +211,6 @@ namespace Froststrap.UI.ViewModels.ContextMenu
             {
                 App.Logger.Error(ex, "Failed to clean old server history entries");
             }
-        }
-
-        private void CleanOldHistory()
-        {
-            CleanOldEntries();
-            LoadData();
         }
 
         private void OnActivityDeleteRequested(object? sender, string jobId)

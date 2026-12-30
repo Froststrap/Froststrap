@@ -24,6 +24,27 @@ internal sealed class CloudApiException(
     public CloudRateLimitInfo RateLimit { get; } = rateLimit;
 }
 
+/// <summary>
+/// Thrown when a Cloud API response cannot be interpreted at all (for example
+/// malformed JSON, an unknown event status, or a summary that contradicts the
+/// event results). These failures are protocol violations, not transient
+/// errors, so they must never be retried indefinitely.
+/// </summary>
+internal sealed class CloudProtocolException : Exception
+{
+    public CloudProtocolException()
+    {
+    }
+
+    public CloudProtocolException(string message) : base(message)
+    {
+    }
+
+    public CloudProtocolException(string message, Exception innerException) : base(message, innerException)
+    {
+    }
+}
+
 internal sealed class CloudApiClient
 {
     private const int MaxEventRequestBytes = 64 * 1024;
@@ -33,7 +54,7 @@ internal sealed class CloudApiClient
     private readonly HttpClient _httpClient;
     private readonly Uri _baseUri;
 
-    public CloudApiClient(HttpClient httpClient, CloudEnvironment environment = CloudEnvironment.Staging, Uri? baseUri = null)
+    public CloudApiClient(HttpClient httpClient, CloudEnvironment environment = CloudEnvironment.Production, Uri? baseUri = null)
     {
         _httpClient = httpClient;
         Environment = environment;
@@ -46,9 +67,6 @@ internal sealed class CloudApiClient
 
     public CloudEnvironment Environment { get; }
 
-    public Task<CloudApiResult<CloudHealthResponse>> GetHealthAsync(CancellationToken ct = default)
-        => SendAsync<CloudHealthResponse>(HttpMethod.Get, "/health", null, null, ct);
-
     public Task<CloudApiResult<CloudRegisterResponse>> RegisterDeviceAsync(CloudRegisterRequest request, CancellationToken ct = default)
         => SendAsync<CloudRegisterResponse>(HttpMethod.Post, "/v1/auth/register", request, null, ct, HttpStatusCode.Created, 8 * 1024);
 
@@ -57,6 +75,21 @@ internal sealed class CloudApiClient
 
     public Task<CloudApiResult<CloudLinkCodeResponse>> CreateLinkCodeAsync(string accessToken, CancellationToken ct = default)
         => SendAsync<CloudLinkCodeResponse>(HttpMethod.Post, "/v1/auth/link-code", new CloudLinkCodeRequest(), accessToken, ct, HttpStatusCode.Created);
+
+    public Task<CloudApiResult<CloudStartRobloxOAuthResponse>> StartRobloxOAuthAsync(CancellationToken ct = default)
+        => SendAsync<CloudStartRobloxOAuthResponse>(HttpMethod.Post, "/v1/auth/roblox/start", null, null, ct);
+
+    public Task<CloudApiResult<CloudCompleteRobloxOAuthResponse>> CompleteRobloxOAuthAsync(string state, CancellationToken ct = default)
+        => SendAsync<CloudCompleteRobloxOAuthResponse>(HttpMethod.Get, $"/v1/auth/roblox/completion?state={Uri.EscapeDataString(state)}", null, null, ct);
+
+    public Task<CloudApiResult<CloudRobloxOAuthStatusResponse>> GetRobloxOAuthStatusAsync(CancellationToken ct = default)
+        => SendAsync<CloudRobloxOAuthStatusResponse>(HttpMethod.Get, "/v1/auth/roblox/status", null, null, ct);
+
+    public async Task<CloudApiResult<bool>> DeleteRobloxOAuthAsync(CancellationToken ct = default)
+    {
+        var result = await SendAsync<JsonElement>(HttpMethod.Delete, "/v1/auth/roblox", null, null, ct, HttpStatusCode.NoContent);
+        return new CloudApiResult<bool>(true, result.RequestId, result.RateLimit);
+    }
 
     public async Task<CloudApiResult<bool>> LogoutAsync(string accessToken, CancellationToken ct = default)
     {

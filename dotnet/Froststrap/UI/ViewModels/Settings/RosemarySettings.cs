@@ -31,7 +31,6 @@ internal static class RosemarySettings
             variables[SwapInterval] = "-1";
         else
             variables.Remove(SwapInterval);
-        App.Settings.Save();
     }
 
     /// <summary>ROSEMARY_DECORATIONS=server makes the compositor draw its own window decorations. Off by default.</summary>
@@ -44,7 +43,6 @@ internal static class RosemarySettings
             variables[Decorations] = "server";
         else
             variables.Remove(Decorations);
-        App.Settings.Save();
     }
 
     /// <summary>Opens the Rosemary version manager. The installed versions and the selected one are shared.</summary>

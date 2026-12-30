@@ -20,7 +20,7 @@ namespace Froststrap.Models.Entities
 
         public ModPresetFileData(string contentPath, string resource)
         {
-            if (OperatingSystem.IsLinux())
+            if (!OperatingSystem.IsWindows())
             {
                 var parts = contentPath.Split(['\\', '/'], StringSplitOptions.RemoveEmptyEntries);
                 FilePath = Path.Combine(parts);

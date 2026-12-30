@@ -31,7 +31,6 @@ namespace Froststrap.Integrations.Discord
 
         private bool _visible = true;
         private bool _disposed;
-        private readonly bool _registered;
 
         public PlayerDiscordRichPresence(ActivityWatcher.Watcher activityWatcher)
         {
@@ -66,10 +65,19 @@ namespace Froststrap.Integrations.Discord
             _rpcClient.OnClose += (_, e) =>
                 App.Logger.Error($"Lost connection to Discord RPC - {e.Reason} ({e.Code})");
 
-            _rpcClient.OnJoin += (_, e) => DiscordInvites.Join(e.Secret);
-            _rpcClient.OnJoinRequested += (_, e) => Task.Run(() => RespondToJoinRequest(e));
+            // Discord invite features (join/party) work on all platforms
+            // On Windows/macOS: use IPC event subscription (Subscribe)
+            // On Linux: use URI scheme activation (handled in LaunchHandler)
+            bool supportsInvites = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() || OperatingSystem.IsLinux();
+            bool registered = false;
 
-            _registered = DiscordInvites.Register(_rpcClient);
+            if (supportsInvites)
+            {
+                _rpcClient.OnJoin += (_, e) => DiscordInvites.Join(e.Secret);
+                _rpcClient.OnJoinRequested += (_, e) => Task.Run(() => RespondToJoinRequest(e));
+
+                registered = DiscordInvites.Register(_rpcClient);
+            }
 
             try
             {
@@ -80,12 +88,24 @@ namespace Froststrap.Integrations.Discord
                 App.Logger.Error($"Failed to init RPC: {ex.Message}");
             }
 
-            if (_registered)
-                _rpcClient.Subscribe(App.Settings.Prop.AllowDiscordInvites ? EventType.Join | EventType.JoinRequest : EventType.Join);
+            // Subscribe to Discord invite events on Windows/macOS only
+            // On Linux, we use URI scheme activation instead of IPC events
+            if (supportsInvites && registered && !OperatingSystem.IsLinux())
+            {
+                try
+                {
+                    _rpcClient.Subscribe(App.Settings.Prop.AllowDiscordInvites ? EventType.Join | EventType.JoinRequest : EventType.Join);
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.Warn($"Failed to subscribe to Discord invite events (non-fatal): {ex.Message}");
+                    registered = false; // Disable invite features but keep basic presence working
+                }
+            }
         }
 
-        private bool CanHost(ActivityData? activity) =>
-            _registered && activity is not null && DiscordInvites.CanHost(activity);
+        private static bool CanHost(ActivityData? activity) =>
+            activity is not null && DiscordInvites.CanHost(activity);
 
         private void RespondToJoinRequest(JoinRequestMessage request)
         {

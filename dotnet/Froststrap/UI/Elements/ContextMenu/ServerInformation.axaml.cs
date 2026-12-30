@@ -10,7 +10,6 @@ namespace Froststrap.UI.Elements.ContextMenu;
 
 internal sealed partial class ServerInformation : Base.AvaloniaWindow
 {
-    private readonly Session? session;
     private readonly ServerInformationViewModel _viewModel;
 
     public ServerInformation()
@@ -22,7 +21,6 @@ internal sealed partial class ServerInformation : Base.AvaloniaWindow
 
     public ServerInformation(Session session) : this()
     {
-        this.session = session;
         if (session?.ActivityWatcher is Integrations.ActivityWatcher.Watcher aw)
         {
             _viewModel.SetWatcher(aw);

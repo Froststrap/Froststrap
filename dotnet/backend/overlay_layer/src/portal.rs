@@ -7,10 +7,12 @@ use std::error::Error;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread::{self, JoinHandle};
+use std::time::Duration;
 
 use ashpd::desktop::global_shortcuts::{BindShortcutsOptions, GlobalShortcuts, NewShortcut};
 use ashpd::desktop::{CreateSessionOptions, Session};
 use futures::channel::mpsc::{UnboundedReceiver, UnboundedSender, unbounded};
+use futures::future::FutureExt;
 use futures::stream::StreamExt;
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -138,6 +140,73 @@ impl Portal {
     }
 }
 
+async fn bind_all(
+    portal: &GlobalShortcuts,
+    session: &mut Option<Session<GlobalShortcuts>>,
+    desired: &HashMap<String, (i32, String, String)>,
+) -> HashMap<String, i32> {
+    if let Some(old) = session.take() {
+        let _ = old.close().await;
+    }
+
+    if desired.is_empty() {
+        return HashMap::new();
+    }
+
+    let created = match portal.create_session(CreateSessionOptions::default()).await {
+        Ok(created) => created,
+        Err(err) => {
+            log::error!("portal create_session failed: {err}");
+            return HashMap::new();
+        }
+    };
+
+    let mut ids: Vec<&String> = desired.keys().collect();
+    ids.sort();
+    let shortcuts: Vec<NewShortcut> = ids
+        .iter()
+        .map(|shortcut_id| {
+            let (_, description, trigger) = &desired[*shortcut_id];
+            NewShortcut::new(shortcut_id.as_str(), description.as_str())
+                .preferred_trigger(trigger.as_str())
+        })
+        .collect();
+
+    let mut bound = HashMap::new();
+    match portal
+        .bind_shortcuts(&created, &shortcuts, None, BindShortcutsOptions::default())
+        .await
+    {
+        Ok(request) => match request.response() {
+            Ok(response) => {
+                for shortcut in response.shortcuts() {
+                    if let Some((id, _, trigger)) = desired.get(shortcut.id()) {
+                        log::info!(
+                            "portal shortcut bound: {} ({}), requested {}",
+                            shortcut.id(),
+                            shortcut.trigger_description(),
+                            trigger
+                        );
+                        bound.insert(shortcut.id().to_owned(), *id);
+                    }
+                }
+                if bound.len() < desired.len() {
+                    log::warn!(
+                        "portal bound {} of {} shortcuts",
+                        bound.len(),
+                        desired.len()
+                    );
+                }
+            }
+            Err(err) => log::error!("portal bind response failed: {err}"),
+        },
+        Err(err) => log::error!("portal bind failed: {err}"),
+    }
+
+    *session = Some(created);
+    bound
+}
+
 async fn run(
     portal: GlobalShortcuts,
     session: Session<GlobalShortcuts>,
@@ -149,18 +218,33 @@ async fn run(
     futures::pin_mut!(activation_stream);
     let mut activation_stream = activation_stream.fuse();
 
-    let mut shortcut_map: HashMap<String, i32> = HashMap::new();
+    let mut session = Some(session);
+    let mut desired: HashMap<String, (i32, String, String)> = HashMap::new();
+    let mut bound: HashMap<String, i32> = HashMap::new();
+    let mut dirty = false;
 
     loop {
         if stop.load(Ordering::Relaxed) {
             break;
         }
 
+        let waiting = dirty;
+        let settle = async move {
+            if waiting {
+                async_io::Timer::after(Duration::from_millis(300)).await;
+            } else {
+                futures::future::pending::<()>().await;
+            }
+        }
+        .fuse();
+        futures::pin_mut!(settle);
+
         futures::select! {
             activation = activation_stream.next() => {
                 match activation {
                     Some(activated) => {
-                        if let Some(&id) = shortcut_map.get(activated.shortcut_id()) {
+                        log::info!("portal shortcut activated: {}", activated.shortcut_id());
+                        if let Some(&id) = bound.get(activated.shortcut_id()) {
                             let mut queue = lock(&activations);
                             if queue.len() >= 256 {
                                 queue.pop_front();
@@ -174,34 +258,26 @@ async fn run(
             cmd = receiver.next() => {
                 match cmd {
                     Some(Command::Register { id, shortcut_id, description, trigger }) => {
-                        let shortcut = NewShortcut::new(shortcut_id.as_str(), description.as_str())
-                            .preferred_trigger(trigger.as_str());
-
-                        match portal
-                            .bind_shortcuts(&session, &[shortcut], None, BindShortcutsOptions::default())
-                            .await
-                        {
-                            Ok(request) => match request.response() {
-                                Ok(_) => {
-                                    log::info!("portal shortcut bound: {shortcut_id}");
-                                    shortcut_map.insert(shortcut_id, id);
-                                }
-                                Err(err) => {
-                                    log::error!("portal bind response failed: {err}");
-                                }
-                            },
-                            Err(err) => {
-                                log::error!("portal bind failed: {err}");
-                            }
-                        }
+                        desired.retain(|_, (value, _, _)| *value != id);
+                        desired.insert(shortcut_id, (id, description, trigger));
+                        dirty = true;
                     }
                     Some(Command::Unregister(id)) => {
-                        shortcut_map.retain(|_, value| *value != id);
+                        desired.retain(|_, (value, _, _)| *value != id);
+                        bound.retain(|_, value| *value != id);
                     }
                     Some(Command::Shutdown) | None => break,
                 }
             }
+            () = settle => {
+                dirty = false;
+                bound = bind_all(&portal, &mut session, &desired).await;
+            }
         }
+    }
+
+    if let Some(session) = session {
+        let _ = session.close().await;
     }
 
     Ok(())

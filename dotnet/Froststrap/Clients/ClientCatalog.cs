@@ -65,6 +65,8 @@ internal static class ClientCatalog
             .Select(layout => layout.BinaryType!)
             .ToArray();
 
+    public static IReadOnlyList<string> ProtectedDirectoryNames { get; } = [SoberLayout.DirectoryName];
+
     public static IClientLayout DeploymentLayout(HostPlatform host, ClientTarget target) => (host, target) switch
     {
         (HostPlatform.MacOS, ClientTarget.Player) => new MacBundlePlayerLayout(),

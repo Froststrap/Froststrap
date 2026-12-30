@@ -12,35 +12,8 @@ using Froststrap.Models;
 
 namespace Froststrap.UI.Elements.Controls;
 
-internal sealed class GlyphGrid : Control
+internal sealed partial class GlyphGrid : Control
 {
-    public static readonly StyledProperty<IEnumerable?> ItemsSourceProperty =
-        AvaloniaProperty.Register<GlyphGrid, IEnumerable?>(nameof(ItemsSource));
-
-    public static readonly StyledProperty<double> TileSizeProperty =
-        AvaloniaProperty.Register<GlyphGrid, double>(nameof(TileSize), 56);
-
-    public static readonly StyledProperty<Thickness> TileMarginProperty =
-        AvaloniaProperty.Register<GlyphGrid, Thickness>(nameof(TileMargin), new Thickness(4));
-
-    public static readonly StyledProperty<Thickness> TilePaddingProperty =
-        AvaloniaProperty.Register<GlyphGrid, Thickness>(nameof(TilePadding), new Thickness(8));
-
-    public static readonly StyledProperty<CornerRadius> TileCornerRadiusProperty =
-        AvaloniaProperty.Register<GlyphGrid, CornerRadius>(nameof(TileCornerRadius), new CornerRadius(4));
-
-    public static readonly StyledProperty<IBrush?> TileBackgroundProperty =
-        AvaloniaProperty.Register<GlyphGrid, IBrush?>(nameof(TileBackground));
-
-    public static readonly StyledProperty<IBrush?> TileBorderBrushProperty =
-        AvaloniaProperty.Register<GlyphGrid, IBrush?>(nameof(TileBorderBrush));
-
-    public static readonly StyledProperty<Thickness> GlyphMarginProperty =
-        AvaloniaProperty.Register<GlyphGrid, Thickness>(nameof(GlyphMargin));
-
-    public static readonly StyledProperty<HorizontalAlignment> TileAlignmentProperty =
-        AvaloniaProperty.Register<GlyphGrid, HorizontalAlignment>(nameof(TileAlignment), HorizontalAlignment.Left);
-
     private const double BorderThickness = 1;
 
     private readonly List<GlyphItem> items = [];
@@ -54,17 +27,14 @@ internal sealed class GlyphGrid : Control
             TileBorderBrushProperty, GlyphMarginProperty, TileAlignmentProperty);
     }
 
-    public IEnumerable? ItemsSource
-    {
-        get => GetValue(ItemsSourceProperty);
-        set => SetValue(ItemsSourceProperty, value);
-    }
+    [GeneratedStyledProperty]
+    public partial IEnumerable? ItemsSource { get; set; }
 
-    public double TileSize
-    {
-        get => GetValue(TileSizeProperty);
-        set => SetValue(TileSizeProperty, value);
-    }
+    [GeneratedStyledProperty(DefaultValue = 56d)]
+    public partial double TileSize { get; set; }
+
+    public static readonly StyledProperty<Thickness> TileMarginProperty =
+        AvaloniaProperty.Register<GlyphGrid, Thickness>(nameof(TileMargin), new Thickness(4));
 
     public Thickness TileMargin
     {
@@ -72,11 +42,17 @@ internal sealed class GlyphGrid : Control
         set => SetValue(TileMarginProperty, value);
     }
 
+    public static readonly StyledProperty<Thickness> TilePaddingProperty =
+        AvaloniaProperty.Register<GlyphGrid, Thickness>(nameof(TilePadding), new Thickness(8));
+
     public Thickness TilePadding
     {
         get => GetValue(TilePaddingProperty);
         set => SetValue(TilePaddingProperty, value);
     }
+
+    public static readonly StyledProperty<CornerRadius> TileCornerRadiusProperty =
+        AvaloniaProperty.Register<GlyphGrid, CornerRadius>(nameof(TileCornerRadius), new CornerRadius(4));
 
     public CornerRadius TileCornerRadius
     {
@@ -84,29 +60,17 @@ internal sealed class GlyphGrid : Control
         set => SetValue(TileCornerRadiusProperty, value);
     }
 
-    public IBrush? TileBackground
-    {
-        get => GetValue(TileBackgroundProperty);
-        set => SetValue(TileBackgroundProperty, value);
-    }
+    [GeneratedStyledProperty]
+    public partial IBrush? TileBackground { get; set; }
 
-    public IBrush? TileBorderBrush
-    {
-        get => GetValue(TileBorderBrushProperty);
-        set => SetValue(TileBorderBrushProperty, value);
-    }
+    [GeneratedStyledProperty]
+    public partial IBrush? TileBorderBrush { get; set; }
 
-    public Thickness GlyphMargin
-    {
-        get => GetValue(GlyphMarginProperty);
-        set => SetValue(GlyphMarginProperty, value);
-    }
+    [GeneratedStyledProperty]
+    public partial Thickness GlyphMargin { get; set; }
 
-    public HorizontalAlignment TileAlignment
-    {
-        get => GetValue(TileAlignmentProperty);
-        set => SetValue(TileAlignmentProperty, value);
-    }
+    [GeneratedStyledProperty(DefaultValue = HorizontalAlignment.Left)]
+    public partial HorizontalAlignment TileAlignment { get; set; }
 
     private Size Cell => new(TileSize + TileMargin.Left + TileMargin.Right, TileSize + TileMargin.Top + TileMargin.Bottom);
 

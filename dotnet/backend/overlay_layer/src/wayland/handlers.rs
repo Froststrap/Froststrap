@@ -16,7 +16,7 @@ use smithay_client_toolkit::{
     seat::{
         Capability, SeatHandler, SeatState,
         keyboard::{KeyEvent, KeyboardHandler, Modifiers},
-        pointer::{CursorIcon, PointerEvent, PointerEventKind, PointerHandler, ThemeSpec},
+        pointer::{PointerEvent, PointerEventKind, PointerHandler, ThemeSpec},
     },
     shell::{
         WaylandSurface,
@@ -51,7 +51,7 @@ impl App {
         });
 
         if down {
-            if let Some(text) = &event.utf8 {
+            if let Some(text) = event.utf8.as_ref().filter(|text| !text.chars().any(char::is_control)) {
                 let bytes = text.as_bytes();
                 let length = bytes.len().min(31);
 
@@ -128,6 +128,7 @@ impl OutputHandler for App {
         _qh: &QueueHandle<Self>,
         _output: wl_output::WlOutput,
     ) {
+        self.update_toplevel_game();
     }
 
     fn update_output(
@@ -136,6 +137,7 @@ impl OutputHandler for App {
         _qh: &QueueHandle<Self>,
         _output: wl_output::WlOutput,
     ) {
+        self.update_toplevel_game();
     }
 
     fn output_destroyed(
@@ -171,8 +173,10 @@ impl LayerShellHandler for App {
         };
 
         surface.configured = true;
+        surface.unconfigured_since = None;
         log::info!("wayland: surface id={id} configured {}x{}", surface.width, surface.height);
         self.draw(id);
+        self.publish();
     }
 }
 
@@ -219,7 +223,16 @@ impl SeatHandler for App {
         }
 
         if capability == Capability::Keyboard && self.keyboard.is_none() {
-            self.keyboard = self.seat_state.get_keyboard(qh, &seat, None).ok();
+            self.keyboard = self
+                .seat_state
+                .get_keyboard_with_repeat(
+                    qh,
+                    &seat,
+                    None,
+                    self.loop_handle.clone(),
+                    Box::new(|app: &mut App, _keyboard, event| app.push_key(&event, true)),
+                )
+                .ok();
         }
     }
 
@@ -261,6 +274,8 @@ impl KeyboardHandler for App {
         _keysyms: &[smithay_client_toolkit::seat::keyboard::Keysym],
     ) {
         self.keyboard_surface = self.surface_id(surface);
+        log::info!("wayland: keyboard focus entered surface {:?}", self.keyboard_surface);
+        self.update_toplevel_game();
     }
 
     fn leave(
@@ -271,9 +286,9 @@ impl KeyboardHandler for App {
         surface: &wl_surface::WlSurface,
         _serial: u32,
     ) {
-        if self.keyboard_surface == self.surface_id(surface) {
-            self.keyboard_surface = None;
-        }
+        self.keyboard_surface = None;
+        log::info!("wayland: keyboard focus left surface {:?}", self.surface_id(surface));
+        self.update_toplevel_game();
     }
 
     fn press_key(
@@ -336,7 +351,7 @@ impl PointerHandler for App {
                     out.kind = 0;
 
                     if let Some(themed) = self.pointer.as_ref() {
-                        let _ = themed.set_cursor(_conn, CursorIcon::Default);
+                        let _ = themed.set_cursor(_conn, self.cursor);
                     }
                 }
                 PointerEventKind::Leave { .. } => out.kind = 1,

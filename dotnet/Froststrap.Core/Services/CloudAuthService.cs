@@ -25,15 +25,16 @@ internal sealed class CloudAuthService
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _refreshLocks = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, byte> _credentialFailures = new(StringComparer.Ordinal);
 
+    // In-memory tracking of active Roblox OAuth transactions.
+    // Keyed by state parameter; values disposed on completion/failure/cancellation.
+    private readonly ConcurrentDictionary<string, CloudStartRobloxOAuthResponse> _oauthTransactions = new(StringComparer.Ordinal);
+
     public CloudAuthService(PlaytimeDb db, CloudApiClient api, ICloudCredentialStore credentials)
     {
         _db = db;
         _api = api;
         _credentials = credentials;
     }
-
-    public Task<List<CloudAccountRecord>> GetAccountsAsync(CancellationToken ct = default)
-        => _db.GetCloudAccountsAsync(ct);
 
     public async Task<CloudAccountRecord> RegisterDeviceAsync(
         CloudEnvironment environment,
@@ -105,6 +106,110 @@ internal sealed class CloudAuthService
         }
     }
 
+    /// <summary>
+    /// Starts a new Roblox OAuth linking flow.
+    /// </summary>
+    public async Task<CloudStartRobloxOAuthResponse> StartRobloxOAuthAsync(CancellationToken ct = default)
+    {
+        if (!_oauthTransactions.IsEmpty)
+        {
+            var existingState = _oauthTransactions.Keys.First();
+            throw new CloudAuthenticationException($"A Roblox linking flow is already in progress (state: {existingState}).");
+        }
+
+        var result = await _api.StartRobloxOAuthAsync(ct);
+        var response = result.Value ?? throw new JsonException("Cloud API returned empty StartRobloxOAuth response.");
+
+        // Store the transaction state in memory only.
+        _oauthTransactions[response.State] = response;
+
+        return response;
+    }
+
+    /// <summary>
+    /// Polls the completion endpoint for a Roblox OAuth transaction.
+    /// </summary>
+    /// <param name="state">The transaction state from StartRobloxOAuth.</param>
+    /// <param name="ct">Cancellation token; the polling loop respects this.</param>
+    /// <returns>The completion result, or null if the transaction was cancelled/expired.</returns>
+    public async Task<CloudCompleteRobloxOAuthResponse?> PollRobloxOAuthCompletionAsync(string state, CancellationToken ct)
+    {
+        if (!_oauthTransactions.ContainsKey(state))
+        {
+            return null;
+        }
+
+        for (int attempt = 0; attempt < 60; attempt++)
+        {
+            ct.ThrowIfCancellationRequested();
+
+            try
+            {
+                var result = await _api.CompleteRobloxOAuthAsync(state, ct);
+                return result.Value;
+            }
+            catch (CloudApiException ex) when (ex.ErrorCode == CloudRobloxApiError.StateExpired
+                                                || ex.ErrorCode == CloudRobloxApiError.Forbidden
+                                                || ex.ErrorCode == CloudRobloxApiError.InvalidState
+                                                || ex.ErrorCode == CloudRobloxApiError.RateLimited)
+            {
+                // Terminal error - stop polling.
+                return new CloudCompleteRobloxOAuthResponse(
+                    Status: ex.ErrorCode,
+                    Identity: null,
+                    ErrorCode: ex.ErrorCode
+                );
+            }
+            catch (CloudApiException)
+            {
+                // Non-terminal error or unknown error; retry.
+                await Task.Delay(2000, ct);
+            }
+            catch (Exception)
+            {
+                // Unexpected error; stop polling.
+                return null;
+            }
+        }
+
+        // Max attempts reached - stop polling.
+        return new CloudCompleteRobloxOAuthResponse(
+            Status: CloudRobloxApiError.RateLimited,
+            Identity: null,
+            ErrorCode: CloudRobloxApiError.RateLimited
+        );
+    }
+
+    /// <summary>
+    /// Retrieves the verified linked Roblox identity for a given state.
+    /// </summary>
+    public async Task<CloudRobloxOAuthStatusResponse> GetRobloxOAuthStatusAsync(string state, CancellationToken ct = default)
+    {
+        var result = await _api.GetRobloxOAuthStatusAsync(ct);
+        var response = result.Value ?? throw new JsonException("Cloud API returned empty GetRobloxOAuthStatus response.");
+
+        // Remove the transaction state now that we've retrieved the status.
+        _oauthTransactions.TryRemove(state, out _);
+
+        return response;
+    }
+
+    /// <summary>
+    /// Revokes a previously linked Roblox OAuth connection.
+    /// </summary>
+    public async Task RevokeRobloxLinkAsync(string? state, CancellationToken ct = default)
+    {
+        // Clear the in-memory OAuth transaction state.
+        if (state is not null)
+        {
+            _oauthTransactions.TryRemove(state, out _);
+        }
+
+        // Call the server-side revocation endpoint.
+        var result = await _api.DeleteRobloxOAuthAsync(ct);
+        // Server response is ignored; state is cleared in memory regardless.
+    }
+
     public async Task<CloudApiResult<T>> SendAuthenticatedAsync<T>(
         CloudAccountRecord account,
         Func<string, Task<CloudApiResult<T>>> send,
@@ -127,7 +232,7 @@ internal sealed class CloudAuthService
     {
         if (_credentialFailures.ContainsKey(CredentialKey(account))) return null;
         var state = await _db.GetCloudSyncStateAsync(account.Environment, account.AccountId, ct);
-        if (string.Equals(state?.Status, "reauth-required", StringComparison.Ordinal)) return null;
+        if (string.Equals(state?.Status, CloudAccountStatuses.ReauthenticationRequired, StringComparison.Ordinal)) return null;
         return await _credentials.GetAsync(account.Environment, account.AccountId, account.DeviceId, ct);
     }
 
@@ -150,6 +255,15 @@ internal sealed class CloudAuthService
             try
             {
                 result = await _api.RefreshAsync(current.RefreshToken, ct);
+            }
+            catch (CloudApiException ex) when (CloudAccountStatuses.TryMapApiErrorCode(ex.ErrorCode, out string syncStatus, out _))
+            {
+                await MarkSyncStateAsync(account, syncStatus, ex.ErrorCode, ct);
+                throw;
+            }
+            catch (Exception ex) when (IsTransientRefreshFailure(ex, ct))
+            {
+                throw;
             }
             catch (Exception ex)
             {
@@ -185,12 +299,23 @@ internal sealed class CloudAuthService
         }
     }
 
-    private async Task MarkReauthenticationRequiredAsync(CloudAccountRecord account, string errorCode, CancellationToken ct)
+    private static bool IsTransientRefreshFailure(Exception ex, CancellationToken ct) => ex switch
+    {
+        OperationCanceledException => true,
+        CloudApiException api => api.StatusCode is null or HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests || (int)api.StatusCode >= 500,
+        HttpRequestException => true,
+        _ => false
+    };
+
+    private Task MarkReauthenticationRequiredAsync(CloudAccountRecord account, string errorCode, CancellationToken ct)
+        => MarkSyncStateAsync(account, CloudAccountStatuses.ReauthenticationRequired, errorCode, ct);
+
+    private async Task MarkSyncStateAsync(CloudAccountRecord account, string status, string errorCode, CancellationToken ct)
     {
         var previous = await _db.GetCloudSyncStateAsync(account.Environment, account.AccountId, ct);
         await _db.SetCloudSyncStateAsync(new CloudSyncStateRecord(
             account.Environment, account.AccountId, previous?.LastSuccessfulSyncAt,
-            DateTimeOffset.UtcNow.ToUnixTimeSeconds(), "reauth-required", errorCode), ct);
+            DateTimeOffset.UtcNow.ToUnixTimeSeconds(), status, errorCode), ct);
     }
 
     private async Task InvalidateCredentialsAfterRefreshFailureAsync(CloudAccountRecord account, string errorCode, CancellationToken ct)

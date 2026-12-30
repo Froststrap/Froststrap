@@ -84,6 +84,13 @@ pub extern "C" fn overlay_set_rect(id: i32, x: i32, y: i32, width: i32, height: 
 }
 
 #[unsafe(no_mangle)]
+pub extern "C" fn overlay_set_cursor(shape: i32) {
+    if let Some(backend) = slot().as_ref() {
+        backend.overlay.set_cursor(shape);
+    }
+}
+
+#[unsafe(no_mangle)]
 pub extern "C" fn overlay_set_keyboard(id: i32, mode: i32) {
     if let Some(backend) = slot().as_ref() {
         backend.overlay.set_keyboard(id, mode);
@@ -280,5 +287,37 @@ pub extern "C" fn overlay_portal_unregister(id: i32) -> i32 {
             _ => -1,
         },
         None => -1,
+    }
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn overlay_wl_display() -> usize {
+    slot().as_ref().map(|backend| backend.overlay.display_ptr()).unwrap_or(0)
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn overlay_surface_info(id: i32, out: *mut crate::wayland::SurfaceInfo) -> i32 {
+    if out.is_null() {
+        return 0;
+    }
+
+    let Some(info) = slot().as_ref().and_then(|backend| backend.overlay.surface_info(id)) else {
+        return 0;
+    };
+
+    unsafe { *out = info };
+    1
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn overlay_set_external(id: i32, external: i32) {
+    if let Some(backend) = slot().as_ref() {
+        backend.overlay.set_external(id, external != 0);
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn overlay_poke(id: i32) {
+    if let Some(backend) = slot().as_ref() {
+        backend.overlay.poke(id);
     }
 }

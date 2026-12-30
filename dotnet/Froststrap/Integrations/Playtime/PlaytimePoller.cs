@@ -19,7 +19,7 @@ internal sealed class PlaytimePoller : IDisposable
     private readonly PlaytimeStateMachine _stateMachine;
     private readonly AccManager _accountManager;
     private readonly Froststrap.Services.PlaytimeCloudEventQueue? _cloudEventQueue;
-    private readonly CancellationTokenSource _cts = new();
+    private CancellationTokenSource? _cts;
     private Task? _pollTask;
     private int _currentBackoffSeconds = BaseIntervalSeconds;
     private bool _disposed;
@@ -40,17 +40,20 @@ internal sealed class PlaytimePoller : IDisposable
 
     public void Start()
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
         if (_pollTask != null)
             return;
 
-        _cts.Token.ThrowIfCancellationRequested();
+        _cts?.Dispose();
+        _cts = new CancellationTokenSource();
         _currentBackoffSeconds = BaseIntervalSeconds;
         _pollTask = PollLoopAsync(_cts.Token);
     }
 
     public async Task StopAsync()
     {
-        if (_pollTask == null)
+        if (_pollTask == null || _cts == null)
             return;
 
         await _cts.CancelAsync();
@@ -175,8 +178,8 @@ internal sealed class PlaytimePoller : IDisposable
         if (_disposed) return;
         _disposed = true;
 
-        _cts.Cancel();
+        _cts?.Cancel();
         try { _pollTask?.Wait(1000); } catch { }
-        _cts.Dispose();
+        _cts?.Dispose();
     }
 }

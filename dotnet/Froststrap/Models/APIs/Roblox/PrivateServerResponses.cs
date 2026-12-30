@@ -4,12 +4,6 @@
 
 namespace Froststrap.Models.APIs.Roblox
 {
-    internal sealed class PrivateServersPage
-    {
-        [JsonPropertyName("data")] public List<PrivateServerEntry> Data { get; set; } = [];
-        [JsonPropertyName("nextPageCursor")] public string? NextPageCursor { get; set; }
-    }
-
     internal sealed class PrivateServerEntry
     {
         [JsonPropertyName("vipServerId")] public long VipServerId { get; set; }
@@ -58,10 +52,5 @@ namespace Froststrap.Models.APIs.Roblox
         [JsonPropertyName("enemyClanId")] public long? EnemyClanId { get; set; }
         [JsonPropertyName("friendsAllowed")] public bool FriendsAllowed { get; set; }
         [JsonPropertyName("users")] public List<PrivateServerUser>? Users { get; set; }
-    }
-
-    internal sealed class UsernameLookupResponse
-    {
-        [JsonPropertyName("data")] public List<PrivateServerUser> Data { get; set; } = [];
     }
 }

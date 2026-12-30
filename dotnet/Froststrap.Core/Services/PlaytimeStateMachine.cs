@@ -20,6 +20,8 @@ internal sealed class PlaytimeStateMachine
         public bool HasMissingIdsLogged { get; set; }
     }
 
+    public const long StaleGapSeconds = 600;
+
     private readonly Dictionary<long, AccountState> _states = new();
 
     public enum ActionType
@@ -54,6 +56,13 @@ internal sealed class PlaytimeStateMachine
 
         var actions = new List<Action>();
 
+        if (state.SessionId != null && now - state.LastSeenAt > StaleGapSeconds)
+        {
+            actions.Add(new Action(ActionType.EndSession, userId, state.UniverseId, state.PlaceId, state.SessionId, state.LastSeenAt));
+            state.SessionId = null;
+            state.ConsecutiveNotInGame = 0;
+        }
+
         if (presence == null)
         {
             actions.AddRange(HandleNotInGame(userId, state, now));
@@ -82,6 +91,7 @@ internal sealed class PlaytimeStateMachine
                 // Same universe - touch session (placeId change = teleport, same session)
                 state.LastSeenAt = now;
                 state.PlaceId = currentPlaceId; // update to current place
+                state.ConsecutiveNotInGame = 0;
                 actions.Add(new Action(ActionType.TouchSession, userId, currentUniverseId, currentPlaceId, state.SessionId));
             }
             else if (state.SessionId != null)

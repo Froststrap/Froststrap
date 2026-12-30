@@ -10,11 +10,22 @@ SPDX-License-Identifier: MPL-2.0
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:controls="clr-namespace:Froststrap.UI.Elements.Controls"
+             xmlns:overlay="clr-namespace:Froststrap.UI.Elements.Overlay.Controls"
              mc:Ignorable="d"
              x:Name="Root"
              d:DesignHeight="420" d:DesignWidth="620">
 
     <UserControl.Styles>
+        <Style Selector="Border#PanelFrame">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBackdropBrush}" />
+        </Style>
+        <Style Selector="Border.blurBackdrop overlay|OverlayPanel.active Border#PanelFrame">
+            <Setter Property="Background" Value="{DynamicResource OverlayBlurBrush}" />
+            <Setter Property="ClipToBounds" Value="True" />
+            <Setter Property="BackdropEffect">
+                <BlurEffect Radius="24" />
+            </Setter>
+        </Style>
         <Style Selector="Thumb.panelResizeGrip">
             <Setter Property="Template">
                 <ControlTemplate>
@@ -26,13 +37,14 @@ SPDX-License-Identifier: MPL-2.0
 
     <Grid>
 
-        <Border CornerRadius="8"
-                Background="{DynamicResource SurfaceBackdropBrush}"
+        <Border x:Name="PanelFrame"
+                CornerRadius="8"
                 BorderBrush="{DynamicResource SurfaceStrokeColorDefaultBrush}"
                 BorderThickness="1">
             <Grid x:Name="Body" SizeChanged="BodySizeChanged" RowDefinitions="Auto,*">
 
                 <controls:TitleBar x:Name="TitleBar"
+                                   MovesWindow="False"
                                    Grid.Row="0"
                                    Title="{Binding Title, ElementName=Root}"
                                    LucideIcon="{Binding Icon, ElementName=Root}"
@@ -55,30 +67,30 @@ SPDX-License-Identifier: MPL-2.0
             </Grid>
         </Border>
 
-        <Thumb Classes="panelResizeGrip" Tag="Left" Width="6" Margin="-3,10,0,10"
+        <Thumb Classes="panelResizeGrip" Tag="Left" Width="12" Margin="-6,18,0,18"
                HorizontalAlignment="Left" VerticalAlignment="Stretch" Cursor="SizeWestEast"
                DragDelta="ResizeDragDelta" />
-        <Thumb Classes="panelResizeGrip" Tag="Right" Width="6" Margin="0,10,-3,10"
+        <Thumb Classes="panelResizeGrip" Tag="Right" Width="12" Margin="0,18,-6,18"
                HorizontalAlignment="Right" VerticalAlignment="Stretch" Cursor="SizeWestEast"
                DragDelta="ResizeDragDelta" />
-        <Thumb Classes="panelResizeGrip" Tag="Top" Height="6" Margin="10,-3,10,0"
+        <Thumb Classes="panelResizeGrip" Tag="Top" Height="12" Margin="18,-6,18,0"
                HorizontalAlignment="Stretch" VerticalAlignment="Top" Cursor="SizeNorthSouth"
                DragDelta="ResizeDragDelta" />
-        <Thumb Classes="panelResizeGrip" Tag="Bottom" Height="6" Margin="10,0,10,-3"
+        <Thumb Classes="panelResizeGrip" Tag="Bottom" Height="12" Margin="18,0,18,-6"
                HorizontalAlignment="Stretch" VerticalAlignment="Bottom" Cursor="SizeNorthSouth"
                DragDelta="ResizeDragDelta" />
 
-        <Thumb Classes="panelResizeGrip" Tag="TopLeft" Width="12" Height="12" Margin="-3,-3,0,0"
+        <Thumb Classes="panelResizeGrip" Tag="TopLeft" Width="24" Height="24" Margin="-6,-6,0,0"
                HorizontalAlignment="Left" VerticalAlignment="Top" Cursor="TopLeftCorner"
                DragDelta="ResizeDragDelta" />
-        <Thumb Classes="panelResizeGrip" Tag="TopRight" Width="12" Height="12" Margin="0,-3,-3,0"
+        <Thumb Classes="panelResizeGrip" Tag="TopRight" Width="24" Height="24" Margin="0,-6,-6,0"
                HorizontalAlignment="Right" VerticalAlignment="Top" Cursor="TopRightCorner"
                DragDelta="ResizeDragDelta" />
-        <Thumb Classes="panelResizeGrip" Tag="BottomLeft" Width="12" Height="12" Margin="-3,0,0,-3"
+        <Thumb Classes="panelResizeGrip" Tag="BottomLeft" Width="24" Height="24" Margin="-6,0,0,-6"
                HorizontalAlignment="Left" VerticalAlignment="Bottom" Cursor="BottomLeftCorner"
                DragDelta="ResizeDragDelta" />
 
-        <Thumb Classes="panelResizeGrip" Tag="BottomRight" Width="16" Height="16" Margin="0,0,-2,-2"
+        <Thumb Classes="panelResizeGrip" Tag="BottomRight" Width="32" Height="32" Margin="0,0,-4,-4"
                HorizontalAlignment="Right" VerticalAlignment="Bottom" Cursor="BottomRightCorner"
                DragDelta="ResizeDragDelta">
             <Thumb.Template>

@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 2026 Froststrap
+// SPDX-FileCopyrightText: 2026 Froststrap
 //
 // SPDX-License-Identifier: MPL-2.0
 
@@ -136,7 +136,12 @@ namespace Froststrap.UI.ViewModels.Settings.Mods
         [RelayCommand]
         private async Task SearchModsAsync()
         {
-            await _searchCts!.CancelAsync();
+            if (_searchCts is not null)
+            {
+                await _searchCts.CancelAsync();
+                _searchCts.Dispose();
+            }
+                
             _searchCts = new CancellationTokenSource();
             try
             {
@@ -203,7 +208,8 @@ namespace Froststrap.UI.ViewModels.Settings.Mods
 
                     App.Settings.Prop.SelectedCustomTheme = finalName;
                     App.Settings.Prop.BootstrapperStyle = BootstrapperStyle.CustomDialog;
-                    App.Settings.Save();
+                    App.Settings.SaveSetting(nameof(App.Settings.Prop.SelectedCustomTheme));
+                    App.Settings.SaveSetting(nameof(App.Settings.Prop.BootstrapperStyle));
 
                     _ = Frontend.ShowMessageBox(string.Format(CultureInfo.InvariantCulture, Strings.Menu_CommunityMods_ThemeInstalled, finalName), MessageBoxImage.Information);
                 }
@@ -290,7 +296,9 @@ namespace Froststrap.UI.ViewModels.Settings.Mods
         {
             await Task.Run(() =>
             {
-                string tempExtract = Path.Combine(Path.GetTempPath(), "Froststrap", Guid.NewGuid().ToString());
+                string destinationParent = Path.GetDirectoryName(Path.GetFullPath(dest))!;
+                Directory.CreateDirectory(destinationParent);
+                string tempExtract = Path.Combine(destinationParent, $".froststrap-import-{Guid.NewGuid():N}");
                 Directory.CreateDirectory(tempExtract);
 
                 try

@@ -10,23 +10,16 @@ namespace Froststrap.UI.Elements.Overlay.Controls
 {
     internal sealed partial class UserCard : UserControl
     {
-        public static readonly StyledProperty<bool> DockVerticalProperty =
-            AvaloniaProperty.Register<UserCard, bool>(nameof(DockVertical));
+        private const double PopupGap = 6;
 
-        public static readonly StyledProperty<bool> DockRightProperty =
-            AvaloniaProperty.Register<UserCard, bool>(nameof(DockRight));
+        [GeneratedStyledProperty]
+        public partial bool DockVertical { get; set; }
 
-        public bool DockVertical
-        {
-            get => GetValue(DockVerticalProperty);
-            set => SetValue(DockVerticalProperty, value);
-        }
+        [GeneratedStyledProperty]
+        public partial bool DockRight { get; set; }
 
-        public bool DockRight
-        {
-            get => GetValue(DockRightProperty);
-            set => SetValue(DockRightProperty, value);
-        }
+        [GeneratedStyledProperty]
+        public partial bool DockTop { get; set; }
 
         static UserCard()
         {
@@ -37,6 +30,7 @@ namespace Froststrap.UI.Elements.Overlay.Controls
             });
 
             DockRightProperty.Changed.AddClassHandler<UserCard>((card, _) => card.UpdatePopups());
+            DockTopProperty.Changed.AddClassHandler<UserCard>((card, _) => card.UpdatePopups());
         }
 
         public UserCard()
@@ -83,23 +77,8 @@ namespace Froststrap.UI.Elements.Overlay.Controls
 
         private void UpdatePopups()
         {
-            bool vertical = DockVertical;
-            bool right = DockRight;
-
-            PlacementMode placement = !vertical
-                ? PlacementMode.Top
-                : right ? PlacementMode.Left : PlacementMode.Right;
-
-            double horizontalOffset = !vertical ? 0 : right ? -6 : 6;
-            double verticalOffset = vertical ? 0 : -6;
-
-            PrivacyPopup.Placement = placement;
-            PrivacyPopup.HorizontalOffset = horizontalOffset;
-            PrivacyPopup.VerticalOffset = verticalOffset;
-
-            GamePopup.Placement = placement;
-            GamePopup.HorizontalOffset = horizontalOffset;
-            GamePopup.VerticalOffset = verticalOffset;
+            DockPopup.Place(PrivacyPopup, DockVertical, DockRight, DockTop, PopupGap);
+            DockPopup.Place(GamePopup, DockVertical, DockRight, DockTop, PopupGap);
         }
     }
 }

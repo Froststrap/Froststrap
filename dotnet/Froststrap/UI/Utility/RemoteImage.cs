@@ -8,13 +8,10 @@ using Froststrap.UI.Converters;
 
 namespace Froststrap.UI.Utility
 {
-    internal static class RemoteImage
+    internal static partial class RemoteImage
     {
-        public static readonly AttachedProperty<string?> SourceUrlProperty =
-            AvaloniaProperty.RegisterAttached<Image, string?>("SourceUrl", typeof(RemoteImage));
-
-        public static string? GetSourceUrl(Image image) => image.GetValue(SourceUrlProperty);
-        public static void SetSourceUrl(Image image, string? value) => image.SetValue(SourceUrlProperty, value);
+        [GeneratedAttachedProperty]
+        public static partial string? GetSourceUrl(Image image);
 
         static RemoteImage()
         {

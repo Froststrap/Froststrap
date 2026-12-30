@@ -158,7 +158,6 @@ namespace Froststrap.UI.ViewModels.Settings
             set
             {
                 App.Settings.Prop.DisableAnimations = value;
-                App.Settings.Save();
                 if (value)
                     App.ApplyAnimationSettings();
                 else
@@ -404,6 +403,8 @@ namespace Froststrap.UI.ViewModels.Settings
 
         public ICommand OpenOutfitPickerCommand => new RelayCommand<Control>(async control => await OpenOutfitPickerAsync(control));
 
+        public ICommand RemoveSelectedPlaceCommand => new RelayCommand(() => _selectedPlace?.RemoveCommand.Execute(null));
+
         public bool IsAutoOutfitsLoading
         {
             get => _isAutoOutfitsLoading;
@@ -446,7 +447,6 @@ namespace Froststrap.UI.ViewModels.Settings
 
                 App.Settings.Prop.EnableAutoOutfit = value;
                 OnPropertyChanged(nameof(AutoOutfitEnabled));
-                App.Settings.Save();
 
                 if (value && !_autoOutfitsLoaded)
                     _ = LoadAutoOutfitsAsync();
@@ -562,7 +562,7 @@ namespace Froststrap.UI.ViewModels.Settings
                 stored[PlaceKey(placeId)] = option.Id;
             }
 
-            App.Settings.Save();
+            App.Settings.SaveSetting(nameof(App.Settings.Prop.AutoOutfitPlaceOutfits));
             await RefreshAssignedPlacesAsync();
         }
 
@@ -598,7 +598,7 @@ namespace Froststrap.UI.ViewModels.Settings
         private void RemovePlace(long placeId)
         {
             App.Settings.Prop.AutoOutfitPlaceOutfits.Remove(PlaceKey(placeId));
-            App.Settings.Save();
+            App.Settings.SaveSetting(nameof(App.Settings.Prop.AutoOutfitPlaceOutfits));
 
             RefreshAssignedPlaces();
             SyncSelection();
@@ -707,7 +707,7 @@ namespace Froststrap.UI.ViewModels.Settings
             foreach (long placeId in deleted)
                 App.Settings.Prop.AutoOutfitPlaceOutfits.Remove(PlaceKey(placeId));
 
-            App.Settings.Save();
+            App.Settings.SaveSetting(nameof(App.Settings.Prop.AutoOutfitPlaceOutfits));
 
             MainWindow.ShowGlobalNotification(
                 Strings.Menu_Appearance_AutoOutfit_Deleted_Title,

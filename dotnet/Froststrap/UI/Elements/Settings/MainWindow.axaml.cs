@@ -75,6 +75,7 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
 
     public NextAction CloseAction => _viewModel?.CloseAction ?? NextAction.Terminate;
     private readonly HashSet<string> _indexedPageTags = [];
+    private readonly Dictionary<string, WeakReference<Control>> _indexedViews = [];
     private readonly SearchIndexBuilder _searchIndexBuilder = new();
     private bool _isIndexingAllPagesStarted;
     private SearchDialog? _searchOverlay;
@@ -239,6 +240,8 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
                     view.ClearValue(IsHitTestVisibleProperty);
                     view.ClearValue(ZIndexProperty);
                 }
+
+                _indexedViews[pageTag] = new(view);
 
                 if (!_indexedPageTags.Contains(pageTag) && _pageInfo.TryGetValue(pageTag, out var info))
                 {
@@ -493,6 +496,9 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
 
         Dispatcher.UIThread.Post(() =>
         {
+            if (!string.IsNullOrEmpty(pageTag))
+                _indexedViews[pageTag] = new(view);
+
             if (!string.IsNullOrEmpty(pageTag) && _pageInfo.TryGetValue(pageTag, out var info)
                 && !_indexedPageTags.Contains(pageTag))
             {
@@ -569,9 +575,28 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
     {
         if (_viewModel == null) return;
 
+        RefreshOpenedPagesInIndex();
         StartIndexingAllPagesIfNeeded();
 
         EnsureSearchOverlay()?.Show();
+    }
+
+    private void RefreshOpenedPagesInIndex()
+    {
+        if (_viewModel == null) return;
+
+        foreach (var (pageTag, reference) in _indexedViews)
+        {
+            if (!_indexedPageTags.Contains(pageTag)
+                || !_pageInfo.TryGetValue(pageTag, out var info)
+                || !reference.TryGetTarget(out var view)
+                || view.DataContext is null)
+                continue;
+
+            _searchIndexBuilder.Remove(pageTag);
+            _viewModel.SearchBar.SetSearchIndex([.. _viewModel.SearchBar.GetSearchIndex().Where(item => item.PageTag != pageTag)]);
+            IndexPage(view, pageTag, info.Title(), info.Icon);
+        }
     }
 
     private void UpdateSelectedNavigationViewItem(string selectedPage)
@@ -939,29 +964,7 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
                         item.NavigateAction = navAction;
                 }
 
-                var hiddenControlHeaders = pageView.GetLogicalDescendants()
-                    .OfType<Control>()
-                    .Where(c => !c.IsVisible)
-                    .Select(c =>
-                    {
-                        if (c is OptionControl oc) return oc.Header?.ToString();
-                        if (c is CardExpander ce) return ce.Header?.ToString();
-                        if (c is CardAction ca) return ca.Header?.ToString();
-                        if (c is TextBlock tb) return tb.Text;
-                        return null;
-                    })
-                    .Where(name => !string.IsNullOrEmpty(name))
-                    .ToHashSet();
-
-                var filteredItems = addedItems
-                    .Where(item => !hiddenControlHeaders.Contains(item.DisplayName))
-                    .ToList();
-
-                if (filteredItems.Count > 0)
-                {
-                    var currentIndex = _viewModel.SearchBar.GetSearchIndex();
-                    currentIndex.AddRange(filteredItems);
-                }
+                _viewModel.SearchBar.SetSearchIndex([.. _viewModel.SearchBar.GetSearchIndex(), .. addedItems]);
             }
         }
         catch (Exception ex)

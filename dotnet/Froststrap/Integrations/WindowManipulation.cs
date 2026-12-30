@@ -7,7 +7,9 @@
 using System.Runtime.Versioning;
 using Avalonia.Threading;
 using Windows.Win32;
+using System.Runtime.InteropServices;
 using Windows.Win32.Foundation;
+using Windows.Win32.Graphics.Gdi;
 using Windows.Win32.UI.Accessibility;
 using Windows.Win32.UI.WindowsAndMessaging;
 
@@ -426,6 +428,28 @@ namespace Froststrap.Integrations
             }
         }
 
+        private RECT GetMonitorBounds(out RECT workArea)
+        {
+            var monitor = PInvoke.MonitorFromWindow(_hWnd, MONITOR_FROM_FLAGS.MONITOR_DEFAULTTONEAREST);
+            var info = new MONITORINFO { cbSize = (uint)Marshal.SizeOf<MONITORINFO>() };
+
+            if (!monitor.IsNull && PInvoke.GetMonitorInfo(monitor, ref info))
+            {
+                workArea = info.rcWork;
+                return info.rcMonitor;
+            }
+
+            var primary = new RECT
+            {
+                left = 0,
+                top = 0,
+                right = PInvoke.GetSystemMetrics((SYSTEM_METRICS_INDEX)SM_CXSCREEN),
+                bottom = PInvoke.GetSystemMetrics((SYSTEM_METRICS_INDEX)SM_CYSCREEN)
+            };
+            workArea = primary;
+            return primary;
+        }
+
         private void MakeBorderless()
         {
             if (!HasWindow)
@@ -451,16 +475,15 @@ namespace Froststrap.Integrations
 
             _ = PInvoke.SetWindowLong(_hWnd, (WINDOW_LONG_PTR_INDEX)GWL_STYLE, newStyle);
 
-            int screenW = PInvoke.GetSystemMetrics((SYSTEM_METRICS_INDEX)SM_CXSCREEN);
-            int screenH = PInvoke.GetSystemMetrics((SYSTEM_METRICS_INDEX)SM_CYSCREEN);
+            RECT monitor = GetMonitorBounds(out _);
 
             _ = PInvoke.SetWindowPos(
                 _hWnd,
                 default,
-                0,
-                0,
-                screenW,
-                screenH + 1,
+                monitor.left,
+                monitor.top,
+                monitor.right - monitor.left,
+                monitor.bottom - monitor.top + 1,
                 SET_WINDOW_POS_FLAGS.SWP_FRAMECHANGED |
                 SET_WINDOW_POS_FLAGS.SWP_SHOWWINDOW |
                 SET_WINDOW_POS_FLAGS.SWP_NOZORDER);
@@ -487,12 +510,11 @@ namespace Froststrap.Integrations
             }
             else
             {
-                int screenW = PInvoke.GetSystemMetrics((SYSTEM_METRICS_INDEX)SM_CXSCREEN);
-                int screenH = PInvoke.GetSystemMetrics((SYSTEM_METRICS_INDEX)SM_CYSCREEN);
+                GetMonitorBounds(out RECT work);
                 const int width = 1280;
                 const int height = 720;
-                int x = Math.Max(0, (screenW - width) / 2);
-                int y = Math.Max(0, (screenH - height) / 2);
+                int x = work.left + Math.Max(0, (work.right - work.left - width) / 2);
+                int y = work.top + Math.Max(0, (work.bottom - work.top - height) / 2);
                 target = new RECT
                 {
                     left = x,

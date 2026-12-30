@@ -61,8 +61,8 @@ SPDX-License-Identifier: MPL-2.0
     <Grid RowDefinitions="Auto,*">
 
         <TextBlock Grid.Row="0"
-                   Margin="20,6,20,2"
-                   FontSize="13"
+                   Margin="16,8,16,0"
+                   FontSize="12"
                    FontWeight="SemiBold"
                    Text="{Binding HeaderText}"
                    Foreground="{DynamicResource TextFillColorTertiaryBrush}"
@@ -71,50 +71,16 @@ SPDX-License-Identifier: MPL-2.0
         <Grid Grid.Row="1">
             <ListBox x:Name="PersonList"
                      Classes="searchResults"
-                     Background="Transparent"
-                     Padding="0"
-                     BorderThickness="0"
-                     BorderBrush="Transparent"
-                     Margin="8,6,8,0"
+                     Margin="0,8,0,0"
                      ItemsSource="{Binding People}"
                      SelectedIndex="{Binding SelectedIndex, Mode=TwoWay}"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                      ScrollViewer.VerticalScrollBarVisibility="Hidden"
                      DoubleTapped="PersonDoubleTapped">
-                <ListBox.Styles>
-                    <Style Selector="ListBoxItem">
-                        <Setter Property="Padding" Value="0" />
-                        <Setter Property="Margin" Value="0,1" />
-                        <Setter Property="Background" Value="Transparent" />
-                    </Style>
-                    <Style Selector="ListBoxItem /template/ ContentPresenter">
-                        <Setter Property="CornerRadius" Value="8" />
-                        <Setter Property="BorderThickness" Value="1" />
-                        <Setter Property="BorderBrush" Value="Transparent" />
-                        <Setter Property="Background" Value="Transparent" />
-                        <Setter Property="Transitions">
-                            <Transitions>
-                                <BrushTransition Property="Background" Duration="0:0:0.083" />
-                                <BrushTransition Property="BorderBrush" Duration="0:0:0.083" />
-                            </Transitions>
-                        </Setter>
-                    </Style>
-                    <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter">
-                        <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
-                    </Style>
-                    <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
-                        <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
-                        <Setter Property="BorderBrush" Value="{DynamicResource ControlElevationBorderBrush}" />
-                    </Style>
-                    <Style Selector="ListBoxItem:selected:pointerover /template/ ContentPresenter">
-                        <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
-                    </Style>
-                </ListBox.Styles>
-
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="model:SearchPerson">
                         <Grid ColumnDefinitions="Auto,*,Auto"
-                              Margin="8,6">
+                              Margin="7">
 
                             <Border Grid.Column="0"
                                     Width="44"
@@ -144,7 +110,7 @@ SPDX-License-Identifier: MPL-2.0
                                             HorizontalAlignment="Left"
                                             Spacing="5">
                                     <TextBlock Text="{Binding DisplayName}"
-                                               FontSize="14"
+                                               FontSize="13"
                                                FontWeight="SemiBold"
                                                TextTrimming="CharacterEllipsis"
                                                Foreground="{DynamicResource TextFillColorPrimaryBrush}" />

@@ -50,7 +50,7 @@ SPDX-License-Identifier: MPL-2.0
             Background="{DynamicResource ControlFillColorDefaultBrush}"
             PointerPressed="TitleBarGrid_PointerPressed"
         >      
-            <Grid ColumnDefinitions="Auto, *, Auto">
+            <Grid ColumnDefinitions="Auto, *">
                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                     <controls:IconButton
                         Icon="PanelLeft"
@@ -149,12 +149,6 @@ SPDX-License-Identifier: MPL-2.0
                             IsVisible="{Binding ShowPageTitle}" />
                     </StackPanel>
                 </StackPanel>
-                <local:AccountSelectorView
-                    Grid.Column="2"
-                    PhotoPosition="Right"
-                    DropdownDirection="Down"
-                    IsVisible="{Binding #RootWindow.DataContext.ShowTopAccountSelector}"
-                />
             </Grid>
         </Border>
 
@@ -164,6 +158,54 @@ SPDX-License-Identifier: MPL-2.0
             Background="{DynamicResource ControlFillColorDefaultBrush}"
             ItemInvoked="NavView_ItemInvoked"
             OpenPaneLength="220">
+            <ui:FANavigationView.Styles>
+                <Style Selector="ui|FANavigationViewItem:compact /template/ Viewbox">
+                    <Setter Property="RenderTransform" Value="translate(1px, 0)" />
+                    <Setter Property="VerticalAlignment" Value="Center" />
+                </Style>
+            </ui:FANavigationView.Styles>
+            <ui:FANavigationView.Tag>
+                <local:AccountSelectorView
+                    SidebarLayout="True"
+                    IsCompact="{Binding !#NavView.IsPaneOpen}" />
+            </ui:FANavigationView.Tag>
+            <ui:FANavigationView.Template>
+                <ControlTemplate>
+                    <SplitView Name="RootSplitView"
+                               Background="{TemplateBinding Background}"
+                               DisplayMode="CompactInline"
+                               IsPaneOpen="{TemplateBinding IsPaneOpen}"
+                               OpenPaneLength="{TemplateBinding OpenPaneLength}"
+                               CompactPaneLength="{TemplateBinding CompactPaneLength}"
+                               PaneBackground="Transparent"
+                               KeyboardNavigation.IsTabStop="False">
+                        <SplitView.Pane>
+                            <Grid RowDefinitions="Auto,*">
+                                <ContentPresenter Grid.Row="0"
+                                                  Content="{TemplateBinding Tag}" />
+                                <ScrollViewer Name="MenuItemsScrollViewer"
+                                              Grid.Row="1"
+                                              Margin="-1,3"
+                                              HorizontalScrollBarVisibility="Disabled"
+                                              VerticalScrollBarVisibility="Auto">
+                                    <StackPanel Name="PART_MenuItemsHost" KeyboardNavigation.TabNavigation="Once" />
+                                </ScrollViewer>
+                            </Grid>
+                        </SplitView.Pane>
+
+                        <Border Name="ContentGridBorder"
+                                ClipToBounds="True"
+                                Background="{DynamicResource LayerFillColorDefaultBrush}"
+                                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                                BorderThickness="1,1,0,0"
+                                CornerRadius="8,0,0,0">
+                            <ContentPresenter Name="PART_ContentPresenter"
+                                              Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}" />
+                        </Border>
+                    </SplitView>
+                </ControlTemplate>
+            </ui:FANavigationView.Template>
             <ui:FANavigationView.MenuItems>
                 <ui:FANavigationViewItem Content="{x:Static resources:Strings.Menu_Home_Title}" Tag="home">
                     <ui:FANavigationViewItem.Icon>

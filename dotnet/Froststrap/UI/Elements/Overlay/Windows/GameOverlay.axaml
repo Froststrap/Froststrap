@@ -26,7 +26,6 @@ SPDX-License-Identifier: MPL-2.0
         Topmost="True"
         IsVisible="False"
         WindowStartupLocation="Manual"
-        SizeChanged="Window_SizeChanged"
         Loaded="Window_Loaded"
         d:DesignWidth="1280"
         d:DesignHeight="720">
@@ -57,14 +56,27 @@ SPDX-License-Identifier: MPL-2.0
             <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
         </Style>
         <Style Selector="ToggleButton.panelToggle:checked /template/ Border#PART_Bd">
-            <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+            <Setter Property="Background">
+                <SolidColorBrush Color="{DynamicResource SystemAccentColor}" Opacity="0.8" />
+            </Setter>
         </Style>
         <Style Selector="ToggleButton.panelToggle:checked">
             <Setter Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
         </Style>
+        <Style Selector="Border#ChromeDock">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBackdropBrush}" />
+        </Style>
+        <Style Selector="Border.blurBackdrop Border#ChromeDock">
+            <Setter Property="Background" Value="{DynamicResource OverlayBlurBrush}" />
+            <Setter Property="ClipToBounds" Value="True" />
+            <Setter Property="BackdropEffect">
+                <BlurEffect Radius="24" />
+            </Setter>
+        </Style>
     </Window.Styles>
 
     <Border x:Name="Scrim"
+            SizeChanged="Window_SizeChanged"
             Background="#59000000"
             CornerRadius="{Binding ScrimCornerRadius}"
             PointerPressed="ScrimClicked"
@@ -77,7 +89,6 @@ SPDX-License-Identifier: MPL-2.0
         </Border.Transitions>
         <Grid>
             <Canvas x:Name="PanelSurface"
-                    Margin="16,16,16,112"
                     ClipToBounds="True">
 
                 <control:OverlayPanel x:Name="MessagesPanel"
@@ -146,7 +157,6 @@ SPDX-License-Identifier: MPL-2.0
                     HorizontalAlignment="Center"
                     VerticalAlignment="Bottom"
                     RenderTransformOrigin="50%,50%"
-                    Background="{DynamicResource SurfaceBackdropBrush}"
                     BorderBrush="{DynamicResource SurfaceStrokeColorDefaultBrush}"
                     BorderThickness="1">
                 <Border.Transitions>
@@ -217,7 +227,7 @@ SPDX-License-Identifier: MPL-2.0
                                    StrokeBrush="{DynamicResource TextFillColorSecondaryBrush}" />
                     </ToggleButton>
 
-                    <control:JoinByLink VerticalAlignment="Center" />
+                    <control:JoinByLink x:Name="DockJoinByLink" VerticalAlignment="Center" />
 
                     <ToggleButton Classes="panelToggle"
                                   control:DockHintLayer.Text="{x:Static resources:Strings.ContextMenu_GameHistory_Title}"
@@ -287,11 +297,15 @@ SPDX-License-Identifier: MPL-2.0
                     ZIndex="9"
                     IsVisible="False"
                     IsHitTestVisible="False"
-                    Opacity="0.35"
                     CornerRadius="20"
-                    BorderThickness="2"
-                    Background="{DynamicResource AccentFillColorDefaultBrush}"
-                    BorderBrush="{DynamicResource AccentFillColorDefaultBrush}" />
+                    BorderThickness="4">
+                <Border.Background>
+                    <SolidColorBrush Color="{DynamicResource SystemAccentColor}" Opacity="0.2" />
+                </Border.Background>
+                <Border.BorderBrush>
+                    <SolidColorBrush Color="{DynamicResource SystemAccentColor}" Opacity="0.6" />
+                </Border.BorderBrush>
+            </Border>
 
             <control:DockHintLayer Panel.ZIndex="11" />
         </Grid>

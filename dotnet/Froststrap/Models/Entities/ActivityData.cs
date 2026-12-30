@@ -206,26 +206,6 @@ internal sealed class ActivityData : IDisposable
         }
     }
 
-    public static void CloseRobloxProcesses()
-    {
-        try
-        {
-            var processes = App.Clients.Player.Processes;
-
-            if (!processes.IsRunning())
-            {
-                App.Logger.Info($"Roblox not found");
-                return;
-            }
-
-            _ = App.Clients.Player.CloseAllAsync(new KillRequest { Force = true, MinimumAge = TimeSpan.FromSeconds(3) });
-        }
-        catch (Exception ex)
-        {
-            App.Logger.Error($"Roblox could not be closed: {ex.Message}");
-        }
-    }
-
     private async void CopyDeeplink(Visual? visual)
     {
         var topLevel = TopLevel.GetTopLevel(visual);

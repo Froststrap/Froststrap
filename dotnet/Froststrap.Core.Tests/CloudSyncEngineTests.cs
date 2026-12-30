@@ -47,7 +47,7 @@ public sealed class CloudSyncEngineTests : IDisposable
     }
 
     [Fact]
-    public async Task PartialAcknowledgement_KeepsEverySubmittedEventForIdempotentRetry()
+    public async Task MalformedAcknowledgement_BlocksEventWithoutEndlessRetry()
     {
         var item = await AddEventAsync();
         using var http = CreateClient((request, _) => Task.FromResult(request.RequestUri!.AbsolutePath == "/v1/playtime/events"
@@ -57,7 +57,16 @@ public sealed class CloudSyncEngineTests : IDisposable
 
         await engine.SyncNowAsync(_account);
 
-        (await _db.GetDueCloudEventsAsync("staging", _account.AccountId, long.MaxValue)).Should().ContainSingle(x => x.EventId == item.EventId);
+        // The server contract requires one result per submitted event, so a
+        // response without them is a protocol violation: the event is kept
+        // locally but is not retried forever.
+        var state = await _db.GetCloudSyncStateAsync("staging", _account.AccountId);
+        state!.Status.Should().Be("events-blocked");
+        state.LastErrorCode.Should().Be("protocol_error");
+        var stats = await _db.GetCloudOutboxStatsAsync("staging", _account.AccountId);
+        stats.EventCount.Should().Be(1);
+        stats.BlockedEventCount.Should().Be(1);
+        (await _db.GetDueCloudEventsAsync("staging", _account.AccountId, long.MaxValue)).Should().BeEmpty();
     }
 
     [Fact]
@@ -76,6 +85,48 @@ public sealed class CloudSyncEngineTests : IDisposable
         stats.EventCount.Should().Be(1);
         stats.BlockedEventCount.Should().Be(1);
         item.EventId.Should().NotBeNullOrEmpty();
+    }
+
+    [Fact]
+    public async Task RejectedBatch_RetriesEventsIndividuallyAndBlocksOnlyTheBadOne()
+    {
+        long end = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - 600;
+        long start = end - 600;
+        var first = await _db.CreateTestSessionAsync(123, 45, 46, start, end, end, presenceConfirmed: true);
+        var second = await _db.CreateTestSessionAsync(123, 47, 48, start, end, end, presenceConfirmed: true);
+        await _db.SaveCloudAccountAsync(_account);
+        await _db.QueueCloudEventsAsync(
+            [
+                new CloudOutboxEvent("sync-event-0001", "staging", _account.AccountId, 123, 45, 600, start, end, start),
+                new CloudOutboxEvent("sync-event-0002", "staging", _account.AccountId, 123, 47, 600, start, end, start)
+            ],
+            [
+                new CloudSessionExportProgress(first.Id, 600, "staging", _account.AccountId),
+                new CloudSessionExportProgress(second.Id, 600, "staging", _account.AccountId)
+            ]);
+
+        int eventCalls = 0;
+        using var http = CreateClient(async (request, ct) =>
+        {
+            if (request.RequestUri!.AbsolutePath != "/v1/playtime/events")
+                return Json(HttpStatusCode.OK, """{"totals":[],"nextCursor":null}""");
+
+            eventCalls++;
+            string body = await request.Content!.ReadAsStringAsync(ct);
+            if (body.Contains("sync-event-0001", StringComparison.Ordinal))
+                return Json(HttpStatusCode.BadRequest, """{"error":{"code":"invalid_request","message":"Bad event.","requestId":"request-id"}}""");
+            return Json(HttpStatusCode.OK, """{"accepted":1,"duplicates":0,"acceptedSeconds":600,"results":[{"eventId":"sync-event-0002","status":"accepted"}]}""");
+        });
+        using var engine = CreateEngine(http);
+
+        var result = await engine.SyncNowAsync(_account);
+
+        eventCalls.Should().Be(3);
+        result.AcknowledgedEvents.Should().Be(1);
+        result.BlockedEvents.Should().Be(1);
+        var stats = await _db.GetCloudOutboxStatsAsync("staging", _account.AccountId);
+        stats.EventCount.Should().Be(1);
+        stats.BlockedEventCount.Should().Be(1);
     }
 
     [Fact]
@@ -109,6 +160,139 @@ public sealed class CloudSyncEngineTests : IDisposable
         await engine.SyncNowAsync(_account);
 
         (await _db.GetDueCloudEventsAsync("staging", _account.AccountId, long.MaxValue)).Should().ContainSingle(x => x.EventId == item.EventId);
+        var state = await _db.GetCloudSyncStateAsync("staging", _account.AccountId);
+        state!.Status.Should().Be("retrying");
+        state.LastErrorCode.Should().Be("network_error");
+        CloudAccountStatuses.FromSyncState(state, hasAccount: true).Should().Be(CloudAccountStatus.Unavailable);
+    }
+
+    [Fact]
+    public async Task OfflineFailure_DoesNotInterruptLocalPlaytimeTracking()
+    {
+        await AddEventAsync();
+        using var http = CreateClient((_, _) => throw new HttpRequestException("offline"));
+        using var engine = CreateEngine(http);
+
+        await engine.SyncNowAsync(_account);
+
+        long started = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        var session = await _db.CreateTestSessionAsync(321, 777, 888, started, started + 120, started + 120, presenceConfirmed: true);
+        var totals = await _db.GetTotalsPerUniverseAsync(321);
+        totals.Should().ContainSingle(item => item.UniverseId == 777 && item.TotalSeconds == 120);
+        (await _db.GetSessionsAsync(321, 777)).Should().ContainSingle(item => item.Id == session.Id);
+    }
+
+    [Fact]
+    public async Task SuspendedAccount_PersistsStateAndStopsFurtherSyncAttempts()
+    {
+        await AddEventAsync();
+        int calls = 0;
+        using var http = CreateClient((_, _) =>
+        {
+            calls++;
+            return Task.FromResult(Json(HttpStatusCode.Forbidden,
+                """{"error":{"code":"account_suspended","message":"Account is suspended.","requestId":"suspended"}}"""));
+        });
+        using var engine = CreateEngine(http);
+
+        await engine.SyncNowAsync(_account);
+
+        calls.Should().Be(1);
+        var state = await _db.GetCloudSyncStateAsync("staging", _account.AccountId);
+        state!.Status.Should().Be(CloudAccountStatuses.Suspended);
+        state.LastErrorCode.Should().Be("account_suspended");
+        (await _db.GetDueCloudEventsAsync("staging", _account.AccountId, long.MaxValue)).Should().ContainSingle();
+
+        await engine.SyncNowAsync(_account);
+
+        calls.Should().Be(1);
+        (await _db.GetCloudSyncStateAsync("staging", _account.AccountId))!.Status.Should().Be(CloudAccountStatuses.Suspended);
+    }
+
+    [Fact]
+    public async Task DeletionPendingAccount_PersistsStateAndStopsFurtherSyncAttempts()
+    {
+        await _db.SaveCloudAccountAsync(_account);
+        int calls = 0;
+        using var http = CreateClient((_, _) =>
+        {
+            calls++;
+            return Task.FromResult(Json(HttpStatusCode.Forbidden,
+                """{"error":{"code":"account_deleted","message":"Account is deleted.","requestId":"deleted"}}"""));
+        });
+        using var engine = CreateEngine(http);
+
+        await engine.SyncNowAsync(_account);
+
+        calls.Should().Be(1);
+        var state = await _db.GetCloudSyncStateAsync("staging", _account.AccountId);
+        state!.Status.Should().Be(CloudAccountStatuses.DeletionPending);
+        state.LastErrorCode.Should().Be("account_deleted");
+
+        await engine.SyncNowAsync(_account);
+
+        calls.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task ExpiredSessionState_PreventsAutomaticRetryLoops()
+    {
+        await _db.SaveCloudAccountAsync(_account);
+        await _db.SetCloudSyncStateAsync(new CloudSyncStateRecord(
+            "staging", _account.AccountId, null, 1, CloudAccountStatuses.ReauthenticationRequired, "refresh_token_reuse"));
+        int calls = 0;
+        using var http = CreateClient((_, _) =>
+        {
+            calls++;
+            return Task.FromResult(Json(HttpStatusCode.OK, """{"totals":[],"nextCursor":null}"""));
+        });
+        using var engine = CreateEngine(http);
+
+        await engine.SyncNowAsync(_account);
+
+        calls.Should().Be(0);
+        (await _db.GetCloudSyncStateAsync("staging", _account.AccountId))!.Status
+            .Should().Be(CloudAccountStatuses.ReauthenticationRequired);
+    }
+
+    [Fact]
+    public async Task DisabledCloudSync_DoesNotContactService()
+    {
+        await _db.SaveCloudAccountAsync(_account);
+        int calls = 0;
+        using var http = CreateClient((_, _) =>
+        {
+            calls++;
+            return Task.FromResult(Json(HttpStatusCode.OK, """{"totals":[],"nextCursor":null}"""));
+        });
+        using var engine = CreateDisabledEngine(http);
+
+        await engine.SyncNowAsync(_account);
+
+        calls.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task ProductionEnvironmentFilter_SkipsLegacyStagingAccounts()
+    {
+        await _db.SaveCloudAccountAsync(_account);
+        int calls = 0;
+        using var http = CreateClient((_, _) =>
+        {
+            calls++;
+            return Task.FromResult(Json(HttpStatusCode.OK, """{"totals":[],"nextCursor":null}"""));
+        });
+        var store = CreateCredentialStore();
+        using var engine = new CloudSyncEngine(
+            _db,
+            environment => new CloudAuthService(_db, new CloudApiClient(http, environment), store),
+            environmentFilter: CloudEnvironment.Production);
+
+        await engine.SyncNowAsync(_account);
+
+        calls.Should().Be(0);
+        (await engine.RefreshTotalsAsync(_account)).Should().BeFalse();
+        calls.Should().Be(0);
     }
 
     [Fact]
@@ -148,10 +332,22 @@ public sealed class CloudSyncEngineTests : IDisposable
 
     private CloudSyncEngine CreateEngine(HttpClient http)
     {
+        var store = CreateCredentialStore();
+        return new CloudSyncEngine(_db, environment => new CloudAuthService(_db, new CloudApiClient(http, environment), store));
+    }
+
+    private CloudSyncEngine CreateDisabledEngine(HttpClient http)
+    {
+        var store = CreateCredentialStore();
+        return new CloudSyncEngine(_db, environment => new CloudAuthService(_db, new CloudApiClient(http, environment), store), isEnabled: () => false);
+    }
+
+    private TestCredentialStore CreateCredentialStore()
+    {
         var store = new TestCredentialStore();
         store.StoreAsync("staging", _account.AccountId, _account.DeviceId,
             new CloudTokenSet("access", DateTimeOffset.UtcNow.AddMinutes(10), "refresh", DateTimeOffset.UtcNow.AddDays(20))).GetAwaiter().GetResult();
-        return new CloudSyncEngine(_db, environment => new CloudAuthService(_db, new CloudApiClient(http, environment), store));
+        return store;
     }
 
     private static HttpClient CreateClient(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> callback)

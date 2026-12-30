@@ -149,7 +149,8 @@ internal static class AppInitializer
         "SkiaSharp",
         "HarfBuzzSharp",
         "Avalonia.Native",
-        "Avalonia.Win32"
+        "Avalonia.Win32",
+        "SQLitePCLRaw.provider.e_sqlite3"
     ];
 
     private static string[] _nativeLibraryDirectories = [];

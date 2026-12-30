@@ -137,7 +137,7 @@ buildDotnetModule {
 
   cargoDeps = rustPlatform.fetchCargoVendor {
     src = "${src}/backend";
-    hash = "sha256-R5kJdgDvHOzoaBOuADDOFWeeaexYZq5KaeIWoaaEKtE=";
+    hash = "sha256-EZqaoijoi/LhKeJI6bhXvZvr9Fn+SEwThKPNcRsJZuA=";
   };
 
   nativeBuildInputs = [
@@ -153,6 +153,7 @@ buildDotnetModule {
   buildInputs =
     lib.optionals stdenv.hostPlatform.isLinux [
       dbus
+      libxkbcommon
       fontconfig
       zlib
       krb5

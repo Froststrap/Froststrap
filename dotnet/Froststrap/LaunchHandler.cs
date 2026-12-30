@@ -349,6 +349,7 @@ internal static class LaunchHandler
         catch
         {
             Volatile.Write(ref launchInProgress, 0);
+            Volatile.Write(ref _launchStarted, 0);
             throw;
         }
     }
@@ -522,7 +523,14 @@ internal static class LaunchHandler
         {
             App.Logger.Info("Session task has finished");
 
-            session.Dispose();
+            try
+            {
+                session.Dispose();
+            }
+            catch (Exception ex)
+            {
+                App.Logger.Error($"Failed to dispose the session: {ex}");
+            }
 
             Interlocked.CompareExchange(ref activeSession, null, session);
 
@@ -548,7 +556,11 @@ internal static class LaunchHandler
     {
         try
         {
-            string? secret = await DiscordInvites.WaitForJoinSecret();
+            // On Linux, the secret is already parsed from the URI in ClassifyTargets
+            // On Windows/macOS, we wait for the IPC event via WaitForJoinSecret
+            string? secret = OperatingSystem.IsLinux()
+                ? App.LaunchSettings.DiscordJoinFlag.Data
+                : await DiscordInvites.WaitForJoinSecret();
 
             if (secret is null || !DiscordInvites.Join(secret))
             {
@@ -568,6 +580,8 @@ internal static class LaunchHandler
 
     private static void EndLaunch()
     {
+        Volatile.Write(ref _launchStarted, 0);
+
         if (App.SettingsOpen)
         {
             App.Logger.Info("Settings window is open, keeping the app running");
@@ -581,6 +595,31 @@ internal static class LaunchHandler
 
     public static void HandleActivationUri(string uri)
     {
+        // Check for Discord join URI first (Linux uses URI activation for Discord invites)
+        if (OperatingSystem.IsLinux() && DiscordInvites.ParseJoinSecretFromUri(uri) is { } secret)
+        {
+            App.Logger.Info("Handling Discord join URI activation");
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    if (DiscordInvites.Join(secret))
+                    {
+                        App.Logger.Info("Successfully launched game from Discord join URI");
+                    }
+                    else
+                    {
+                        App.Logger.Warn("Failed to launch game from Discord join URI");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.Error(ex, "Error handling Discord join URI");
+                }
+            });
+            return;
+        }
+
         if (!App.LaunchSettings.TryResolveRobloxUri([uri]))
         {
             App.Logger.Info($"Ignoring unrecognized activation URI: {uri}");

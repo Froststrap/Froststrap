@@ -4,7 +4,7 @@
 
 namespace Froststrap.Services;
 
-internal sealed class PlaytimeCloudEventQueue(PlaytimeDb db) : IDisposable
+internal sealed class PlaytimeCloudEventQueue(PlaytimeDb db, Func<bool>? isEnabled = null) : IDisposable
 {
     public const int UploadThresholdSeconds = 3600;
     private static readonly TimeSpan ApiEventAgeLimit = TimeSpan.FromDays(90);
@@ -21,6 +21,9 @@ internal sealed class PlaytimeCloudEventQueue(PlaytimeDb db) : IDisposable
 
     public async Task<int> EvaluateAsync(long? nowUnix = null, CancellationToken ct = default)
     {
+        if (isEnabled?.Invoke() == false)
+            return 0;
+
         var account = ActiveAccount;
         if (account is null)
             return 0;

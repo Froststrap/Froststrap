@@ -72,15 +72,6 @@ internal static class GlobalViewModel
         };
     }
 
-    /// <summary>Sober is available on Linux regardless of which player runtime is selected.</summary>
-    public static bool HasSoberSettingsPage => ClientEnvironment.SoberSupported;
-
-    /// <summary>Rosemary is a player runtime for Linux and FreeBSD regardless of which runtime is selected.</summary>
-    public static bool HasRosemarySettingsPage => IsLinuxOrFreeBSD;
-
-    /// <summary>Studio runs through a compatibility runtime (Wine or Rosemary), whichever one is selected.</summary>
-    public static bool HasStudioSettingsPage => IsLinuxOrFreeBSD;
-
     public static ICommand OpenWebpageCommand => new RelayCommand<string>(OpenWebpage);
 
     private static void OpenWebpage(string? location)

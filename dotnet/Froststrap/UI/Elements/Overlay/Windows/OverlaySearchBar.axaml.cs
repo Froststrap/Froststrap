@@ -7,6 +7,7 @@ using Avalonia.Animation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Media.Transformation;
 using Avalonia.Threading;
 
@@ -79,6 +80,9 @@ namespace Froststrap.UI.Elements.Overlay
 
             InitializeComponent();
 
+            if (OperatingSystem.IsLinux())
+                Scrim.Background = new SolidColorBrush(Color.FromArgb(0xCC, 0, 0, 0));
+
             _viewModel.CloseRequested += OnCloseRequested;
             _viewModel.FocusInputRequested += OnFocusInputRequested;
 
@@ -144,11 +148,7 @@ namespace Froststrap.UI.Elements.Overlay
         private void OnCloseRequested(object? sender, EventArgs e) => Dismiss();
 
         private void OnFocusInputRequested(object? sender, EventArgs e) =>
-            Dispatcher.UIThread.Post(() =>
-            {
-                SearchInput.Focus();
-                SearchInput.SelectAll();
-            }, DispatcherPriority.Input);
+            Dispatcher.UIThread.Post(Search.FocusInput, DispatcherPriority.Input);
 
         private void OnOverlayBoundsChanged(object? sender, OverlayBounds bounds)
         {
@@ -268,11 +268,7 @@ namespace Froststrap.UI.Elements.Overlay
 
             PlayPresentAnimation();
 
-            Dispatcher.UIThread.Post(() =>
-            {
-                SearchInput.Focus();
-                SearchInput.SelectAll();
-            }, DispatcherPriority.Input);
+            Dispatcher.UIThread.Post(Search.FocusInput, DispatcherPriority.Input);
 
             _viewModel.OnShown();
 
@@ -337,13 +333,16 @@ namespace Froststrap.UI.Elements.Overlay
 
         private void OnGameVisibilityChanged(object? sender, bool visible)
         {
-            if (!visible)
+            if (!visible && !Rendered)
                 Dismiss();
         }
 
         private void OnHotkeyPressed(object? sender, int id)
         {
             if (id != HotkeyId)
+                return;
+
+            if (Rendered && _host!.IsGameMinimised())
                 return;
 
             if (IsPresented)

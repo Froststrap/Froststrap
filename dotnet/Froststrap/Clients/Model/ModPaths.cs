@@ -9,4 +9,5 @@ internal sealed record ModPaths(
     string ContentRoot,
     string ClientSettingsRoot,
     ModSupport Support,
-    RestoreStrategy Restore);
+    RestoreStrategy Restore,
+    Func<IEnumerable<string>>? ContentEntries = null);

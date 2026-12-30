@@ -73,7 +73,7 @@ fn platform_args(pack_dir: &Path, _entitlements: Option<&Path>) -> Vec<String> {
         "--icon".into(),
         icon.display().to_string(),
         "--framework".into(),
-        "vcredist143-x64".into(),
+        format!("vcredist143-{}", arch::target_arch()),
         "--msi".into(),
         "--msiTopBanner".into(),
         root.join("build/resource/msi-banner.bmp")

@@ -89,7 +89,8 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware, ID
             Check("State", App.State.HasUnsavedChanges, App.State.DescribeChanges);
             Check("FastFlags", App.FastFlags.HasUnsavedChanges, App.FastFlags.DescribeChanges);
             // without Sober's config there's nothing to save, so it never counts
-            Check("SoberSettings", Froststrap.Clients.Providers.SoberSettingsSync.Shared.HasUnsavedChanges);
+            Check("SoberSettings", Froststrap.Clients.Providers.SoberSettingsSync.Shared.HasUnsavedChanges,
+                Froststrap.Clients.Providers.SoberSettingsSync.Shared.DescribeChanges);
             Check("GlobalSettings", App.GlobalSettings.HasUnsavedChanges);
             Check("PendingSettingTasks", App.PendingSettingTasks.Count > 0,
                 () => string.Join(", ", App.PendingSettingTasks.Keys));
@@ -104,14 +105,8 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware, ID
     public string SelectedPage
     {
         get => _selectedPage;
-        set
-        {
-            if (SetProperty(ref _selectedPage, value))
-                OnPropertyChanged(nameof(ShowTopAccountSelector));
-        }
+        set => SetProperty(ref _selectedPage, value);
     }
-
-    public bool ShowTopAccountSelector => SelectedPage != "home";
 
     private LocalizedText _currentPageTitle = new(() => Strings.Menu_Integrations_Title);
     public string CurrentPageTitle => _currentPageTitle.ToString();
@@ -480,26 +475,57 @@ internal sealed class MainWindowViewModel : ObservableObject, ILanguageAware, ID
             App.State.Prop.LastPage = CurrentPage.GetType().FullName;
         }
 
-        App.Settings.Save();
-        App.SyncForceReinstallFromDisk();
-        App.State.Save();
-        App.FastFlags.Save();
-        App.GlobalSettings.Save();
+        var failures = new List<string>();
 
-        Froststrap.Clients.Providers.SoberSettingsSync.Shared.Save();
+        void Run(string name, Func<Exception?> save)
+        {
+            try
+            {
+                if (save() is { } error)
+                    failures.Add(string.Format(CultureInfo.InvariantCulture, Strings.Bootstrapper_JsonManagerSaveFailed, name, error.Message));
+            }
+            catch (Exception ex)
+            {
+                App.Logger.Error($"Saving {name} failed");
+                App.Logger.Error(ex);
+                failures.Add(string.Format(CultureInfo.InvariantCulture, Strings.Bootstrapper_JsonManagerSaveFailed, name, ex.Message));
+            }
+        }
+
+        Run("Settings", () => { App.Settings.TrySave(out var error); return error; });
+        App.SyncForceReinstallFromDisk();
+        Run("State", () => { App.State.TrySave(out var error); return error; });
+        Run("FastFlags", () => { App.FastFlags.TrySave(out var error); return error; });
+        Run("GlobalBasicSettings", () =>
+        {
+            App.GlobalSettings.Save();
+            return App.GlobalSettings.HasUnsavedChanges ? new IOException("see the log for details") : null;
+        });
+        Run("Sober", () => { Froststrap.Clients.Providers.SoberSettingsSync.Shared.TrySave(out var error); return error; });
 
         foreach (var pair in App.PendingSettingTasks)
         {
             var task = pair.Value;
 
-            if (task.Changed)
+            if (!task.Changed)
+                continue;
+
+            Run(pair.Key, () =>
             {
                 App.Logger.Info($"Executing pending task '{task}'");
                 task.Execute();
-            }
+                return null;
+            });
         }
 
         App.PendingSettingTasks.Clear();
+
+        if (failures.Count > 0)
+        {
+            _ = Frontend.ShowMessageBox(string.Join("\n", failures), MessageBoxImage.Warning);
+            return;
+        }
+
         RequestSaveNoticeEvent?.Invoke(this, EventArgs.Empty);
     }
 

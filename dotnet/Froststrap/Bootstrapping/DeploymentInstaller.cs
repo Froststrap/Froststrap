@@ -2,32 +2,13 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-using Froststrap.AppData;
 using Froststrap.Clients.Contracts;
 using Froststrap.Clients.Model;
 using Froststrap.Clients.Sources;
 using Froststrap.Mods;
-using Froststrap.Models.Manifest;
 using Microsoft.Win32;
 
 namespace Froststrap.Bootstrapping;
-
-internal sealed record InstallContext
-{
-    public required IRobloxClient Client { get; init; }
-
-    public required IAppData AppData { get; init; }
-
-    public required string VersionGuid { get; init; }
-
-    public required string VersionDirectory { get; init; }
-
-    public required PackageManifest Manifest { get; init; }
-
-    public required IReadOnlyDictionary<string, string> PackageDirectoryMap { get; init; }
-
-    public required ModPaths ModPaths { get; init; }
-}
 
 internal sealed class DeploymentInstaller(
     InstallContext context,
@@ -101,8 +82,7 @@ internal sealed class DeploymentInstaller(
                 }
             }
         }
-
-        var cachedPackageHashes = Directory.GetFiles(Paths.Downloads).Select(x => Path.GetFileName(x)).ToList();
+        var cachedPackageHashes = Directory.EnumerateFiles(Paths.Downloads).Select(x => Path.GetFileName(x)).ToHashSet(StringComparer.Ordinal);
 
         // package manifest states packed size and uncompressed size in exact bytes
         long totalSizeRequired = 0;
@@ -249,7 +229,7 @@ internal sealed class DeploymentInstaller(
 
         VersionsCleaner.Run();
 
-        var allPackageHashes = App.Clients.AllStates.SelectMany(state => state.PackageHashes.Values).ToList();
+        var allPackageHashes = App.Clients.AllStates.SelectMany(state => state.PackageHashes.Values).ToHashSet(StringComparer.Ordinal);
 
         if (!App.Settings.Prop.DebugDisableVersionPackageCleanup) foreach (string hash in cachedPackageHashes)
         {

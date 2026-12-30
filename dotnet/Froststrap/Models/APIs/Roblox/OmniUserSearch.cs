@@ -38,16 +38,4 @@ namespace Froststrap.Models.APIs.Roblox
         [JsonPropertyName("contentType")]
         public string? ContentType { get; set; }
     }
-
-    internal sealed class AvatarHeadshotResponse
-    {
-        [JsonPropertyName("targetId")]
-        public long TargetId { get; set; }
-
-        [JsonPropertyName("state")]
-        public string? State { get; set; }
-
-        [JsonPropertyName("imageUrl")]
-        public string? ImageUrl { get; set; }
-    }
 }

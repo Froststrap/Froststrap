@@ -21,13 +21,6 @@ namespace Froststrap.Integrations.Overlay.Platform.Mac
         public override readonly string ToString() => $"({X}, {Y}, {Width}, {Height})";
     }
 
-    [StructLayout(LayoutKind.Sequential)]
-    internal struct CGPoint
-    {
-        public double X;
-        public double Y;
-    }
-
     internal static class MacObjC
     {
         private const string Library = "/usr/lib/libobjc.A.dylib";

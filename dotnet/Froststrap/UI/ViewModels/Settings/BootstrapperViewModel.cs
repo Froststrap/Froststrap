@@ -212,7 +212,6 @@ namespace Froststrap.UI.ViewModels.Settings
         private void SaveVirtualDisplayHz()
         {
             App.Settings.Prop.VirtualDisplayHzModes = [.. VirtualDisplayHzEntries.Select(e => e.Value)];
-            App.Settings.Save();
             OnPropertyChanged(nameof(HasVirtualDisplayHzEntries));
         }
 
@@ -305,8 +304,6 @@ namespace Froststrap.UI.ViewModels.Settings
                     default:
                         break;
                 }
-
-                App.FastFlags.Save();
             }
         }
 
@@ -494,12 +491,6 @@ namespace Froststrap.UI.ViewModels.Settings
                     SelectedRegion = original;
                 }
             }
-        }
-
-        public static CleanerOptions SelectedCleanUpMode
-        {
-            get => App.Settings.Prop.CleanerOptions;
-            set => App.Settings.Prop.CleanerOptions = value;
         }
 
         public IEnumerable<CleanerOptions> CleanerOptions { get; } = CleanerOptionsEx.Selections;

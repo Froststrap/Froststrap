@@ -22,7 +22,6 @@ internal sealed class RosemaryVersionRow : NotifyPropertyChangedViewModel
     public string Tag { get; }
     public bool IsLatest => string.IsNullOrEmpty(Tag);
     public string DisplayName { get; }
-    public bool IsNotLatest => !IsLatest;
     public bool CanDelete => IsDownloaded && !IsLatest;
 
     private bool _isDownloaded;
@@ -202,7 +201,7 @@ internal sealed class RosemaryVersionDialogViewModel : NotifyPropertyChangedView
             string next = string.Equals(current, tag, StringComparison.Ordinal) ? string.Empty : tag ?? string.Empty;
 
             App.Settings.Prop.RosemaryVersionTag = next;
-            App.Settings.Save();
+            App.Settings.SaveSetting(nameof(App.Settings.Prop.RosemaryVersionTag));
 
             foreach (var row in Versions)
                 row.SetSelectedSilently(string.Equals(row.Tag, next, StringComparison.Ordinal));

@@ -23,6 +23,7 @@ namespace Froststrap
     [JsonSerializable(typeof(RobloxState))]
     [JsonSerializable(typeof(RemoteDataBase))]
     [JsonSerializable(typeof(Dictionary<string, object>))]
+    [JsonSerializable(typeof(Froststrap.Clients.Providers.SoberConfig))]
     [JsonSerializable(typeof(Dictionary<string, string>))]
     [JsonSerializable(typeof(Dictionary<string, string[]>))]
     [JsonSerializable(typeof(List<object>))]
@@ -125,6 +126,8 @@ namespace Froststrap
     [JsonSerializable(typeof(ApiArrayResponse<SocialLink>))]
     [JsonSerializable(typeof(ApiArrayResponse<GameThumbnailResponse>))]
     [JsonSerializable(typeof(GameFavoritesRequest))]
+    [JsonSerializable(typeof(Froststrap.UI.ViewModels.Settings.ProfileCountResponse))]
+    [JsonSerializable(typeof(Avatar3DManifest))]
     internal partial class JsonContext : JsonSerializerContext
     {
     }

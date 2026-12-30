@@ -19,6 +19,8 @@ namespace Froststrap.UI.Utility
 
         public void Clear() => _pageIndexCache.Clear();
 
+        public void Remove(string pageTag) => _pageIndexCache.Remove(pageTag);
+
         public List<SearchBarItem> ScanRenderedPageForElements(Control pageView, string pageTag)
         {
             List<SearchBarItem> newItems = [];
@@ -53,7 +55,7 @@ namespace Froststrap.UI.Utility
         {
             var cardExpanders = pageView.GetLogicalDescendants()
                 .OfType<CardExpander>()
-                .Where(c => !IsGeneratedItem(c));
+                .Where(c => !IsGeneratedItem(c) && IsShownOnPage(c, pageView));
 
             foreach (var expander in cardExpanders)
             {
@@ -77,7 +79,7 @@ namespace Froststrap.UI.Utility
         {
             var optionControls = pageView.GetLogicalDescendants()
                 .OfType<OptionControl>()
-                .Where(c => !IsGeneratedItem(c));
+                .Where(c => !IsGeneratedItem(c) && IsShownOnPage(c, pageView));
 
             foreach (var option in optionControls)
             {
@@ -105,7 +107,7 @@ namespace Froststrap.UI.Utility
         {
             var cardActions = pageView.GetLogicalDescendants()
                 .OfType<CardAction>()
-                .Where(c => !IsGeneratedItem(c));
+                .Where(c => !IsGeneratedItem(c) && IsShownOnPage(c, pageView));
 
             foreach (var action in cardActions)
             {
@@ -128,7 +130,7 @@ namespace Froststrap.UI.Utility
         {
             var squareCards = pageView.GetLogicalDescendants()
                 .OfType<SquareCard>()
-                .Where(c => !IsGeneratedItem(c));
+                .Where(c => !IsGeneratedItem(c) && IsShownOnPage(c, pageView));
 
             foreach (var card in squareCards)
             {
@@ -150,6 +152,17 @@ namespace Froststrap.UI.Utility
 
         private static bool IsGeneratedItem(Control control) =>
             control.GetLogicalAncestors().OfType<ItemsControl>().Any(items => items.ItemsSource is not null);
+
+        private static bool IsShownOnPage(Control control, Control pageView)
+        {
+            for (ILogical? current = control; current is not null && !ReferenceEquals(current, pageView); current = current.LogicalParent)
+            {
+                if (current is Control { IsVisible: false })
+                    return false;
+            }
+
+            return true;
+        }
 
         private static CardExpander? FindParentCardExpander(Control control)
         {

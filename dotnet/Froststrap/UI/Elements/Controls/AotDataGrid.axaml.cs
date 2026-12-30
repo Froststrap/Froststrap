@@ -19,34 +19,13 @@ using System.Collections.Specialized;
 
 namespace Froststrap.UI.Elements.Controls
 {
-    internal sealed class AotDataGridColumn : AvaloniaObject
+    internal sealed partial class AotDataGridColumn : AvaloniaObject
     {
-        public static readonly StyledProperty<object?> HeaderProperty =
-            AvaloniaProperty.Register<AotDataGridColumn, object?>(nameof(Header));
+        [GeneratedStyledProperty]
+        public partial object? Header { get; set; }
 
         public static readonly StyledProperty<GridLength> WidthProperty =
             AvaloniaProperty.Register<AotDataGridColumn, GridLength>(nameof(Width), GridLength.Star);
-
-        public static readonly StyledProperty<double> MinWidthProperty =
-            AvaloniaProperty.Register<AotDataGridColumn, double>(nameof(MinWidth), 40d);
-
-        public static readonly StyledProperty<bool> CanUserResizeProperty =
-            AvaloniaProperty.Register<AotDataGridColumn, bool>(nameof(CanUserResize), true);
-
-        public static readonly StyledProperty<bool> CanUserSortProperty =
-            AvaloniaProperty.Register<AotDataGridColumn, bool>(nameof(CanUserSort), true);
-
-        public static readonly StyledProperty<bool> IsVisibleProperty =
-            AvaloniaProperty.Register<AotDataGridColumn, bool>(nameof(IsVisible), true);
-
-        public static readonly StyledProperty<IDataTemplate?> CellTemplateProperty =
-            AvaloniaProperty.Register<AotDataGridColumn, IDataTemplate?>(nameof(CellTemplate));
-
-        public object? Header
-        {
-            get => GetValue(HeaderProperty);
-            set => SetValue(HeaderProperty, value);
-        }
 
         public GridLength Width
         {
@@ -54,47 +33,26 @@ namespace Froststrap.UI.Elements.Controls
             set => SetValue(WidthProperty, value);
         }
 
-        public double MinWidth
-        {
-            get => GetValue(MinWidthProperty);
-            set => SetValue(MinWidthProperty, value);
-        }
+        [GeneratedStyledProperty(DefaultValue = 40d)]
+        public partial double MinWidth { get; set; }
 
-        public bool CanUserResize
-        {
-            get => GetValue(CanUserResizeProperty);
-            set => SetValue(CanUserResizeProperty, value);
-        }
+        [GeneratedStyledProperty(DefaultValue = true)]
+        public partial bool CanUserResize { get; set; }
 
-        public bool CanUserSort
-        {
-            get => GetValue(CanUserSortProperty);
-            set => SetValue(CanUserSortProperty, value);
-        }
+        [GeneratedStyledProperty(DefaultValue = true)]
+        public partial bool CanUserSort { get; set; }
 
-        public bool IsVisible
-        {
-            get => GetValue(IsVisibleProperty);
-            set => SetValue(IsVisibleProperty, value);
-        }
+        [GeneratedStyledProperty(DefaultValue = true)]
+        public partial bool IsVisible { get; set; }
 
-        public IDataTemplate? CellTemplate
-        {
-            get => GetValue(CellTemplateProperty);
-            set => SetValue(CellTemplateProperty, value);
-        }
+        [GeneratedStyledProperty]
+        public partial IDataTemplate? CellTemplate { get; set; }
 
         public Func<object?, IComparable?>? SortKey { get; set; }
     }
 
-    internal sealed class AotDataGrid : UserControl
+    internal sealed partial class AotDataGrid : UserControl
     {
-        public static readonly StyledProperty<IEnumerable?> ItemsSourceProperty =
-            AvaloniaProperty.Register<AotDataGrid, IEnumerable?>(nameof(ItemsSource));
-
-        public static readonly StyledProperty<double> RowHeightProperty =
-            AvaloniaProperty.Register<AotDataGrid, double>(nameof(RowHeight), 30d);
-
         private readonly Grid _root = new() { Name = "PART_Root" };
         private readonly Border _headerBorder = new() { Name = "PART_HeaderBorder" };
         private readonly Grid _headerGrid = new();
@@ -133,17 +91,11 @@ namespace Froststrap.UI.Elements.Controls
 
         public AvaloniaList<AotDataGridColumn> Columns { get; } = [];
 
-        public IEnumerable? ItemsSource
-        {
-            get => GetValue(ItemsSourceProperty);
-            set => SetValue(ItemsSourceProperty, value);
-        }
+        [GeneratedStyledProperty]
+        public partial IEnumerable? ItemsSource { get; set; }
 
-        public double RowHeight
-        {
-            get => GetValue(RowHeightProperty);
-            set => SetValue(RowHeightProperty, value);
-        }
+        [GeneratedStyledProperty(DefaultValue = 30d)]
+        public partial double RowHeight { get; set; }
 
         public SelectionMode SelectionMode
         {

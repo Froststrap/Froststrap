@@ -206,10 +206,10 @@ internal sealed class PlaytimeStats : IDisposable
 
         if (range == TimeRange.Last7Days || range == TimeRange.Last30Days)
         {
-            // Day buckets - exactly N days, end exclusive
-            var startLocal = TimeZoneInfo.ConvertTimeFromUtc(DateTimeOffset.FromUnixTimeSeconds(rangeStart).DateTime, tz).Date;
+            // Day buckets - exactly N days ending with today, end exclusive
             var endLocal = TimeZoneInfo.ConvertTimeFromUtc(DateTimeOffset.FromUnixTimeSeconds(rangeEnd).DateTime, tz).Date;
             var expectedDays = range == TimeRange.Last7Days ? 7 : 30;
+            var startLocal = endLocal.AddDays(-(expectedDays - 1));
 
             for (int i = 0; i < expectedDays; i++)
             {

@@ -81,6 +81,25 @@ public sealed class PlaytimeCloudEventQueueTests : IDisposable
     }
 
     [Fact]
+    public async Task DisabledCloudSync_DoesNotQueueEvents_ButKeepsLocalPlaytimeAvailable()
+    {
+        long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        var account = await AddAccountAsync(now);
+        await AddCompletedSessionAsync(11, 99, 3600, now - 3600);
+        using var queue = new PlaytimeCloudEventQueue(_db, () => false);
+        queue.SetActiveAccount(account);
+
+        int created = await queue.EvaluateAsync(now);
+
+        created.Should().Be(0);
+        (await _db.GetCloudOutboxStatsAsync("staging", account.AccountId)).EventCount.Should().Be(0);
+        (await _db.GetCloudSyncCandidatesAsync()).Should().ContainSingle(
+            session => session.UniverseId == 99 && session.ExportedSeconds == 0);
+        (await _db.GetTotalsPerUniverseAsync(11)).Should().ContainSingle(
+            total => total.UniverseId == 99 && total.TotalSeconds == 3600);
+    }
+
+    [Fact]
     public async Task ThresholdDoesNotCombineDifferentUsersOrUniverses_AndAssignedSessionsStayWithOriginalAccount()
     {
         long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();

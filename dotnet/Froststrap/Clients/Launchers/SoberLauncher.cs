@@ -8,7 +8,7 @@ using Froststrap.Clients.Providers;
 
 namespace Froststrap.Clients.Launchers;
 
-internal sealed class SoberLauncher(IClientLayout layout, FlatpakProcessService processes, ISettingsSync settings) : IClientLauncher
+internal sealed class SoberLauncher(IClientLayout layout, FlatpakProcessService processes, SoberSettingsSync settings) : IClientLauncher
 {
     private const string LatestLogName = "latest.log";
     private const int ReadyPollIntervalMs = 50;
@@ -199,17 +199,22 @@ internal sealed class SoberLauncher(IClientLayout layout, FlatpakProcessService 
 
     private void ApplyLaunchSettings()
     {
-        if (App.Settings.Prop.EnableActivityTracking && App.Settings.Prop.ShowServerDetails)
-            settings.SetPreset("ServerLocationIndicatorEnabled", "false");
+        var appSettings = App.Settings.Prop;
 
-        if (App.Settings.Prop.EnableActivityTracking && App.Settings.Prop.UseDiscordRichPresence)
+        settings.Edit(config =>
         {
-            settings.SetPreset("DiscordRpcEnabled", "false");
-            settings.SetPreset("DiscordRpcShowJoinButton", "false");
-        }
+            if (appSettings.EnableActivityTracking && appSettings.ShowServerDetails)
+                config.ServerLocationIndicatorEnabled = false;
 
-        if (App.Settings.Prop.EnableActivityTracking && App.Settings.Prop.UseDisableAppPatch)
-            settings.SetPreset("CloseOnLeave", "false");
+            if (appSettings.EnableActivityTracking && appSettings.UseDiscordRichPresence)
+            {
+                config.DiscordRpcEnabled = false;
+                config.DiscordRpcShowJoinButton = false;
+            }
+
+            if (appSettings.EnableActivityTracking && appSettings.UseDisableAppPatch)
+                config.CloseOnLeave = false;
+        });
 
         settings.Save();
     }

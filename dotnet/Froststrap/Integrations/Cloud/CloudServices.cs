@@ -15,13 +15,18 @@ internal sealed class CloudServices : IDisposable
     private readonly ConcurrentDictionary<CloudEnvironment, CloudApiClient> _clients = new();
     private readonly ConcurrentDictionary<CloudEnvironment, CloudAuthService> _auth = new();
 
-    public CloudServices(PlaytimeDb db, HttpClient httpClient, ICloudCredentialStore? credentialStore = null)
+    public CloudServices(PlaytimeDb db, HttpClient httpClient, ICloudCredentialStore? credentialStore = null, Func<bool>? syncEnabled = null)
     {
         _db = db;
         _httpClient = httpClient;
         _credentialStore = credentialStore ?? new CloudCredentialStore();
-        PlaytimeEvents = new PlaytimeCloudEventQueue(db);
-        SyncEngine = new CloudSyncEngine(db, Auth, ex => App.Logger.Error(ex, "Cloud synchronization failed"));
+        PlaytimeEvents = new PlaytimeCloudEventQueue(db, syncEnabled);
+        SyncEngine = new CloudSyncEngine(
+            db,
+            Auth,
+            ex => App.Logger.Error(ex, "Cloud synchronization failed"),
+            syncEnabled,
+            environmentFilter: CloudEnvironment.Production);
     }
 
     public PlaytimeCloudEventQueue PlaytimeEvents { get; }

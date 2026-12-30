@@ -33,8 +33,14 @@ namespace Froststrap.UI.ViewModels.Settings
         public AccountManagerAccount? CurrentAccount
         {
             get => _currentAccount;
-            set => SetProperty(ref _currentAccount, value);
+            set
+            {
+                if (SetProperty(ref _currentAccount, value))
+                    OnPropertyChanged(nameof(CurrentAccountName));
+            }
         }
+
+        public string? CurrentAccountName => CurrentAccount?.DisplayName;
 
         private string? _currentAccountAvatarUrl;
         public string? CurrentAccountAvatarUrl
@@ -56,11 +62,16 @@ namespace Froststrap.UI.ViewModels.Settings
             get => _isFlyoutOpen;
             set
             {
-                if (SetProperty(ref _isFlyoutOpen, value) && value)
+                if (!SetProperty(ref _isFlyoutOpen, value))
+                    return;
+
+                if (value)
                 {
                     _ = RefreshAllPresencesAsync();
                     _ = LoadAvatarsAsync();
                 }
+
+                UpdateQuickSignIn();
             }
         }
 
@@ -83,7 +94,11 @@ namespace Froststrap.UI.ViewModels.Settings
         public bool IsAddExpanded
         {
             get => _isAddExpanded;
-            set => SetProperty(ref _isAddExpanded, value);
+            set
+            {
+                if (SetProperty(ref _isAddExpanded, value))
+                    UpdateQuickSignIn();
+            }
         }
 
         private bool _isMoreExpanded;
@@ -111,7 +126,12 @@ namespace Froststrap.UI.ViewModels.Settings
             {
                 if (SetProperty(ref _selectedAddMethod, value))
                 {
+                    OnPropertyChanged(nameof(IsQuickSignInSelected));
+                    OnPropertyChanged(nameof(IsBrowserSelected));
+                    OnPropertyChanged(nameof(IsManualCookieSelected));
+                    OnPropertyChanged(nameof(IsLocalCookieSelected));
                     ResetAddFlow();
+                    UpdateQuickSignIn();
                 }
             }
         }
@@ -144,17 +164,10 @@ namespace Froststrap.UI.ViewModels.Settings
         public bool IsLocalCookieSelected => SelectedAddMethod?.Method == AddMethod.LocalCookie;
         public bool HasQuickSignCode => !string.IsNullOrEmpty(QuickSignCode);
         public bool NoQuickSignCode => string.IsNullOrEmpty(QuickSignCode);
-        public bool IsShowingPassword => ShowManualCookiePassword;
-        public bool IsNotShowingPassword => !ShowManualCookiePassword;
         public bool HasManualCookieValidationResult => !string.IsNullOrEmpty(ManualCookieValidationResult);
         public bool IsValidationSuccess => ManualCookieValidationResult == "success";
         public bool HasManualCookiePreview => ManualCookiePreviewAccount != null;
         public bool HasLocalCookieStatus => !string.IsNullOrEmpty(LocalCookieStatus);
-        public bool IsAccountActive(long userId) => CurrentAccount?.UserId == userId;
-
-        // Active account border styling
-        public static double ActiveBorderThickness => 3;
-        public static IBrush ActiveBorderBrush => Application.Current!.FindResource("SystemAccentColor") as IBrush ?? Brushes.DodgerBlue;
 
         // Validation result styling
         public IBrush ValidationResultBackground => IsValidationSuccess
@@ -185,7 +198,14 @@ namespace Froststrap.UI.ViewModels.Settings
         public string? QuickSignCode
         {
             get => _quickSignCode;
-            private set => SetProperty(ref _quickSignCode, value);
+            private set
+            {
+                if (SetProperty(ref _quickSignCode, value))
+                {
+                    OnPropertyChanged(nameof(HasQuickSignCode));
+                    OnPropertyChanged(nameof(NoQuickSignCode));
+                }
+            }
         }
 
         private string _quickSignStatus = Strings.Menu_QuickSignIn_Waiting;
@@ -195,11 +215,9 @@ namespace Froststrap.UI.ViewModels.Settings
             private set => SetProperty(ref _quickSignStatus, value);
         }
 
-#pragma warning disable CA1508 // _quickSignCts is properly nullable and null-checked
+#pragma warning disable CA1508, CA2213 // _quickSignCts is null-checked; RunQuickSignInAsync owns and disposes it
         private CancellationTokenSource? _quickSignCts;
-#pragma warning restore CA1508
-        private QuickSignCodeDialog? _quickSignDialog;
-        private DispatcherTimer? _quickSignCountdownTimer;
+#pragma warning restore CA1508, CA2213
 
         // Browser state
         private string _browserStatus = string.Empty;
@@ -240,9 +258,14 @@ namespace Froststrap.UI.ViewModels.Settings
                 if (SetProperty(ref _manualCookiePreviewAccount, value))
                 {
                     OnPropertyChanged(nameof(ManualCookiePreviewAvatarUrl));
+                    OnPropertyChanged(nameof(ManualCookiePreviewName));
+                    OnPropertyChanged(nameof(ManualCookiePreviewUsername));
                 }
             }
         }
+
+        public string? ManualCookiePreviewName => ManualCookiePreviewAccount?.DisplayName;
+        public string? ManualCookiePreviewUsername => ManualCookiePreviewAccount?.Username;
 
         public string? ManualCookiePreviewAvatarUrl => ManualCookiePreviewAccount != null
             ? $"https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds={ManualCookiePreviewAccount.UserId}&size=75x75&format=Png&isCircular=true"
@@ -252,8 +275,18 @@ namespace Froststrap.UI.ViewModels.Settings
         public bool ShowManualCookiePassword
         {
             get => _showManualCookiePassword;
-            set => SetProperty(ref _showManualCookiePassword, value);
+            set
+            {
+                if (SetProperty(ref _showManualCookiePassword, value))
+                {
+                    OnPropertyChanged(nameof(ManualCookiePasswordChar));
+                    OnPropertyChanged(nameof(ManualCookieVisibilityIcon));
+                }
+            }
         }
+
+        public char ManualCookiePasswordChar => ShowManualCookiePassword ? '\0' : '\u25CF';
+        public LucideIconNames ManualCookieVisibilityIcon => ShowManualCookiePassword ? LucideIconNames.EyeOff : LucideIconNames.Eye;
 
         // Local Cookie state
         private string _localCookieStatus = string.Empty;
@@ -335,20 +368,9 @@ namespace Froststrap.UI.ViewModels.Settings
             _accountManager = AccountManager.Shared;
             _accountManager.ActiveAccountChanged += OnActiveAccountChanged;
 
-            // Initialize selected add method
             SelectedAddMethod = AddMethods.FirstOrDefault(m => m.Method == AddMethod.QuickSignIn);
 
-            Task.Run(async () =>
-            {
-                try
-                {
-                    await InitializeDataAsync();
-                }
-                catch (Exception ex)
-                {
-                    App.Logger.Error($"Safe catch: {ex.Message}");
-                }
-            });
+            _ = InitializeDataAsync();
         }
 
         private async Task InitializeDataAsync()
@@ -550,23 +572,6 @@ namespace Froststrap.UI.ViewModels.Settings
         [RelayCommand]
         private void CloseFlyout() => IsFlyoutOpen = false;
 
-        public void MoveAccount(int fromIndex, int toIndex, bool persist = true)
-        {
-            if (fromIndex < 0 || fromIndex >= Accounts.Count) return;
-            if (toIndex < 0 || toIndex >= Accounts.Count) return;
-            if (fromIndex == toIndex) return;
-
-            Accounts.Move(fromIndex, toIndex);
-
-            if (persist)
-                SaveAccountOrder();
-        }
-
-        public void SaveAccountOrder()
-        {
-            _accountManager.ReorderAccounts([.. Accounts.Select(a => a.Account)]);
-        }
-
         [RelayCommand]
         private void SwitchAccount(AccountRowViewModel row)
         {
@@ -625,24 +630,6 @@ namespace Froststrap.UI.ViewModels.Settings
                     LucideIconNames.Check);
             }
         }
-
-        [RelayCommand]
-        private void OpenManageRobloxAccount()
-        {
-            try
-            {
-                var psi = new System.Diagnostics.ProcessStartInfo
-                {
-                    FileName = "https://www.roblox.com/settings/account",
-                    UseShellExecute = true
-                };
-                System.Diagnostics.Process.Start(psi);
-            }
-            catch (Exception ex)
-            {
-                App.Logger.Error($"Failed to open Roblox account settings: {ex.Message}");
-            }
-        }
 #pragma warning restore CA1822
 
         #region Add Account Flow
@@ -671,66 +658,62 @@ namespace Froststrap.UI.ViewModels.Settings
         {
             IsAddingAccount = false;
 
-#pragma warning disable CA1508 // _quickSignCts is properly nullable
-            _quickSignCts?.Cancel();
-            _quickSignCts?.Dispose();
-#pragma warning restore CA1508
-            _quickSignCts = null;
-
-            _quickSignCountdownTimer?.Stop();
-            _quickSignCountdownTimer = null;
-
-            if (_quickSignDialog != null)
-            {
-                _quickSignDialog.Close();
-                _quickSignDialog = null;
-            }
+            StopQuickSignIn();
         }
 
-        [RelayCommand]
-        private async Task StartQuickSignInAsync()
+        private void UpdateQuickSignIn()
         {
-            if (IsAddingAccount) return;
+            bool wanted = IsFlyoutOpen && IsAddExpanded && IsQuickSignInSelected;
 
-            IsAddingAccount = true;
-            QuickSignStatus = Strings.Menu_QuickSignIn_Waiting;
+            if (!wanted)
+                StopQuickSignIn();
+            else if (_quickSignCts is null)
+                _ = RunQuickSignInAsync();
+        }
+
+        private void StopQuickSignIn()
+        {
+            var cts = _quickSignCts;
+            if (cts is null)
+                return;
+
+            _quickSignCts = null;
+
+            try { cts.Cancel(); }
+            catch (ObjectDisposedException) { }
+
             QuickSignCode = null;
+            QuickSignStatus = Strings.Menu_QuickSignIn_Waiting;
+        }
 
-            _quickSignCts = new CancellationTokenSource();
-            _quickSignDialog = new QuickSignCodeDialog();
-
-            void OnDialogClosed(object? _, EventArgs __)
-            {
-                _quickSignDialog!.Closed -= OnDialogClosed;
-#pragma warning disable CA1508 // _quickSignCts is properly nullable
-                try { _quickSignCts?.Cancel(); }
-#pragma warning restore CA1508
-                catch (ObjectDisposedException) { }
-            }
-
-            _quickSignDialog.Closed += OnDialogClosed;
-            _quickSignDialog.Show();
+        private async Task RunQuickSignInAsync()
+        {
+            using var cts = new CancellationTokenSource();
+            _quickSignCts = cts;
+            var listener = new QuickSignInListener(this);
 
             try
             {
-                #pragma warning disable CA1508 // _quickSignCts is properly nullable
-                var account = await AccountManager.AddAccountByQuickSignInAsync(_quickSignDialog, _quickSignCts.Token);
-#pragma warning restore CA1508
-
-                _quickSignDialog.Closed -= OnDialogClosed;
-#pragma warning disable CA1508 // _quickSignCts is properly nullable
-                _quickSignCts?.Dispose();
-#pragma warning restore CA1508
-                _quickSignCts = null;
-
-                if (account != null)
+                while (!cts.IsCancellationRequested)
                 {
-                    await HandleNewAccountAsync(account);
+                    QuickSignCode = null;
+                    QuickSignStatus = Strings.Menu_QuickSignIn_Waiting;
+
+                    var account = await AccountManager.AddAccountByQuickSignInAsync(listener, cts.Token);
+                    if (cts.IsCancellationRequested)
+                        break;
+
+                    if (account != null)
+                    {
+                        await HandleNewAccountAsync(account);
+                        break;
+                    }
+
+                    await Task.Delay(TimeSpan.FromSeconds(3), cts.Token);
                 }
             }
             catch (OperationCanceledException)
             {
-                // User cancelled
             }
             catch (Exception ex)
             {
@@ -739,7 +722,33 @@ namespace Froststrap.UI.ViewModels.Settings
             }
             finally
             {
-                IsAddingAccount = false;
+                if (_quickSignCts == cts)
+                    _quickSignCts = null;
+            }
+        }
+
+        private sealed class QuickSignInListener(AccountSelectorViewModel owner) : IQuickSignInListener
+        {
+            public void StartNewSignIn(string code)
+            {
+                owner.QuickSignCode = code;
+                owner.QuickSignStatus = Strings.Menu_QuickSignIn_Waiting;
+            }
+
+            public void CompleteSignIn() => owner.QuickSignStatus = Strings.Menu_QuickSignIn_Complete;
+
+            public void UpdateStatus(string status, string? accountName = null)
+            {
+                owner.QuickSignStatus = status switch
+                {
+                    "Validated" => Strings.Menu_QuickSignIn_Complete,
+                    "Cancelled" => Strings.Menu_QuickSignIn_Cancelled,
+                    "TimedOut" => Strings.Menu_QuickSignIn_TimedOut,
+                    "UserLinked" => Strings.Menu_QuickSignIn_Linked,
+                    _ when !string.IsNullOrEmpty(accountName) => $"{status} - {accountName}",
+                    _ when !string.IsNullOrEmpty(status) && status != "Created" => status,
+                    _ => owner.QuickSignStatus,
+                };
             }
         }
 
@@ -772,40 +781,6 @@ namespace Froststrap.UI.ViewModels.Settings
             finally
             {
                 IsAddingAccount = false;
-            }
-        }
-
-        [RelayCommand]
-        private async Task ValidateManualCookieAsync()
-        {
-            if (IsValidatingManualCookie || string.IsNullOrWhiteSpace(ManualCookieInput)) return;
-
-            IsValidatingManualCookie = true;
-            ManualCookieValidationResult = null;
-            ManualCookiePreviewAccount = null;
-
-            try
-            {
-                var account = await ValidateCookieAsync(ManualCookieInput);
-
-                if (account != null)
-                {
-                    ManualCookiePreviewAccount = account;
-                    ManualCookieValidationResult = "success";
-                }
-                else
-                {
-                    ManualCookieValidationResult = Strings.Menu_ManualLogin_InvalidCookie;
-                }
-            }
-            catch (Exception ex)
-            {
-                App.Logger.Error($"Manual cookie validation error: {ex.Message}");
-                ManualCookieValidationResult = $"Error: {ex.Message}";
-            }
-            finally
-            {
-                IsValidatingManualCookie = false;
             }
         }
 

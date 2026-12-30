@@ -54,9 +54,6 @@ namespace Froststrap.UI.Elements.Controls
 
         public static Thickness PopOverhangOffset { get; } = new(-8, 0, -8, 0);
 
-        public static readonly StyledProperty<bool> ShowDetailsProperty =
-            AvaloniaProperty.Register<GameCard, bool>(nameof(ShowDetails));
-
         private static readonly ITransform PopTransform = TransformOperations.Parse($"scale({PopScale})");
         private static readonly IEffect PopBlur = new ImmutableBlurEffect(20);
 
@@ -117,11 +114,8 @@ namespace Froststrap.UI.Elements.Controls
         /// <summary>
         /// Shows creator, visits and source badges in addition to the basic card.
         /// </summary>
-        public bool ShowDetails
-        {
-            get => GetValue(ShowDetailsProperty);
-            set => SetValue(ShowDetailsProperty, value);
-        }
+        [GeneratedStyledProperty]
+        public partial bool ShowDetails { get; set; }
 
         private static MenuItem CreateItem(LucideIconNames icon, string header)
         {

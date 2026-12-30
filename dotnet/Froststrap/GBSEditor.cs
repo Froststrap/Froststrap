@@ -503,9 +503,7 @@ internal sealed class GBSEditor
 
         try
         {
-            string tempFile = FileLocation + ".tmp";
-            File.WriteAllBytes(tempFile, content);
-            File.Move(tempFile, FileLocation, true);
+            AtomicFile.WriteAllBytes(FileLocation, content);
 
             _savedHash = ComputeHash();
             App.Logger.Info("Save complete!");

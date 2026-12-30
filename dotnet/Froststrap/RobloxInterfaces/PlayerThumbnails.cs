@@ -52,8 +52,9 @@ namespace Froststrap.RobloxInterfaces
 
                 try
                 {
+                    using var content = new StringContent(JsonHelper.Serialize(requests), Encoding.UTF8, "application/json");
                     using var message = new HttpRequestMessage(HttpMethod.Post, BatchUrl);
-                    message.Content = new StringContent(JsonHelper.Serialize(requests), Encoding.UTF8, "application/json");
+                    message.Content = content;
 
                     var response = await Http.SendJson<ApiArrayResponse<ThumbnailResponse>>(message);
 

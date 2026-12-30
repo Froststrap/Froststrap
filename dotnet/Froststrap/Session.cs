@@ -44,6 +44,10 @@ internal sealed class Session : IDisposable
     private int _gameModeHandle = -1;
     private int _fallbackPid;
 
+    private const string ShutdownEntry = "[FLog::SingleSurfaceApp] setStage: (stage:None)";
+
+    private readonly TaskCompletionSource _robloxShuttingDown = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     public static int? ProcessId { get; private set; }
 
     public bool IsActive => _lock.IsAcquired;
@@ -78,7 +82,7 @@ internal sealed class Session : IDisposable
 
         if (App.Settings.Prop.EnableActivityTracking)
         {
-            ActivityWatcher = new(_client, sessionData.LogFile, sessionData.LaunchMode, sessionData.ProcessId);
+            ActivityWatcher = new(_client, sessionData.LogFile, sessionData.LaunchMode);
 
             if (!string.IsNullOrEmpty(sessionData.AccessCode))
             {
@@ -86,6 +90,9 @@ internal sealed class Session : IDisposable
                 ActivityWatcher.Data.ServerType = ServerType.Private;
                 App.Logger.Info($"Set access code from launch data: {sessionData.AccessCode}");
             }
+
+            if (sessionData.LaunchMode == LaunchMode.Player && !OperatingSystem.IsWindows())
+                Integrations.ActivityWatcher.Events.OnLogEntry += OnLogEntry;
 
             if (App.Settings.Prop.UseDisableAppPatch)
             {
@@ -365,7 +372,15 @@ internal sealed class Session : IDisposable
                 if (!IsRobloxRunning(sessionData, isStudio))
                     break;
 
-                await Task.Delay(1000, _cancellationTokenSource.Token);
+                await Task.WhenAny(Task.Delay(1000, _cancellationTokenSource.Token), _robloxShuttingDown.Task);
+
+                _cancellationTokenSource.Token.ThrowIfCancellationRequested();
+
+                if (_robloxShuttingDown.Task.IsCompleted)
+                {
+                    App.Logger.Info("Roblox is shutting down, ending the session without waiting for its process to exit");
+                    break;
+                }
             }
         }
         catch (OperationCanceledException) { return; }
@@ -388,6 +403,12 @@ internal sealed class Session : IDisposable
     }
 
     private void OnAppClose(object? sender, EventArgs e) => _ = CloseRobloxAsync(sessionData!.ProcessId);
+
+    private void OnLogEntry(object? sender, string entry)
+    {
+        if (ReferenceEquals(sender, ActivityWatcher) && entry.Contains(ShutdownEntry, StringComparison.Ordinal))
+            _robloxShuttingDown.TrySetResult();
+    }
 
     // joining another game during the wait cancels the force-close (the close request was already sent)
     private void OnGameJoining(object? sender, EventArgs e)
@@ -472,6 +493,7 @@ internal sealed class Session : IDisposable
         PlayerRichPresence?.Dispose();
         StudioRichPresence?.Dispose();
         Integrations.ActivityWatcher.Events.OnAppClose -= OnAppClose;
+        Integrations.ActivityWatcher.Events.OnLogEntry -= OnLogEntry;
         Integrations.ActivityWatcher.Events.OnGameJoining -= OnGameJoining;
         ActivityWatcher?.Dispose();
         _cancellationTokenSource.Dispose();

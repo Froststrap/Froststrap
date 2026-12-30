@@ -44,6 +44,9 @@ internal sealed class JoinPreparation(GameJoinData joinData, Func<IBootstrapperD
             return launchCommandLine;
         }
 
+        if (!App.Settings.Prop.EnableBetterMatchmaking)
+            return launchCommandLine;
+
         bool isFollowUser = false;
 
         // joinData.JoinType == GameJoinType.RequestFollowUser just doesnt work at all

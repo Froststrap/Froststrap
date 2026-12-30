@@ -129,6 +129,9 @@ namespace Froststrap.UI.Elements.Overlay
 
             InitializeComponent();
 
+            if (OperatingSystem.IsLinux())
+                Scrim.Background = new SolidColorBrush(Color.FromArgb(0xCC, 0, 0, 0));
+
             _viewModel.PanelOpened += OnPanelOpened;
 
             Deactivated += OnDeactivated;
@@ -209,6 +212,8 @@ namespace Froststrap.UI.Elements.Overlay
                 OverlayPanel panel = PanelFor(kind);
                 panel.PinChanged += OnPanelPinChanged;
                 panel.DragStateChanged += OnPanelDragStateChanged;
+                panel.LayoutCommitted += OnPanelLayoutCommitted;
+                panel.Raised += OnPanelRaised;
                 _panelVisibilitySubs[panel] = panel.GetObservable(Visual.IsVisibleProperty)
                     .Subscribe(new AnonymousObserver<bool>(_ => OnPanelVisibilityChanged()));
             }
@@ -226,6 +231,8 @@ namespace Froststrap.UI.Elements.Overlay
                 OverlayPanel panel = PanelFor(kind);
                 panel.PinChanged -= OnPanelPinChanged;
                 panel.DragStateChanged -= OnPanelDragStateChanged;
+                panel.LayoutCommitted -= OnPanelLayoutCommitted;
+                panel.Raised -= OnPanelRaised;
             }
 
             foreach (IDisposable sub in _panelVisibilitySubs.Values)
@@ -267,7 +274,8 @@ namespace Froststrap.UI.Elements.Overlay
             if (!App.State.Prop.OverlayPanels.TryGetValue(kind.ToString(), out OverlayPanelLayout? saved))
                 return false;
 
-            if (saved.Width < OverlayPanel.MinPanelWidth || saved.Height < OverlayPanel.MinPanelHeight)
+            if (saved.Width < OverlayPanel.MinPanelWidth || saved.Height < OverlayPanel.MinPanelHeight
+                || !OverlayPanel.IsUsableSurface(new Size(saved.SurfaceWidth, saved.SurfaceHeight)))
             {
                 panel.IsPinned = saved.Pinned;
                 return false;
@@ -283,7 +291,8 @@ namespace Froststrap.UI.Elements.Overlay
             return true;
         }
 
-        private static double Scale(double now, double then) => then > 0 && now > 0 ? now / then : 1;
+        private static double Scale(double now, double then) =>
+            then >= OverlayPanel.MinPanelHeight && now >= OverlayPanel.MinPanelHeight ? now / then : 1;
 
         private void RestoreDepth()
         {
@@ -342,6 +351,9 @@ namespace Froststrap.UI.Elements.Overlay
 
         private void SaveLayout()
         {
+            if (!OverlayPanel.IsUsableSurface(PanelSurface.Bounds.Size))
+                return;
+
             try
             {
                 var panels = BuildLayout();
@@ -423,6 +435,18 @@ namespace Froststrap.UI.Elements.Overlay
                     Present();
                     break;
             }
+        }
+
+        public void OnGameHidden()
+        {
+            if (Rendered)
+            {
+                NotesPad.Flush();
+                SaveLayout();
+                return;
+            }
+
+            Dismiss();
         }
 
         public void Dismiss()
@@ -572,6 +596,8 @@ namespace Froststrap.UI.Elements.Overlay
             if (_pinnedMode)
                 ExitPinnedMode();
 
+            UpdateBlurBackdrop(allowed: true);
+
             if (_overlay?.CanDetectFocus != false && _overlay?.IsGameForeground() == false)
                 _overlay.FocusGame();
 
@@ -672,7 +698,6 @@ namespace Froststrap.UI.Elements.Overlay
             const double windowMargin = 28;
             const double dockPadding = 20;
             const double scrollbarThickness = 14;
-            const double surfaceGap = 16;
 
             OverlayDockPosition position = App.Settings.Prop.OverlayDockPosition;
 
@@ -701,7 +726,7 @@ namespace Froststrap.UI.Elements.Overlay
 
             if (vertical)
             {
-                double maxDockHeight = Math.Max(1, Bounds.Height - (windowMargin * 2));
+                double maxDockHeight = Math.Max(1, Scrim.Bounds.Height - (windowMargin * 2));
                 double naturalDockHeight = contentHeight + dockPadding + 2;
                 bool needsScroll = naturalDockHeight > maxDockHeight + 0.5;
 
@@ -733,7 +758,7 @@ namespace Froststrap.UI.Elements.Overlay
             }
             else
             {
-                double maxDockWidth = Math.Max(1, Bounds.Width - (windowMargin * 2));
+                double maxDockWidth = Math.Max(1, Scrim.Bounds.Width - (windowMargin * 2));
                 double naturalDockWidth = contentWidth + dockPadding + 2;
                 bool needsScroll = naturalDockWidth > maxDockWidth + 0.5;
 
@@ -767,14 +792,12 @@ namespace Froststrap.UI.Elements.Overlay
             ApplyDockItemLayout(vertical);
 
             DockUserCard.DockRight = position == OverlayDockPosition.Right;
+            DockUserCard.DockTop = position == OverlayDockPosition.Top;
 
-            PanelSurface.Margin = position switch
-            {
-                OverlayDockPosition.Top => new Thickness(dockThickness + windowMargin + surfaceGap, surfaceGap, surfaceGap, surfaceGap),
-                OverlayDockPosition.Left => new Thickness(dockThickness + windowMargin + surfaceGap, surfaceGap, surfaceGap, surfaceGap),
-                OverlayDockPosition.Right => new Thickness(surfaceGap, surfaceGap, dockThickness + windowMargin + surfaceGap, surfaceGap),
-                _ => new Thickness(surfaceGap, surfaceGap, surfaceGap, dockThickness + windowMargin + surfaceGap)
-            };
+            DockJoinByLink.PlacePopup(
+                vertical,
+                position == OverlayDockPosition.Right,
+                position == OverlayDockPosition.Top);
         }
 
         private void DockGrip_PointerPressed(object? sender, PointerPressedEventArgs e)
@@ -851,8 +874,8 @@ namespace Froststrap.UI.Elements.Overlay
 
         private OverlayDockPosition NearestDockEdge(Point point)
         {
-            double width = Math.Max(1, Bounds.Width);
-            double height = Math.Max(1, Bounds.Height);
+            double width = Math.Max(1, Scrim.Bounds.Width);
+            double height = Math.Max(1, Scrim.Bounds.Height);
 
             double left = point.X / width;
             double right = (width - point.X) / width;
@@ -870,35 +893,40 @@ namespace Froststrap.UI.Elements.Overlay
 
         private void ShowDockDropPreview(OverlayDockPosition position)
         {
-            const double edge = 12;
-            const double thickness = 84;
+            const double dockThickness = 68;
+            const double windowMargin = 28;
 
-            bool horizontal = position is OverlayDockPosition.Top or OverlayDockPosition.Bottom;
+            bool vertical = position is OverlayDockPosition.Left or OverlayDockPosition.Right;
+            double length = _dockVertical == true ? ChromeDock.Bounds.Height : ChromeDock.Bounds.Width;
+            double available = (vertical ? Scrim.Bounds.Height : Scrim.Bounds.Width) - (windowMargin * 2);
+            length = Math.Clamp(length, dockThickness, Math.Max(dockThickness, available));
+
+            DockDropPreview.Width = vertical ? dockThickness : length;
+            DockDropPreview.Height = vertical ? length : dockThickness;
+            DockDropPreview.CornerRadius = new CornerRadius(vertical ? 20 : 34);
 
             DockDropPreview.Margin = position switch
             {
-                OverlayDockPosition.Top => new Thickness(edge, edge, edge, 0),
-                OverlayDockPosition.Bottom => new Thickness(edge, 0, edge, edge),
-                OverlayDockPosition.Left => new Thickness(edge, edge, 0, edge),
-                _ => new Thickness(0, edge, edge, edge)
+                OverlayDockPosition.Top => new Thickness(0, windowMargin, 0, 0),
+                OverlayDockPosition.Bottom => new Thickness(0, 0, 0, windowMargin),
+                OverlayDockPosition.Left => new Thickness(windowMargin, 0, 0, 0),
+                _ => new Thickness(0, 0, windowMargin, 0)
             };
 
             DockDropPreview.HorizontalAlignment = position switch
             {
                 OverlayDockPosition.Left => HorizontalAlignment.Left,
                 OverlayDockPosition.Right => HorizontalAlignment.Right,
-                _ => HorizontalAlignment.Stretch
+                _ => HorizontalAlignment.Center
             };
 
             DockDropPreview.VerticalAlignment = position switch
             {
                 OverlayDockPosition.Top => VerticalAlignment.Top,
                 OverlayDockPosition.Bottom => VerticalAlignment.Bottom,
-                _ => VerticalAlignment.Stretch
+                _ => VerticalAlignment.Center
             };
 
-            DockDropPreview.Width = horizontal ? Double.NaN : thickness;
-            DockDropPreview.Height = horizontal ? thickness : Double.NaN;
             DockDropPreview.IsVisible = true;
         }
 
@@ -1148,14 +1176,15 @@ namespace Froststrap.UI.Elements.Overlay
             }
 
             var regions = new List<OverlayRegion>();
-            double scaling = RenderScaling > 0 ? RenderScaling : 1;
+            TopLevel surface = TopLevel.GetTopLevel(PanelSurface) ?? this;
+            double scaling = surface.RenderScaling > 0 ? surface.RenderScaling : 1;
 
             foreach (var child in PanelSurface.Children)
             {
                 if (child is not OverlayPanel { IsPinned: true, IsVisible: true } panel)
                     continue;
 
-                Point? topLeft = panel.TranslatePoint(default, this);
+                Point? topLeft = panel.TranslatePoint(default, surface);
                 if (topLeft is null)
                     continue;
 
@@ -1202,7 +1231,54 @@ namespace Froststrap.UI.Elements.Overlay
             {
                 _regionSignature = String.Empty;
                 UpdateWindowRegion();
+                SaveLayout();
             }
+        }
+
+        private void OnPanelLayoutCommitted(object? sender, EventArgs e) => SaveLayout();
+
+        private void OnPanelRaised(object? sender, EventArgs e) => UpdateActivePanel();
+
+        private void UpdateActivePanel()
+        {
+            OverlayPanel[] panels = [.. PanelKinds.Select(PanelFor)];
+            OverlayPanel? active = panels.Where(panel => panel.IsVisible).MaxBy(panel => panel.Depth);
+
+            foreach (OverlayPanel panel in panels)
+                panel.Classes.Set("active", ReferenceEquals(panel, active));
+        }
+
+        private void UpdateBlurBackdrop(bool allowed)
+        {
+            bool blur = allowed && App.Settings.Prop.SelectedBackdrop == WindowsBackdrops.Blur;
+
+            if (blur)
+                Scrim.Resources["OverlayBlurBrush"] = BuildBlurBrush();
+
+            Scrim.Classes.Set("blurBackdrop", blur);
+        }
+
+        private IBrush BuildBlurBrush()
+        {
+            const byte maxAlpha = 0xA6;
+
+            object? resource = null;
+            Application.Current?.TryGetResource("SurfaceBackdropBrush", ActualThemeVariant, out resource);
+
+            static Color Fade(Color color) => Color.FromArgb(Math.Min(color.A, maxAlpha), color.R, color.G, color.B);
+
+            return resource switch
+            {
+                ISolidColorBrush solid => new SolidColorBrush(Fade(solid.Color), solid.Opacity),
+                ILinearGradientBrush gradient => new LinearGradientBrush
+                {
+                    StartPoint = gradient.StartPoint,
+                    EndPoint = gradient.EndPoint,
+                    Opacity = gradient.Opacity,
+                    GradientStops = [.. gradient.GradientStops.Select(stop => new Avalonia.Media.GradientStop(Fade(stop.Color), stop.Offset))]
+                },
+                _ => new SolidColorBrush(Fade(ActualThemeVariant == Avalonia.Styling.ThemeVariant.Light ? Color.Parse("#F3F3F3") : Color.Parse("#202020")))
+            };
         }
 
         #endregion
@@ -1235,6 +1311,8 @@ namespace Froststrap.UI.Elements.Overlay
                 EnterSeparatePinnedMode();
                 return;
             }
+
+            UpdateBlurBackdrop(allowed: false);
 
             _pinnedMode = true;
 
@@ -1337,6 +1415,9 @@ namespace Froststrap.UI.Elements.Overlay
 
         private void OnPanelVisibilityChanged()
         {
+            SaveLayout();
+            UpdateActivePanel();
+
             if (!_pinnedMode)
                 return;
 
@@ -1375,6 +1456,8 @@ namespace Froststrap.UI.Elements.Overlay
 
         private void EnterSeparatePinnedMode()
         {
+            UpdateBlurBackdrop(allowed: false);
+
             _pinnedMode = true;
 
             _scrimBrush ??= Scrim.Background;

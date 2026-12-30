@@ -30,7 +30,7 @@ namespace Froststrap.Models
 
         public string PlaytimeDisplay => FormatPlaytime(TotalPlaytimeSeconds);
 
-        private static string FormatPlaytime(long seconds)
+        internal static string FormatPlaytime(long seconds)
         {
             if (seconds <= 0) return "—";
             var ts = TimeSpan.FromSeconds(seconds);

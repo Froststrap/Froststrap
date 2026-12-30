@@ -40,12 +40,30 @@ internal static class AvaloniaBuilderExtensions
         ArgumentNullException.ThrowIfNull(builder);
 
         return builder
-            .ConfigureFonts(fontManager => fontManager.AddFontCollection(
-                new Avalonia.Media.Fonts.EmbeddedFontCollection(
-                    new Uri("fonts:Inter"),
-                    new Uri("avares://Froststrap/Resources/Fonts/Inter")))
-            )
-            .With(new FontManagerOptions { DefaultFamilyName = "fonts:Inter#Inter" });
+            .ConfigureFonts(fontManager =>
+            {
+                fontManager.AddFontCollection(
+                    new Avalonia.Media.Fonts.EmbeddedFontCollection(
+                        new Uri("fonts:Inter"),
+                        new Uri("avares://Froststrap/Resources/Fonts/Inter")));
+
+                fontManager.AddFontCollection(
+                    new Avalonia.Media.Fonts.EmbeddedFontCollection(
+                        new Uri("fonts:Twemoji"),
+                        new Uri("avares://Froststrap/Resources/Fonts/Twemoji")));
+            })
+            .With(new FontManagerOptions
+            {
+                DefaultFamilyName = "fonts:Inter#Inter",
+                FontFallbacks =
+                [
+                    new FontFallback
+                    {
+                        FontFamily = new Avalonia.Media.FontFamily("fonts:Twemoji#Twemoji Mozilla"),
+                        UnicodeRange = new UnicodeRange(0x200D, 0x10FFFF)
+                    }
+                ]
+            });
     }
 
     public static AppBuilder ConfigurePlatformRendering(this AppBuilder builder)

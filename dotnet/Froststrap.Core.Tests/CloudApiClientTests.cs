@@ -17,7 +17,7 @@ public sealed class CloudApiClientTests
     private static readonly DateTimeOffset Future = DateTimeOffset.UtcNow.AddDays(1);
 
     [Fact]
-    public async Task RegisterDevice_UsesStagingHeadersAndExactRequestShape()
+    public async Task RegisterDevice_UsesProductionHeadersAndExactRequestShape()
     {
         HttpRequestMessage? captured = null;
         string? body = null;
@@ -32,7 +32,7 @@ public sealed class CloudApiClientTests
         var result = await api.RegisterDeviceAsync(new CloudRegisterRequest("Gaming PC", "linux", "2.1.0"));
 
         result.Value!.AccountId.Should().Be("account-id");
-        captured!.RequestUri!.ToString().Should().StartWith("https://staging-api.froststrap.xyz/v1/auth/register");
+        captured!.RequestUri!.ToString().Should().StartWith("https://api.froststrap.xyz/v1/auth/register");
         captured.Headers.Accept.Should().ContainSingle(x => x.MediaType == "application/json");
         Guid.TryParse(captured.Headers.GetValues("x-request-id").Single(), out _).Should().BeTrue();
         captured.Content!.Headers.ContentType!.MediaType.Should().Be("application/json");
@@ -51,14 +51,40 @@ public sealed class CloudApiClientTests
         using var http = new HttpClient(new CallbackHandler((_, _) => Task.FromResult(Json(HttpStatusCode.Created, RegistrationJson()))));
         var auth = new CloudAuthService(db, new CloudApiClient(http), store);
 
-        var account = await auth.RegisterDeviceAsync(CloudEnvironment.Staging,
+        var account = await auth.RegisterDeviceAsync(CloudEnvironment.Production,
             new CloudRegisterRequest("Gaming PC", "linux", "2.1.0", "123456789"));
 
         account.AccountId.Should().Be("account-id");
         account.DeviceId.Should().Be("device-id");
         account.RobloxUserId.Should().BeNull();
         (await db.GetCloudAccountsAsync()).Should().ContainSingle(x => x.AccountId == "account-id");
-        (await store.GetAsync("staging", "account-id", "device-id"))!.RefreshToken.Should().Be("refresh");
+        (await store.GetAsync("production", "account-id", "device-id"))!.RefreshToken.Should().Be("refresh");
+    }
+
+    [Fact]
+    public async Task ExplicitStagingEnvironment_UsesStagingBaseUri()
+    {
+        HttpRequestMessage? captured = null;
+        using var http = new HttpClient(new CallbackHandler((request, _) =>
+        {
+            captured = request;
+            return Task.FromResult(Json(HttpStatusCode.OK, """{"devices":[]}"""));
+        }));
+        var api = new CloudApiClient(http, CloudEnvironment.Staging);
+
+        await api.GetDevicesAsync("access");
+
+        api.Environment.Should().Be(CloudEnvironment.Staging);
+        captured!.RequestUri!.ToString().Should().Be("https://staging-api.froststrap.xyz/v1/devices");
+    }
+
+    [Fact]
+    public void DefaultClient_SelectsProductionEnvironment()
+    {
+        using var http = new HttpClient(new CallbackHandler((_, _) => throw new InvalidOperationException()));
+        var api = new CloudApiClient(http);
+
+        api.Environment.Should().Be(CloudEnvironment.Production);
     }
 
     [Fact]
@@ -177,6 +203,7 @@ public sealed class CloudApiClientTests
             return Task.FromResult(Json(HttpStatusCode.Unauthorized,
                 """{"error":{"code":"token_expired","message":"Expired.","requestId":"expired"}}"""));
         }));
+        await db.SaveCloudAccountAsync(key);
         var auth = new CloudAuthService(db, new CloudApiClient(http), store);
 
         var error = await Assert.ThrowsAsync<CloudAuthenticationException>(() => auth.GetDevicesAsync(key));
@@ -184,6 +211,67 @@ public sealed class CloudApiClientTests
         error.Message.Should().Contain("Link this device again");
         originalCalls.Should().Be(1);
         (await store.GetAsync(key.Environment, key.AccountId, key.DeviceId)).Should().BeNull();
+        var state = await db.GetCloudSyncStateAsync(key.Environment, key.AccountId);
+        state!.Status.Should().Be(CloudAccountStatuses.ReauthenticationRequired);
+        state.LastErrorCode.Should().Be("refresh_token_reuse");
+        (await auth.GetTokensAsync(key)).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.ServiceUnavailable)]
+    [InlineData(HttpStatusCode.TooManyRequests)]
+    [InlineData(null)]
+    public async Task TransientRefreshFailure_KeepsCredentials(HttpStatusCode? refreshStatus)
+    {
+        using var db = NewDb();
+        var key = Account();
+        var store = new MemoryCredentialStore();
+        await store.StoreAsync(key.Environment, key.AccountId, key.DeviceId, Tokens("access-old", "refresh-old"));
+        using var http = new HttpClient(new CallbackHandler((request, _) =>
+        {
+            if (request.RequestUri!.AbsolutePath == "/v1/auth/refresh")
+            {
+                if (refreshStatus is not HttpStatusCode status)
+                    throw new HttpRequestException(HttpRequestError.ConnectionError, "offline");
+                return Task.FromResult(Json(status,
+                    """{"error":{"code":"unavailable","message":"Try later.","requestId":"busy"}}"""));
+            }
+            return Task.FromResult(Json(HttpStatusCode.Unauthorized,
+                """{"error":{"code":"token_expired","message":"Expired.","requestId":"expired"}}"""));
+        }));
+        await db.SaveCloudAccountAsync(key);
+        var auth = new CloudAuthService(db, new CloudApiClient(http), store);
+
+        await Assert.ThrowsAnyAsync<HttpRequestException>(() => auth.GetDevicesAsync(key));
+
+        (await store.GetAsync(key.Environment, key.AccountId, key.DeviceId))!.RefreshToken.Should().Be("refresh-old");
+        (await auth.GetTokensAsync(key)).Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task SuspendedRefresh_PreservesDistinctAccountStatus()
+    {
+        using var db = NewDb();
+        var key = Account();
+        await db.SaveCloudAccountAsync(key);
+        var store = new MemoryCredentialStore();
+        await store.StoreAsync(key.Environment, key.AccountId, key.DeviceId, Tokens("access-old", "refresh-old"));
+        using var http = new HttpClient(new CallbackHandler((request, _) =>
+        {
+            if (request.RequestUri!.AbsolutePath == "/v1/auth/refresh")
+                return Task.FromResult(Json(HttpStatusCode.Forbidden,
+                    """{"error":{"code":"account_suspended","message":"Account is suspended.","requestId":"suspended"}}"""));
+            return Task.FromResult(Json(HttpStatusCode.Unauthorized,
+                """{"error":{"code":"token_expired","message":"Expired.","requestId":"expired"}}"""));
+        }));
+        var auth = new CloudAuthService(db, new CloudApiClient(http), store);
+
+        var error = await Assert.ThrowsAsync<CloudApiException>(() => auth.GetDevicesAsync(key));
+
+        error.ErrorCode.Should().Be("account_suspended");
+        var state = await db.GetCloudSyncStateAsync(key.Environment, key.AccountId);
+        state!.Status.Should().Be(CloudAccountStatuses.Suspended);
+        state.LastErrorCode.Should().Be("account_suspended");
     }
 
     [Fact]
@@ -229,6 +317,30 @@ public sealed class CloudApiClientTests
 
         methods.Should().Equal("GET /v1/devices", "DELETE /v1/devices/device-1");
         (await store.GetAsync(key.Environment, key.AccountId, key.DeviceId)).Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task FailedDeviceRevocation_PropagatesApiErrorAndKeepsCredentials()
+    {
+        using var db = NewDb();
+        var key = Account();
+        var store = new MemoryCredentialStore();
+        await store.StoreAsync(key.Environment, key.AccountId, key.DeviceId, Tokens("access", "refresh"));
+        using var http = new HttpClient(new CallbackHandler((request, _) =>
+        {
+            request.RequestUri!.AbsolutePath.Should().Be("/v1/devices/device-404");
+            return Task.FromResult(Json(HttpStatusCode.NotFound,
+                """{"error":{"code":"device_not_found","message":"Device not found.","requestId":"missing"}}"""));
+        }));
+        var auth = new CloudAuthService(db, new CloudApiClient(http), store);
+        await db.SaveCloudAccountAsync(key);
+
+        var error = await Assert.ThrowsAsync<CloudApiException>(() => auth.RevokeDeviceAsync(key, "device-404"));
+
+        error.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        error.ErrorCode.Should().Be("device_not_found");
+        (await store.GetAsync(key.Environment, key.AccountId, key.DeviceId)).Should().NotBeNull();
+        (await db.GetCloudSyncStateAsync(key.Environment, key.AccountId))!.Status.Should().Be("idle");
     }
 
     [Fact]
@@ -317,4 +429,101 @@ public sealed class CloudApiClientTests
             return Task.CompletedTask;
         }
     }
+
+[Fact]
+public async Task StartRobloxOAuth_ReturnsHandoffUrlAndState()
+{
+    using var http = new HttpClient(new CallbackHandler(async (request, ct) =>
+    {
+        return Json(HttpStatusCode.Created, """{"handoffUrl":"https://roblox.com/handoff","state":"abc123","expiresAt":"2030-01-01T00:00:00Z"}""");
+    }));
+    var api = new CloudApiClient(http);
+    var result = await api.StartRobloxOAuthAsync();
+
+    result.Value!.HandoffUrl.Should().Be("https://roblox.com/handoff");
+    result.Value.State.Should().Be("abc123");
+}
+
+[Fact]
+public async Task CompleteRobloxOAuth_ReturnsLinkedStatus()
+{
+    using var http = new HttpClient(new CallbackHandler(async (request, ct) =>
+    {
+        return Json(HttpStatusCode.OK, """{"status":"linked","identity":"RobloxUser"}""");
+    }));
+    var api = new CloudApiClient(http);
+    var result = await api.CompleteRobloxOAuthAsync("abc123");
+
+    result.Value!.Status.Should().Be("linked");
+    result.Value.Identity.Should().Be("RobloxUser");
+}
+
+[Fact]
+public async Task CompleteRobloxOAuth_ReturnsErrorStatus()
+{
+    using var http = new HttpClient(new CallbackHandler(async (request, ct) =>
+    {
+        return Json(HttpStatusCode.OK, """{"status":"error","errorCode":"state_expired"}""");
+    }));
+    var api = new CloudApiClient(http);
+    var result = await api.CompleteRobloxOAuthAsync("abc123");
+
+    result.Value!.Status.Should().Be("error");
+    result.Value.ErrorCode.Should().Be("state_expired");
+}
+
+[Fact]
+public async Task GetRobloxOAuthStatus_ReturnsVerifiedIdentity()
+{
+    using var http = new HttpClient(new CallbackHandler(async (request, ct) =>
+    {
+        return Json(HttpStatusCode.OK, """{"username":"KnownUser","displayName":"KnownDisplay","isLinked":true}""");
+    }));
+    var api = new CloudApiClient(http);
+    var result = await api.GetRobloxOAuthStatusAsync();
+
+    result.Value!.Username.Should().Be("KnownUser");
+    result.Value.DisplayName.Should().Be("KnownDisplay");
+    result.Value.IsLinked.Should().BeTrue();
+}
+
+[Fact]
+public async Task DeleteRobloxOAuth_ReturnsSuccess()
+{
+    using var http = new HttpClient(new CallbackHandler(async (request, ct) =>
+    {
+        var response = new HttpResponseMessage(HttpStatusCode.NoContent);
+        response.Headers.TryAddWithoutValidation("x-ratelimit-limit", "120");
+        response.Headers.TryAddWithoutValidation("x-ratelimit-remaining", "0");
+        return response;
+    }));
+    var api = new CloudApiClient(http);
+    var result = await api.DeleteRobloxOAuthAsync();
+
+    result.Value.Should().BeTrue();
+}
+
+[Fact]
+public async Task StartRobloxOAuth_InvalidState_Rejected()
+{
+    // Test that duplicate starts are rejected
+    using var http1 = new HttpClient(new CallbackHandler(async (request, ct) =>
+    {
+        return Json(HttpStatusCode.Created, """{"handoffUrl":"https://roblox.com/handoff","state":"state1","expiresAt":"2030-01-01T00:00:00Z"}""");
+    }));
+    using var http2 = new HttpClient(new CallbackHandler(async (request, ct) =>
+    {
+        return Json(HttpStatusCode.Created, """{"handoffUrl":"https://roblox.com/handoff","state":"state2","expiresAt":"2030-01-01T00:00:00Z"}""");
+    }));
+
+    var api1 = new CloudApiClient(http1);
+    var api2 = new CloudApiClient(http2);
+
+    // First start should succeed
+    var result1 = await api1.StartRobloxOAuthAsync();
+
+    // Second start should throw
+    var ex = await Assert.ThrowsAsync<CloudAuthenticationException>(() => api2.StartRobloxOAuthAsync());
+    ex.Message.Should().Contain("already in progress");
+}
 }

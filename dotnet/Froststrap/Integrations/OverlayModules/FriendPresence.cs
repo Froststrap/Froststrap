@@ -57,17 +57,6 @@ namespace Froststrap.Integrations.OverlayModules
             }
         }
 
-        public IReadOnlyDictionary<long, UserPresence> Presences
-        {
-            get
-            {
-                lock (_lock)
-                    return new Dictionary<long, UserPresence>(_last);
-            }
-        }
-
-        public bool HasLooked => _seeded;
-
         public UserPresence? GetPresence(long userId)
         {
             lock (_lock)

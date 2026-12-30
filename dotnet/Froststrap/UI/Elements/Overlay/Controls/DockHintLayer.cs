@@ -15,7 +15,7 @@ using Avalonia.VisualTree;
 
 namespace Froststrap.UI.Elements.Overlay.Controls
 {
-    internal sealed class DockHintLayer : Canvas
+    internal sealed partial class DockHintLayer : Canvas
     {
         private static readonly TimeSpan ShowDelay = TimeSpan.FromMilliseconds(300);
         private static readonly TimeSpan HideGrace = TimeSpan.FromMilliseconds(150);
@@ -24,11 +24,8 @@ namespace Froststrap.UI.Elements.Overlay.Controls
         private const double Gap = 10;
         private const double Edge = 4;
 
-        public static readonly AttachedProperty<string?> TextProperty =
-            AvaloniaProperty.RegisterAttached<DockHintLayer, Control, string?>("Text");
-
-        public static string? GetText(Control target) => target.GetValue(TextProperty);
-        public static void SetText(Control target, string? value) => target.SetValue(TextProperty, value);
+        [GeneratedAttachedProperty]
+        public static partial string? GetText(Control target);
 
         private readonly Border _bubble;
         private readonly TextBlock _label;
@@ -49,7 +46,7 @@ namespace Froststrap.UI.Elements.Overlay.Controls
             _bubble = new Border
             {
                 Child = _label,
-                Padding = new Thickness(10, 5, 10, 6),
+                Padding = new Thickness(10, 6),
                 CornerRadius = new CornerRadius(8),
                 BorderThickness = new Thickness(1),
                 Opacity = 0,
@@ -253,8 +250,14 @@ namespace Froststrap.UI.Elements.Overlay.Controls
                 Edge,
                 Math.Max(Edge, Bounds.Width - size.Width - Edge));
 
+            bool dockOnTop = barRect.Center.Y <= Bounds.Height / 2;
+
+            double barTop = dockOnTop
+                ? barRect.Bottom + Gap
+                : barRect.Top - size.Height - Gap;
+
             SetLeft(_bubble, Math.Round(barLeft));
-            SetTop(_bubble, Math.Round(barRect.Top - size.Height - Gap));
+            SetTop(_bubble, Math.Round(barTop));
         }
 
         private Visual BarOf(Visual target)
