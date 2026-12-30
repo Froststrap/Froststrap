@@ -523,7 +523,14 @@ internal static class LaunchHandler
         {
             App.Logger.Info("Session task has finished");
 
-            session.Dispose();
+            try
+            {
+                session.Dispose();
+            }
+            catch (Exception ex)
+            {
+                App.Logger.Error($"Failed to dispose the session: {ex}");
+            }
 
             Interlocked.CompareExchange(ref activeSession, null, session);
 

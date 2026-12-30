@@ -605,6 +605,49 @@ namespace Froststrap.Integrations.Overlay.Platform
 
             _disposed = true;
 
+            App.Logger.Info("LinuxOverlayHost: disposing");
+
+            if (Dispatcher.UIThread.CheckAccess())
+                DisposeCore();
+            else
+                Dispatcher.UIThread.Post(DisposeCore);
+
+            GC.SuppressFinalize(this);
+        }
+
+        private void DisposeCore()
+        {
+            try
+            {
+                TearDown();
+            }
+            catch (Exception ex)
+            {
+                App.Logger.Error($"LinuxOverlayHost: teardown failed: {ex}");
+            }
+
+            bool initialised = _initialised;
+            IntPtr eventBuffer = _eventBuffer;
+
+            _ = Task.Run(() =>
+            {
+                try
+                {
+                    if (initialised)
+                        LinuxOverlay.Shutdown();
+
+                    Marshal.FreeHGlobal(eventBuffer);
+                    App.Logger.Info("LinuxOverlayHost: overlay layer shut down");
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.Error($"LinuxOverlayHost: overlay layer shutdown failed: {ex}");
+                }
+            });
+        }
+
+        private void TearDown()
+        {
             _timer?.Stop();
             _timer = null;
 
@@ -614,9 +657,17 @@ namespace Froststrap.Integrations.Overlay.Platform
             _window?.Dispose();
             _window = null;
 
-            foreach (ILinuxOverlaySurface surface in _surfaces.Values)
+            foreach (ILinuxOverlaySurface surface in _surfaces.Values.ToList())
             {
-                surface.Dispose();
+                try
+                {
+                    surface.Dispose();
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.Error($"LinuxOverlayHost: disposing surface {surface.Id} failed: {ex.Message}");
+                }
+
                 LinuxOverlay.DestroySurface(surface.Id);
             }
 
@@ -624,15 +675,9 @@ namespace Froststrap.Integrations.Overlay.Platform
             _byId.Clear();
             _visibleWindows.Clear();
 
-            if (_initialised)
-                LinuxOverlay.Shutdown();
-
-            Marshal.FreeHGlobal(_eventBuffer);
-
             Friends.Dispose();
 
             _ = Messaging.DisposeAsync().AsTask();
-            GC.SuppressFinalize(this);
         }
     }
 }
