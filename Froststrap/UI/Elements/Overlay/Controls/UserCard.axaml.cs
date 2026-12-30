@@ -16,6 +16,9 @@ namespace Froststrap.UI.Elements.Overlay.Controls
         [GeneratedStyledProperty]
         public partial bool DockRight { get; set; }
 
+        [GeneratedStyledProperty]
+        public partial bool DockTop { get; set; }
+
         static UserCard()
         {
             DockVerticalProperty.Changed.AddClassHandler<UserCard>((card, e) =>
@@ -25,6 +28,7 @@ namespace Froststrap.UI.Elements.Overlay.Controls
             });
 
             DockRightProperty.Changed.AddClassHandler<UserCard>((card, _) => card.UpdatePopups());
+            DockTopProperty.Changed.AddClassHandler<UserCard>((card, _) => card.UpdatePopups());
         }
 
         public UserCard()
@@ -74,12 +78,14 @@ namespace Froststrap.UI.Elements.Overlay.Controls
             bool vertical = DockVertical;
             bool right = DockRight;
 
+            bool top = DockTop;
+
             PlacementMode placement = !vertical
-                ? PlacementMode.Top
+                ? top ? PlacementMode.Bottom : PlacementMode.Top
                 : right ? PlacementMode.Left : PlacementMode.Right;
 
             double horizontalOffset = !vertical ? 0 : right ? -6 : 6;
-            double verticalOffset = vertical ? 0 : -6;
+            double verticalOffset = vertical ? 0 : top ? 6 : -6;
 
             PrivacyPopup.Placement = placement;
             PrivacyPopup.HorizontalOffset = horizontalOffset;

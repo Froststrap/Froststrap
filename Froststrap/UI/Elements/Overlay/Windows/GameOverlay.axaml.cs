@@ -769,6 +769,7 @@ namespace Froststrap.UI.Elements.Overlay
             ApplyDockItemLayout(vertical);
 
             DockUserCard.DockRight = position == OverlayDockPosition.Right;
+            DockUserCard.DockTop = position == OverlayDockPosition.Top;
 
         }
 
