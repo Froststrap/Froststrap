@@ -116,6 +116,13 @@ namespace Froststrap.UI.ViewModels.About
 
             Licenses.Add(new LicenseItem
             {
+                Header = "Twemoji Mozilla",
+                Description = "Apache-2.0 AND CC-BY-4.0 License",
+                Url = "https://github.com/mozilla/twemoji-colr"
+            });
+
+            Licenses.Add(new LicenseItem
+            {
                 Header = "NLog",
                 Description = "BSD 3-Clause License",
                 Url = "https://github.com/NLog/NLog"

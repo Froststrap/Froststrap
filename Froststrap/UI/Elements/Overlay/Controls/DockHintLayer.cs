@@ -46,7 +46,7 @@ namespace Froststrap.UI.Elements.Overlay.Controls
             _bubble = new Border
             {
                 Child = _label,
-                Padding = new Thickness(10, 5, 10, 6),
+                Padding = new Thickness(10, 6),
                 CornerRadius = new CornerRadius(8),
                 BorderThickness = new Thickness(1),
                 Opacity = 0,
