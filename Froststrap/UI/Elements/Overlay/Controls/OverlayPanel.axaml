@@ -10,11 +10,22 @@ SPDX-License-Identifier: MPL-2.0
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:controls="clr-namespace:Froststrap.UI.Elements.Controls"
+             xmlns:overlay="clr-namespace:Froststrap.UI.Elements.Overlay.Controls"
              mc:Ignorable="d"
              x:Name="Root"
              d:DesignHeight="420" d:DesignWidth="620">
 
     <UserControl.Styles>
+        <Style Selector="Border#PanelFrame">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBackdropBrush}" />
+        </Style>
+        <Style Selector="Border.blurBackdrop overlay|OverlayPanel.active Border#PanelFrame">
+            <Setter Property="Background" Value="{DynamicResource OverlayBlurBrush}" />
+            <Setter Property="ClipToBounds" Value="True" />
+            <Setter Property="BackdropEffect">
+                <BlurEffect Radius="24" />
+            </Setter>
+        </Style>
         <Style Selector="Thumb.panelResizeGrip">
             <Setter Property="Template">
                 <ControlTemplate>
@@ -28,7 +39,6 @@ SPDX-License-Identifier: MPL-2.0
 
         <Border x:Name="PanelFrame"
                 CornerRadius="8"
-                Background="{DynamicResource SurfaceBackdropBrush}"
                 BorderBrush="{DynamicResource SurfaceStrokeColorDefaultBrush}"
                 BorderThickness="1">
             <Grid x:Name="Body" SizeChanged="BodySizeChanged" RowDefinitions="Auto,*">

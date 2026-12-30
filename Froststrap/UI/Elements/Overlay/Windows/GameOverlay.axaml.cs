@@ -213,6 +213,7 @@ namespace Froststrap.UI.Elements.Overlay
                 panel.PinChanged += OnPanelPinChanged;
                 panel.DragStateChanged += OnPanelDragStateChanged;
                 panel.LayoutCommitted += OnPanelLayoutCommitted;
+                panel.Raised += OnPanelRaised;
                 _panelVisibilitySubs[panel] = panel.GetObservable(Visual.IsVisibleProperty)
                     .Subscribe(new AnonymousObserver<bool>(_ => OnPanelVisibilityChanged()));
             }
@@ -231,6 +232,7 @@ namespace Froststrap.UI.Elements.Overlay
                 panel.PinChanged -= OnPanelPinChanged;
                 panel.DragStateChanged -= OnPanelDragStateChanged;
                 panel.LayoutCommitted -= OnPanelLayoutCommitted;
+                panel.Raised -= OnPanelRaised;
             }
 
             foreach (IDisposable sub in _panelVisibilitySubs.Values)
@@ -581,6 +583,8 @@ namespace Froststrap.UI.Elements.Overlay
 
             if (_pinnedMode)
                 ExitPinnedMode();
+
+            UpdateBlurBackdrop(allowed: true);
 
             if (_overlay?.CanDetectFocus != false && _overlay?.IsGameForeground() == false)
                 _overlay.FocusGame();
@@ -1217,6 +1221,50 @@ namespace Froststrap.UI.Elements.Overlay
 
         private void OnPanelLayoutCommitted(object? sender, EventArgs e) => SaveLayout();
 
+        private void OnPanelRaised(object? sender, EventArgs e) => UpdateActivePanel();
+
+        private void UpdateActivePanel()
+        {
+            OverlayPanel[] panels = [.. PanelKinds.Select(PanelFor)];
+            OverlayPanel? active = panels.Where(panel => panel.IsVisible).MaxBy(panel => panel.Depth);
+
+            foreach (OverlayPanel panel in panels)
+                panel.Classes.Set("active", ReferenceEquals(panel, active));
+        }
+
+        private void UpdateBlurBackdrop(bool allowed)
+        {
+            bool blur = allowed && App.Settings.Prop.SelectedBackdrop == WindowsBackdrops.Blur;
+
+            if (blur)
+                Scrim.Resources["OverlayBlurBrush"] = BuildBlurBrush();
+
+            Scrim.Classes.Set("blurBackdrop", blur);
+        }
+
+        private IBrush BuildBlurBrush()
+        {
+            const byte maxAlpha = 0xA6;
+
+            object? resource = null;
+            Application.Current?.TryGetResource("SurfaceBackdropBrush", ActualThemeVariant, out resource);
+
+            static Color Fade(Color color) => Color.FromArgb(Math.Min(color.A, maxAlpha), color.R, color.G, color.B);
+
+            return resource switch
+            {
+                ISolidColorBrush solid => new SolidColorBrush(Fade(solid.Color), solid.Opacity),
+                ILinearGradientBrush gradient => new LinearGradientBrush
+                {
+                    StartPoint = gradient.StartPoint,
+                    EndPoint = gradient.EndPoint,
+                    Opacity = gradient.Opacity,
+                    GradientStops = [.. gradient.GradientStops.Select(stop => new Avalonia.Media.GradientStop(Fade(stop.Color), stop.Offset))]
+                },
+                _ => new SolidColorBrush(Fade(ActualThemeVariant == Avalonia.Styling.ThemeVariant.Light ? Color.Parse("#F3F3F3") : Color.Parse("#202020")))
+            };
+        }
+
         #endregion
 
         #region Pinned mode
@@ -1247,6 +1295,8 @@ namespace Froststrap.UI.Elements.Overlay
                 EnterSeparatePinnedMode();
                 return;
             }
+
+            UpdateBlurBackdrop(allowed: false);
 
             _pinnedMode = true;
 
@@ -1350,6 +1400,7 @@ namespace Froststrap.UI.Elements.Overlay
         private void OnPanelVisibilityChanged()
         {
             SaveLayout();
+            UpdateActivePanel();
 
             if (!_pinnedMode)
                 return;
@@ -1389,6 +1440,8 @@ namespace Froststrap.UI.Elements.Overlay
 
         private void EnterSeparatePinnedMode()
         {
+            UpdateBlurBackdrop(allowed: false);
+
             _pinnedMode = true;
 
             _scrimBrush ??= Scrim.Background;

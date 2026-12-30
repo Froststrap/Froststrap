@@ -63,6 +63,16 @@ SPDX-License-Identifier: MPL-2.0
         <Style Selector="ToggleButton.panelToggle:checked">
             <Setter Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
         </Style>
+        <Style Selector="Border#ChromeDock">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBackdropBrush}" />
+        </Style>
+        <Style Selector="Border.blurBackdrop Border#ChromeDock">
+            <Setter Property="Background" Value="{DynamicResource OverlayBlurBrush}" />
+            <Setter Property="ClipToBounds" Value="True" />
+            <Setter Property="BackdropEffect">
+                <BlurEffect Radius="24" />
+            </Setter>
+        </Style>
     </Window.Styles>
 
     <Border x:Name="Scrim"
@@ -147,7 +157,6 @@ SPDX-License-Identifier: MPL-2.0
                     HorizontalAlignment="Center"
                     VerticalAlignment="Bottom"
                     RenderTransformOrigin="50%,50%"
-                    Background="{DynamicResource SurfaceBackdropBrush}"
                     BorderBrush="{DynamicResource SurfaceStrokeColorDefaultBrush}"
                     BorderThickness="1">
                 <Border.Transitions>

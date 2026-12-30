@@ -59,6 +59,8 @@ namespace Froststrap.UI.Elements.Overlay.Controls
 
         public event EventHandler? LayoutCommitted;
 
+        public event EventHandler? Raised;
+
         public event EventHandler<PointerPressedEventArgs>? DetachedDragRequested;
         public event EventHandler<(string Edge, Vector Delta)>? DetachedResizeRequested;
 
@@ -119,6 +121,7 @@ namespace Froststrap.UI.Elements.Overlay.Controls
         {
             ZIndex = ++_topmostZIndex;
             PanelFrame?.InvalidateVisual();
+            Raised?.Invoke(this, EventArgs.Empty);
         }
 
         public void PlaceAt(double left, double top, double width, double height)
