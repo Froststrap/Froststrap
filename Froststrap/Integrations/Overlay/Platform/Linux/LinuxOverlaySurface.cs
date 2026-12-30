@@ -105,11 +105,7 @@ namespace Froststrap.Integrations.Overlay.Platform.Linux
             _bitmap.CopyPixels(new PixelRect(0, 0, _width, _height), _buffer, _bufferSize, _width * 4);
             LinuxOverlay.Submit(Id, _buffer, _width, _height, _width * 4);
 
-            if (_diagnosed < 3 && Showing)
-                Diagnose();
         }
-
-        private int _diagnosed;
 
         public bool Showing
         {
@@ -117,50 +113,8 @@ namespace Froststrap.Integrations.Overlay.Platform.Linux
             set
             {
                 field = value;
-                if (value)
-                    _diagnosed = 0;
-                else
+                if (!value)
                     ClearHover();
-            }
-        }
-
-        private unsafe void Diagnose()
-        {
-            _diagnosed++;
-
-            byte* pixels = (byte*)_buffer;
-            int pixelCount = _width * _height;
-            int step = Math.Max(1, pixelCount / 200_000);
-            int sampled = 0;
-            int drawn = 0;
-
-            for (int i = 0; i < pixelCount; i += step)
-            {
-                sampled++;
-                if (pixels[i * 4 + 3] != 0)
-                    drawn++;
-            }
-
-            App.Logger.Info($"LinuxOverlaySurface: frame {_diagnosed} surface={Id} {_width}x{_height} drawn={drawn * 100.0 / sampled:0.0}% rootVisible={_root.IsVisible} rootOpacity={_root.Opacity:0.00} windowOpacity={_window.Opacity:0.00}");
-
-            if (_diagnosed == 3)
-            {
-                App.Logger.Info($"LinuxOverlaySurface: window bounds={_window.Bounds} loaded={_window.IsLoaded} root={_root.GetType().Name} bounds={_root.Bounds}");
-
-                foreach (Control control in _root.GetVisualDescendants().OfType<Control>())
-                {
-                    if (string.IsNullOrEmpty(control.Name))
-                        continue;
-
-                    App.Logger.Info($"LinuxOverlaySurface:   {control.Name} ({control.GetType().Name}) bounds={control.Bounds} desired={control.DesiredSize} visible={control.IsVisible} effective={control.IsEffectivelyVisible} opacity={control.Opacity:0.00} loaded={control.IsLoaded} measureValid={control.IsMeasureValid}");
-                }
-            }
-
-            if (_diagnosed == 3)
-            {
-                string path = Path.Combine(Path.GetTempPath(), $"froststrap-overlay-{Id}.png");
-                _bitmap!.Save(path, new PngBitmapEncoderOptions());
-                App.Logger.Info($"LinuxOverlaySurface: saved frame to {path}");
             }
         }
 

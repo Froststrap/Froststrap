@@ -568,7 +568,7 @@ impl App {
             };
 
             if !surface.visible {
-                log::debug!("wayland: draw id={id} skipped — not visible");
+                log::trace!("wayland: draw id={id} skipped — not visible");
                 return;
             }
 
@@ -584,7 +584,7 @@ impl App {
                         self.recreate(id, old, output);
                     }
                 } else {
-                    log::debug!("wayland: draw id={id} skipped — not configured yet");
+                    log::trace!("wayland: draw id={id} skipped — not configured yet");
                 }
                 return;
             }
@@ -638,7 +638,7 @@ impl App {
 
         if buffer.attach_to(layer.wl_surface()).is_ok() {
             layer.commit();
-            log::debug!("wayland: draw id={id} committed {width}x{height}");
+            log::trace!("wayland: draw id={id} committed {width}x{height}");
             if let Some(surface) = self.surfaces.get_mut(&id) {
                 surface.mapped = true;
             }
