@@ -4,8 +4,10 @@
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
 using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
 
@@ -59,6 +61,29 @@ namespace Froststrap.Integrations.Overlay.Platform.Linux
             if (_bitmap is null || width != _width || height != _height)
                 Resize(width, height);
 
+            var size = new Size(width, height);
+            var bounds = new Rect(0, 0, width, height);
+
+            _window.ApplyStyling();
+            _window.ApplyTemplate();
+
+            PropagateInvalidLayout();
+
+            Control layers = Layers;
+
+            if (!ReferenceEquals(layers, _root))
+            {
+                foreach (Visual layer in layers.GetVisualChildren())
+                {
+                    if (layer is Layoutable layoutable)
+                        layoutable.InvalidateMeasure();
+                }
+
+                layers.InvalidateMeasure();
+                layers.Measure(size);
+                layers.Arrange(bounds);
+            }
+
             _root.InvalidateMeasure();
             _root.Measure(new Size(width, height));
             _root.Arrange(new Rect(0, 0, width, height));
@@ -76,9 +101,67 @@ namespace Froststrap.Integrations.Overlay.Platform.Linux
             if (_bitmap is null || _buffer == IntPtr.Zero)
                 return;
 
-            _bitmap.Render(_root);
+            _bitmap.Render(layers);
             _bitmap.CopyPixels(new PixelRect(0, 0, _width, _height), _buffer, _bufferSize, _width * 4);
             LinuxOverlay.Submit(Id, _buffer, _width, _height, _width * 4);
+
+            if (_diagnosed < 3 && Showing)
+                Diagnose();
+        }
+
+        private int _diagnosed;
+
+        public bool Showing
+        {
+            get;
+            set
+            {
+                field = value;
+                if (value)
+                    _diagnosed = 0;
+                else
+                    ClearHover();
+            }
+        }
+
+        private unsafe void Diagnose()
+        {
+            _diagnosed++;
+
+            byte* pixels = (byte*)_buffer;
+            int pixelCount = _width * _height;
+            int step = Math.Max(1, pixelCount / 200_000);
+            int sampled = 0;
+            int drawn = 0;
+
+            for (int i = 0; i < pixelCount; i += step)
+            {
+                sampled++;
+                if (pixels[i * 4 + 3] != 0)
+                    drawn++;
+            }
+
+            App.Logger.Info($"LinuxOverlaySurface: frame {_diagnosed} surface={Id} {_width}x{_height} drawn={drawn * 100.0 / sampled:0.0}% rootVisible={_root.IsVisible} rootOpacity={_root.Opacity:0.00} windowOpacity={_window.Opacity:0.00}");
+
+            if (_diagnosed == 3)
+            {
+                App.Logger.Info($"LinuxOverlaySurface: window bounds={_window.Bounds} loaded={_window.IsLoaded} root={_root.GetType().Name} bounds={_root.Bounds}");
+
+                foreach (Control control in _root.GetVisualDescendants().OfType<Control>())
+                {
+                    if (string.IsNullOrEmpty(control.Name))
+                        continue;
+
+                    App.Logger.Info($"LinuxOverlaySurface:   {control.Name} ({control.GetType().Name}) bounds={control.Bounds} desired={control.DesiredSize} visible={control.IsVisible} effective={control.IsEffectivelyVisible} opacity={control.Opacity:0.00} loaded={control.IsLoaded} measureValid={control.IsMeasureValid}");
+                }
+            }
+
+            if (_diagnosed == 3)
+            {
+                string path = Path.Combine(Path.GetTempPath(), $"froststrap-overlay-{Id}.png");
+                _bitmap!.Save(path, new PngBitmapEncoderOptions());
+                App.Logger.Info($"LinuxOverlaySurface: saved frame to {path}");
+            }
         }
 
         private void Resize(int width, int height)
@@ -131,14 +214,108 @@ namespace Froststrap.Integrations.Overlay.Platform.Linux
             }
         }
 
+        private readonly List<InputElement> _hovered = [];
+
+        private void UpdateHover(Control? target, Point point, uint modifiers)
+        {
+            List<InputElement> chain = target is null
+                ? []
+                : target.GetSelfAndVisualAncestors().OfType<InputElement>().ToList();
+
+            var properties = new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.Other);
+
+            foreach (InputElement element in _hovered.Where(element => !chain.Contains(element)).ToList())
+            {
+                element.RaiseEvent(new PointerEventArgs(
+                    InputElement.PointerExitedEvent,
+                    element,
+                    _pointer,
+                    Layers,
+                    point,
+                    (ulong)Environment.TickCount64,
+                    properties,
+                    Modifiers(modifiers)));
+            }
+
+            for (int i = chain.Count - 1; i >= 0; i--)
+            {
+                InputElement element = chain[i];
+
+                if (_hovered.Contains(element))
+                    continue;
+
+                element.RaiseEvent(new PointerEventArgs(
+                    InputElement.PointerEnteredEvent,
+                    element,
+                    _pointer,
+                    Layers,
+                    point,
+                    (ulong)Environment.TickCount64,
+                    properties,
+                    Modifiers(modifiers)));
+            }
+
+            _hovered.Clear();
+            _hovered.AddRange(chain);
+        }
+
+        public void ClearHover()
+        {
+            UpdateHover(null, _lastPointer, 0);
+            UpdateCursor(null);
+        }
+
+        private static int _cursorShape = -1;
+
+        private static void UpdateCursor(Visual? visual)
+        {
+            Cursor? cursor = null;
+            for (Visual? current = visual; current is not null && cursor is null; current = current.GetVisualParent())
+            {
+                if (current is InputElement element)
+                    cursor = element.Cursor;
+            }
+
+            int shape = cursor?.ToString() switch
+            {
+                "Hand" => 1,
+                "Ibeam" => 2,
+                "SizeAll" or "DragMove" => 3,
+                "SizeWestEast" or "LeftSide" or "RightSide" => 4,
+                "SizeNorthSouth" or "TopSide" or "BottomSide" => 5,
+                "TopLeftCorner" or "BottomRightCorner" => 6,
+                "TopRightCorner" or "BottomLeftCorner" => 7,
+                "No" => 8,
+                "Wait" or "AppStarting" => 9,
+                _ => 0
+            };
+
+            if (shape == _cursorShape)
+                return;
+
+            _cursorShape = shape;
+            LinuxOverlay.SetCursor(shape);
+        }
+
         private void Motion(Point point, uint modifiers)
         {
             _lastPointer = point;
 
-            if (HitTest(point) is not { } target)
+            Control? hit = HitTest(point);
+            bool dragging = _pressed is not null && _pressedButton is null;
+
+            if (!dragging)
+                UpdateHover(hit, point, modifiers);
+
+            IInputElement? receiver = _pointer.Captured ?? (dragging ? _pressed : hit);
+            UpdateCursor(receiver as Visual);
+
+            if (receiver is not Interactive target)
                 return;
 
-            var properties = new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.Other);
+            var properties = new PointerPointProperties(
+                dragging ? RawInputModifiers.LeftMouseButton : RawInputModifiers.None,
+                PointerUpdateKind.Other);
             target.RaiseEvent(new PointerEventArgs(
                 InputElement.PointerMovedEvent,
                 target,
@@ -332,14 +509,47 @@ namespace Froststrap.Integrations.Overlay.Platform.Linux
             return _root;
         }
 
-        private Control? HitTest(Point point) => Probe(_root, point);
+        private void PropagateInvalidLayout()
+        {
+            foreach (Layoutable layoutable in _window.GetVisualDescendants().OfType<Layoutable>().ToList())
+            {
+                bool measure = !layoutable.IsMeasureValid;
+
+                if (!measure && layoutable.IsArrangeValid)
+                    continue;
+
+                for (Visual? ancestor = layoutable.GetVisualParent(); ancestor is Layoutable parent; ancestor = parent.GetVisualParent())
+                {
+                    if (measure)
+                    {
+                        if (!parent.IsMeasureValid)
+                            break;
+
+                        parent.InvalidateMeasure();
+                    }
+                    else
+                    {
+                        if (!parent.IsArrangeValid)
+                            break;
+
+                        parent.InvalidateArrange();
+                    }
+                }
+            }
+        }
+
+        private Control Layers => _layers ??= _window.GetVisualDescendants().OfType<VisualLayerManager>().FirstOrDefault() as Control ?? _root;
+
+        private Control? _layers;
+
+        private Control? HitTest(Point point) => Probe(Layers, point);
 
         private Control? Probe(Visual visual, Point point)
         {
             if (visual is not Control control || !control.IsVisible || !control.IsHitTestVisible || !control.IsEffectivelyEnabled)
                 return null;
 
-            if (control.TranslatePoint(default, _root) is not { } origin)
+            if (control.TranslatePoint(default, Layers) is not { } origin)
                 return null;
 
             var local = point - origin;
@@ -348,7 +558,11 @@ namespace Froststrap.Integrations.Overlay.Platform.Linux
             if (!inside && control.ClipToBounds)
                 return null;
 
-            foreach (var child in control.GetVisualChildren().Reverse())
+            foreach (Visual child in control.GetVisualChildren()
+                .Select((child, index) => (child, index))
+                .OrderByDescending(entry => entry.child.ZIndex)
+                .ThenByDescending(entry => entry.index)
+                .Select(entry => entry.child))
             {
                 if (Probe(child, point) is { } hit)
                     return hit;

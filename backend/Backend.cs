@@ -284,6 +284,9 @@ internal partial class InternalOverlay
     [LibraryImport("froststrap_overlay_layer", EntryPoint = "overlay_set_rect")]
     public static partial void SetRect(int id, int x, int y, int width, int height);
 
+    [LibraryImport("froststrap_overlay_layer", EntryPoint = "overlay_set_cursor")]
+    public static partial void SetCursor(int shape);
+
     [LibraryImport("froststrap_overlay_layer", EntryPoint = "overlay_set_keyboard")]
     public static partial void SetKeyboard(int id, int mode);
 
@@ -395,6 +398,8 @@ public class LinuxOverlay
         InternalOverlay.SetRect(id, x, y, width, height);
 
     public static void SetKeyboard(int id, int mode) => InternalOverlay.SetKeyboard(id, mode);
+
+    public static void SetCursor(int shape) => InternalOverlay.SetCursor(shape);
 
     public static bool SetRegions(int id, int[] rects) =>
         InternalOverlay.SetRegions(id, rects, rects.Length / 4) == 0;

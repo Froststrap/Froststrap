@@ -33,6 +33,7 @@ SPDX-License-Identifier: MPL-2.0
             <Grid x:Name="Body" SizeChanged="BodySizeChanged" RowDefinitions="Auto,*">
 
                 <controls:TitleBar x:Name="TitleBar"
+                                   MovesWindow="False"
                                    Grid.Row="0"
                                    Title="{Binding Title, ElementName=Root}"
                                    LucideIcon="{Binding Icon, ElementName=Root}"

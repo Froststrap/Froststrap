@@ -5,8 +5,13 @@
 using Froststrap.Integrations.ActivityWatcher;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.LogicalTree;
+using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 using Froststrap.Backend;
 using Froststrap.Integrations.Overlay;
@@ -351,6 +356,7 @@ namespace Froststrap.Integrations.Overlay.Platform
                 return;
 
             _visibleWindows.Add(window);
+            surface.Showing = true;
             App.Logger.Info($"LinuxOverlayHost: ShowRendered surface={surface.Id}");
             LinuxOverlay.SetVisible(surface.Id, true);
         }
@@ -361,6 +367,7 @@ namespace Froststrap.Integrations.Overlay.Platform
                 return;
 
             _visibleWindows.Remove(window);
+            surface.Showing = false;
             App.Logger.Info($"LinuxOverlayHost: HideRendered surface={surface.Id}");
             LinuxOverlay.SetVisible(surface.Id, false);
 
@@ -400,6 +407,9 @@ namespace Froststrap.Integrations.Overlay.Platform
 
         public Size MeasureRendered(Window window)
         {
+            window.ApplyStyling();
+            window.ApplyTemplate();
+
             if (window.Content is Control content)
             {
                 content.Measure(Size.Infinity);
@@ -426,6 +436,35 @@ namespace Froststrap.Integrations.Overlay.Platform
 
         public void PreparePinnedPanelWindow(Window window) { }
 
+        private static void UseOpaqueSurfaces(Window window)
+        {
+            if (!window.TryFindResource("SurfaceBackdropBrush", window.ActualThemeVariant, out object? value) || value is not IBrush brush)
+                return;
+
+            Color backdrop = window.ActualThemeVariant == ThemeVariant.Light ? Color.Parse("#F3F3F3") : Color.Parse("#202020");
+            Color Flatten(Color color)
+            {
+                double alpha = color.A / 255.0 * brush.Opacity;
+                byte Mix(byte front, byte back) => (byte)Math.Round(front * alpha + back * (1 - alpha));
+                return Color.FromRgb(Mix(color.R, backdrop.R), Mix(color.G, backdrop.G), Mix(color.B, backdrop.B));
+            }
+
+            IBrush? opaque = brush switch
+            {
+                ISolidColorBrush solid => new SolidColorBrush(Flatten(solid.Color)),
+                ILinearGradientBrush gradient => new LinearGradientBrush
+                {
+                    StartPoint = gradient.StartPoint,
+                    EndPoint = gradient.EndPoint,
+                    GradientStops = [.. gradient.GradientStops.Select(stop => new Avalonia.Media.GradientStop(Flatten(stop.Color), stop.Offset))]
+                },
+                _ => null
+            };
+
+            if (opaque is not null)
+                window.Resources["SurfaceBackdropBrush"] = opaque;
+        }
+
         private void PrepareOverlayWindow(Window window, bool tracked, bool textInput)
         {
             if (_disposed || _surfaces.ContainsKey(window))
@@ -436,6 +475,20 @@ namespace Froststrap.Integrations.Overlay.Platform
                 App.Logger.Error("LinuxOverlayHost: overlay window has no control content");
                 return;
             }
+
+            window.Styles.Add(new Style(selector => selector.OfType<Popup>())
+            {
+                Setters = { new Setter(Popup.ShouldUseOverlayLayerProperty, true) }
+            });
+
+            foreach (Popup popup in window.GetLogicalDescendants().OfType<Popup>()
+                .Concat(window.GetVisualDescendants().OfType<Popup>())
+                .Distinct())
+            {
+                popup.ShouldUseOverlayLayer = true;
+            }
+
+            UseOpaqueSurfaces(window);
 
             int id = LinuxOverlay.CreateSurface(tracked);
 

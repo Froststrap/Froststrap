@@ -3,14 +3,15 @@
 // SPDX-License-Identifier: MPL-2.0
 
 mod handlers;
+mod toplevels;
 mod tracker;
 
 use std::collections::{HashMap, VecDeque};
 use std::error::Error;
 use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, mpsc};
 use std::thread::{self, JoinHandle};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use smithay_client_toolkit::{
     compositor::{CompositorState, Region},
@@ -20,18 +21,20 @@ use smithay_client_toolkit::{
         calloop_wayland_source::WaylandSource,
         client::{
             Connection, QueueHandle,
+            backend::ObjectId,
             globals::registry_queue_init,
-            protocol::{wl_keyboard, wl_shm, wl_surface},
+            protocol::{wl_keyboard, wl_output::WlOutput, wl_shm, wl_surface},
         },
     },
     registry::RegistryState,
-    seat::{SeatState, pointer::ThemedPointer},
+    seat::{SeatState, pointer::{CursorIcon, ThemedPointer}},
     shell::{
         WaylandSurface,
         wlr_layer::{Anchor, KeyboardInteractivity, Layer, LayerShell, LayerSurface},
     },
     shm::{Shm, slot::SlotPool},
 };
+use wayland_protocols_wlr::foreign_toplevel::v1::client::zwlr_foreign_toplevel_manager_v1::ZwlrForeignToplevelManagerV1;
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex
@@ -138,6 +141,8 @@ struct Shared {
     frames: Mutex<HashMap<i32, Frame>>,
     input: Mutex<VecDeque<InputEvent>>,
     game: Mutex<GameState>,
+    game_output_name: Mutex<Option<String>>,
+    ipc_tracking: AtomicBool,
 }
 
 enum Command {
@@ -149,6 +154,8 @@ enum Command {
     SetRegions { id: i32, rects: Vec<[i32; 4]> },
     Present(i32),
     Sync,
+    Focus(mpsc::Sender<bool>),
+    SetCursor(i32),
     Shutdown,
 }
 
@@ -167,6 +174,8 @@ impl Overlay {
             frames: Mutex::new(HashMap::new()),
             input: Mutex::new(VecDeque::new()),
             game: Mutex::new(GameState::default()),
+            game_output_name: Mutex::new(None),
+            ipc_tracking: AtomicBool::new(false),
         });
         let (sender, receiver) = channel::channel::<Command>();
         let stop = Arc::new(AtomicBool::new(false));
@@ -174,7 +183,7 @@ impl Overlay {
         let run_shared = shared.clone();
         let thread = thread::spawn(move || {
             if let Err(err) = run(run_shared, receiver) {
-                eprintln!("overlay stopped: {err}");
+                log::error!("overlay stopped: {err}");
             }
         });
 
@@ -218,6 +227,10 @@ impl Overlay {
             width,
             height,
         });
+    }
+
+    pub fn set_cursor(&self, shape: i32) {
+        let _ = self.sender.send(Command::SetCursor(shape));
     }
 
     pub fn set_keyboard(&self, id: i32, mode: i32) {
@@ -271,9 +284,18 @@ impl Overlay {
     }
 
     pub fn focus_game(&self) -> bool {
-        tracker::detect()
-            .map(|tracker| tracker.focus_game())
-            .unwrap_or(false)
+        if self.shared.ipc_tracking.load(Ordering::Relaxed) {
+            return tracker::detect()
+                .map(|tracker| tracker.focus_game())
+                .unwrap_or(false);
+        }
+
+        let (reply, result) = mpsc::channel();
+        if self.sender.send(Command::Focus(reply)).is_err() {
+            return false;
+        }
+
+        result.recv_timeout(Duration::from_millis(500)).unwrap_or(false)
     }
 
     pub fn poll_input(&self, out: &mut [InputEvent]) -> usize {
@@ -307,16 +329,23 @@ impl Overlay {
 
 fn poll_game(shared: Arc<Shared>, sender: channel::Sender<Command>, stop: Arc<AtomicBool>) {
     let Some(tracker) = tracker::detect() else {
+        log::info!("wayland: no compositor-specific tracker, using foreign-toplevel tracking");
         return;
     };
 
+    log::info!("wayland: using compositor IPC for game tracking");
+    shared.ipc_tracking.store(true, Ordering::Relaxed);
+
     while !stop.load(Ordering::Relaxed) {
-        let state = GameState::from_info(&tracker.game_info());
+        let info = tracker.game_info();
+        let state = GameState::from_info(&info);
 
         let changed = {
             let mut game = lock(&shared.game);
-            let changed = *game != state;
+            let mut output = lock(&shared.game_output_name);
+            let changed = *game != state || *output != info.output;
             *game = state;
+            *output = info.output;
             changed
         };
 
@@ -328,11 +357,18 @@ fn poll_game(shared: Arc<Shared>, sender: channel::Sender<Command>, stop: Arc<At
     }
 }
 
+const CONFIGURE_TIMEOUT: Duration = Duration::from_millis(750);
+
 struct Surface {
     layer: LayerSurface,
+    output: Option<WlOutput>,
+    keyboard_mode: i32,
+    regions: Vec<[i32; 4]>,
     tracked: bool,
     visible: bool,
     configured: bool,
+    mapped: bool,
+    unconfigured_since: Option<Instant>,
     x: i32,
     y: i32,
     width: i32,
@@ -380,12 +416,135 @@ struct App {
     qh: QueueHandle<App>,
     surfaces: HashMap<i32, Surface>,
     pointer: Option<ThemedPointer>,
+    cursor: CursorIcon,
+    conn: Connection,
     keyboard: Option<wl_keyboard::WlKeyboard>,
     keyboard_surface: Option<i32>,
     modifiers: u32,
+    toplevel_manager: Option<ZwlrForeignToplevelManagerV1>,
+    toplevels: HashMap<ObjectId, toplevels::Toplevel>,
+    game_output: Option<WlOutput>,
+}
+
+fn cursor_icon(shape: i32) -> CursorIcon {
+    match shape {
+        1 => CursorIcon::Pointer,
+        2 => CursorIcon::Text,
+        3 => CursorIcon::Move,
+        4 => CursorIcon::EwResize,
+        5 => CursorIcon::NsResize,
+        6 => CursorIcon::NwseResize,
+        7 => CursorIcon::NeswResize,
+        8 => CursorIcon::NotAllowed,
+        9 => CursorIcon::Wait,
+        10 => CursorIcon::Grab,
+        11 => CursorIcon::Grabbing,
+        _ => CursorIcon::Default,
+    }
+}
+
+fn keyboard_interactivity(mode: i32) -> KeyboardInteractivity {
+    match mode {
+        1 => KeyboardInteractivity::Exclusive,
+        2 => KeyboardInteractivity::OnDemand,
+        _ => KeyboardInteractivity::None,
+    }
 }
 
 impl App {
+    fn ipc_tracking(&self) -> bool {
+        self.shared.ipc_tracking.load(Ordering::Relaxed)
+    }
+
+    fn desired_output(&self) -> Option<WlOutput> {
+        if !self.ipc_tracking() {
+            return self.game_output.clone();
+        }
+
+        let name = lock(&self.shared.game_output_name).clone()?;
+        self.output_state.outputs().find(|output| {
+            self.output_state
+                .info(output)
+                .and_then(|info| info.name)
+                .is_some_and(|known| known == name)
+        })
+    }
+
+    fn new_layer(&self, output: Option<&WlOutput>, keyboard_mode: i32, regions: &[[i32; 4]]) -> LayerSurface {
+        let surface = self.compositor.create_surface(&self.qh);
+
+        let layer = self.layer_shell.create_layer_surface(
+            &self.qh,
+            surface,
+            Layer::Overlay,
+            Some("froststrap-overlay"),
+            output,
+        );
+
+        layer.set_anchor(Anchor::TOP | Anchor::LEFT);
+        layer.set_exclusive_zone(-1);
+        layer.set_keyboard_interactivity(keyboard_interactivity(keyboard_mode));
+        layer.set_size(1, 1);
+
+        if let Ok(region) = Region::new(&self.compositor) {
+            for [x, y, w, h] in regions {
+                if *w > 0 && *h > 0 {
+                    region.add(*x, *y, *w, *h);
+                }
+            }
+            layer.wl_surface().set_input_region(Some(region.wl_region()));
+        }
+
+        layer.commit();
+        layer
+    }
+
+    /// Layer surfaces cannot change output after creation, so moving the overlay to
+    /// the game's output means replacing the surface while keeping its settings.
+    fn move_surfaces_to(&mut self, output: Option<WlOutput>) {
+        let ids: Vec<i32> = self
+            .surfaces
+            .iter()
+            .filter(|(_, surface)| surface.output != output)
+            .map(|(id, _)| *id)
+            .collect();
+
+        for id in ids {
+            let Some(old) = self.surfaces.remove(&id) else {
+                continue;
+            };
+
+            log::info!("wayland: moving surface id={id} to the game's output");
+            self.recreate(id, old, output.clone());
+        }
+    }
+
+    fn recreate(&mut self, id: i32, old: Surface, output: Option<WlOutput>) {
+        let (keyboard_mode, regions): (i32, &[[i32; 4]]) =
+            if old.visible { (old.keyboard_mode, &old.regions) } else { (0, &[]) };
+        let layer = self.new_layer(output.as_ref(), keyboard_mode, regions);
+
+        let mut surface = Surface {
+            layer,
+            output: output.clone(),
+            keyboard_mode: old.keyboard_mode,
+            regions: old.regions.clone(),
+            tracked: old.tracked,
+            visible: old.visible,
+            configured: false,
+            mapped: false,
+            unconfigured_since: old.visible.then(Instant::now),
+            x: 0,
+            y: 0,
+            width: 1,
+            height: 1,
+        };
+        surface.set_geometry(old.x, old.y, old.width, old.height);
+        drop(old);
+
+        self.surfaces.insert(id, surface);
+    }
+
     fn surface_id(&self, surface: &wl_surface::WlSurface) -> Option<i32> {
         self.surfaces
             .iter()
@@ -408,16 +567,33 @@ impl App {
                 return;
             };
 
-            if !surface.configured {
-                log::warn!("wayland: draw id={id} skipped — not configured yet");
-                return;
-            }
-
             if !surface.visible {
                 log::debug!("wayland: draw id={id} skipped — not visible");
                 return;
             }
+
+            if !surface.configured {
+                let stalled = surface
+                    .unconfigured_since
+                    .is_some_and(|since| since.elapsed() >= CONFIGURE_TIMEOUT);
+
+                if stalled {
+                    log::warn!("wayland: surface id={id} was never configured, recreating it");
+                    if let Some(old) = self.surfaces.remove(&id) {
+                        let output = old.output.clone();
+                        self.recreate(id, old, output);
+                    }
+                } else {
+                    log::debug!("wayland: draw id={id} skipped — not configured yet");
+                }
+                return;
+            }
         }
+
+        self.present(id, false);
+    }
+
+    fn present(&mut self, id: i32, blank: bool) {
 
         let (width, height) = {
             let surface = &self.surfaces[&id];
@@ -436,7 +612,7 @@ impl App {
         {
             let frames = lock(&self.shared.frames);
 
-            match frames.get(&id) {
+            match frames.get(&id).filter(|_| !blank) {
                 Some(frame) => {
                     let copy_width = frame.width.min(width).max(0) as usize;
                     let copy_height = frame.height.min(height).max(0) as usize;
@@ -452,6 +628,7 @@ impl App {
                         }
                     }
                 }
+                None if blank => {}
                 None => log::warn!("wayland: draw id={id} NO FRAME — rendering transparent pixels"),
             }
         }
@@ -462,16 +639,55 @@ impl App {
         if buffer.attach_to(layer.wl_surface()).is_ok() {
             layer.commit();
             log::debug!("wayland: draw id={id} committed {width}x{height}");
+            if let Some(surface) = self.surfaces.get_mut(&id) {
+                surface.mapped = true;
+            }
         } else {
             log::error!("wayland: draw id={id} buffer attach failed");
         }
     }
 
-    fn hide(&self, id: i32) {
-        if let Some(surface) = self.surfaces.get(&id) {
-            surface.layer.wl_surface().attach(None, 0, 0);
+    fn hide(&mut self, id: i32) {
+        let Some(surface) = self.surfaces.get_mut(&id) else {
+            return;
+        };
+
+        surface.unconfigured_since = None;
+        surface.layer.set_keyboard_interactivity(KeyboardInteractivity::None);
+        if let Ok(region) = Region::new(&self.compositor) {
+            surface.layer.wl_surface().set_input_region(Some(region.wl_region()));
+        }
+
+        if surface.mapped && surface.configured {
+            self.present(id, true);
+        } else {
             surface.layer.commit();
         }
+    }
+
+    fn show(&mut self, id: i32) {
+        let Some(surface) = self.surfaces.get_mut(&id) else {
+            return;
+        };
+
+        surface
+            .layer
+            .set_keyboard_interactivity(keyboard_interactivity(surface.keyboard_mode));
+        if let Ok(region) = Region::new(&self.compositor) {
+            for [x, y, w, h] in &surface.regions {
+                if *w > 0 && *h > 0 {
+                    region.add(*x, *y, *w, *h);
+                }
+            }
+            surface.layer.wl_surface().set_input_region(Some(region.wl_region()));
+        }
+        surface.layer.commit();
+
+        if !surface.configured && surface.unconfigured_since.is_none() {
+            surface.unconfigured_since = Some(Instant::now());
+        }
+
+        self.sync();
     }
 
     fn sync(&mut self) {
@@ -479,6 +695,11 @@ impl App {
             let game = lock(&self.shared.game);
             *game
         };
+
+        let output = self.desired_output();
+        if output.is_some() {
+            self.move_surfaces_to(output);
+        }
 
         let tracked: Vec<i32> = self
             .surfaces
@@ -505,10 +726,15 @@ impl App {
         }
     }
 
-    fn set_regions(&self, id: i32, rects: Vec<[i32; 4]>) {
-        let Some(surface) = self.surfaces.get(&id) else {
+    fn set_regions(&mut self, id: i32, rects: Vec<[i32; 4]>) {
+        let Some(surface) = self.surfaces.get_mut(&id) else {
             return;
         };
+
+        surface.regions = rects.clone();
+        if !surface.visible {
+            return;
+        }
 
         let Ok(region) = Region::new(&self.compositor) else {
             return;
@@ -532,13 +758,11 @@ impl App {
             return;
         };
 
-        let interactivity = match mode {
-            1 => KeyboardInteractivity::Exclusive,
-            2 => KeyboardInteractivity::OnDemand,
-            _ => KeyboardInteractivity::None,
-        };
-
-        surface.layer.set_keyboard_interactivity(interactivity);
+        surface.keyboard_mode = mode;
+        if !surface.visible {
+            return;
+        }
+        surface.layer.set_keyboard_interactivity(keyboard_interactivity(mode));
         surface.layer.commit();
     }
 
@@ -546,36 +770,21 @@ impl App {
         match command {
             Command::Create { id, tracked } => {
                 log::info!("wayland: create layer surface id={id} tracked={tracked}");
-                let surface = self.compositor.create_surface(&self.qh);
-
-                let layer = self.layer_shell.create_layer_surface(
-                    &self.qh,
-                    surface,
-                    Layer::Overlay,
-                    Some("froststrap-overlay"),
-                    None,
-                );
-
-                layer.set_anchor(Anchor::TOP | Anchor::LEFT);
-                layer.set_exclusive_zone(-1);
-                layer.set_keyboard_interactivity(KeyboardInteractivity::None);
-                layer.set_size(1, 1);
-
-                if let Ok(region) = Region::new(&self.compositor) {
-                    layer
-                        .wl_surface()
-                        .set_input_region(Some(region.wl_region()));
-                }
-
-                layer.commit();
+                let output = self.desired_output();
+                let layer = self.new_layer(output.as_ref(), 0, &[]);
 
                 self.surfaces.insert(
                     id,
                     Surface {
                         layer,
+                        output,
+                        keyboard_mode: 0,
+                        regions: Vec::new(),
                         tracked,
                         visible: true,
                         configured: false,
+                        mapped: false,
+                        unconfigured_since: Some(Instant::now()),
                         x: 0,
                         y: 0,
                         width: 1,
@@ -597,7 +806,7 @@ impl App {
                 }
 
                 if visible {
-                    self.sync();
+                    self.show(id);
                 } else {
                     self.hide(id);
                 }
@@ -629,6 +838,18 @@ impl App {
             Command::SetRegions { id, rects } => self.set_regions(id, rects),
             Command::Present(id) => self.draw(id),
             Command::Sync => self.sync(),
+            Command::Focus(reply) => {
+                let _ = reply.send(self.activate_game());
+            }
+            Command::SetCursor(shape) => {
+                let icon = cursor_icon(shape);
+                if icon != self.cursor {
+                    self.cursor = icon;
+                    if let Some(themed) = self.pointer.as_ref() {
+                        let _ = themed.set_cursor(&self.conn, icon);
+                    }
+                }
+            }
             Command::Shutdown => self.signal.stop(),
         }
     }
@@ -640,7 +861,9 @@ fn run(shared: Arc<Shared>, receiver: channel::Channel<Command>) -> Result<(), B
     let qh = event_queue.handle();
 
     let compositor = CompositorState::bind(&globals, &qh)?;
-    let layer_shell = LayerShell::bind(&globals, &qh)?;
+    let layer_shell = LayerShell::bind(&globals, &qh).map_err(|_| {
+        "the compositor does not support wlr-layer-shell (GNOME, for example), so the overlay cannot be shown"
+    })?;
     let shm = Shm::bind(&globals, &qh)?;
     let pool = SlotPool::new(4096, &shm)?;
 
@@ -658,6 +881,11 @@ fn run(shared: Arc<Shared>, receiver: channel::Channel<Command>) -> Result<(), B
         })
         .map_err(|_| "failed to register the command channel")?;
 
+    let toplevel_manager = globals
+        .bind::<ZwlrForeignToplevelManagerV1, _, _>(&qh, 1..=3, ())
+        .map_err(|err| log::warn!("wayland: foreign toplevel tracking unavailable: {err}"))
+        .ok();
+
     let mut app = App {
         registry_state: RegistryState::new(&globals),
         output_state: OutputState::new(&globals, &qh),
@@ -671,9 +899,14 @@ fn run(shared: Arc<Shared>, receiver: channel::Channel<Command>) -> Result<(), B
         qh,
         surfaces: HashMap::new(),
         pointer: None,
+        cursor: CursorIcon::Default,
+        conn: conn.clone(),
         keyboard: None,
         keyboard_surface: None,
         modifiers: 0,
+        toplevel_manager,
+        toplevels: HashMap::new(),
+        game_output: None,
     };
 
     event_loop.run(None, &mut app, |_| {})?;

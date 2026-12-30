@@ -58,8 +58,13 @@ namespace Froststrap.UI.Elements.Controls
             PointerPressed += OnPointerPressed;
         }
 
-        private void OnPointerPressed(object? sender, PointerPressedEventArgs e) =>
-            TitleBarDrag.HandlePointerPressed(TopLevel.GetTopLevel(this) as Window, e);
+        public bool MovesWindow { get; set; } = true;
+
+        private void OnPointerPressed(object? sender, PointerPressedEventArgs e)
+        {
+            if (MovesWindow)
+                TitleBarDrag.HandlePointerPressed(TopLevel.GetTopLevel(this) as Window, e);
+        }
 
         protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
         {

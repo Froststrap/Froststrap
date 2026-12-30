@@ -1002,6 +1002,7 @@ dependencies = [
  "logger",
  "smithay-client-toolkit",
  "tinyjson",
+ "wayland-protocols-wlr",
  "zbus",
 ]
 

@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-use super::{GameInfo, SoberRect, WindowTracker};
+use super::{GameInfo, SoberRect, WindowTracker, is_game};
 use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::os::unix::net::UnixStream;
@@ -10,8 +10,6 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tinyjson::JsonValue;
-
-const SOBER_CLASS: &str = "org.vinegarhq.Sober";
 
 const MONITORS_TTL: Duration = Duration::from_secs(1);
 
@@ -60,7 +58,7 @@ fn text(value: &JsonValue) -> Option<&str> {
     value.get::<String>().map(|s| s.as_str())
 }
 
-fn rect_for(client: &JsonValue, monitors: &[JsonValue]) -> Option<SoberRect> {
+fn rect_for(client: &JsonValue, monitors: &[JsonValue]) -> Option<(SoberRect, Option<String>)> {
     let monitor_id = int(field(client, "monitor")?)?;
     let workspace_id = int(field(field(client, "workspace")?, "id")?)?;
     let monitor = monitors
@@ -76,17 +74,21 @@ fn rect_for(client: &JsonValue, monitors: &[JsonValue]) -> Option<SoberRect> {
     let at = array(field(client, "at")?)?;
     let size = array(field(client, "size")?)?;
 
-    Some(SoberRect {
+    let rect = SoberRect {
         monitor: monitor_id,
         x: (int(at.first()?)? - monitor_x) as i32,
         y: (int(at.get(1)?)? - monitor_y) as i32,
         width: int(size.first()?)? as i32,
         height: int(size.get(1)?)? as i32,
-    })
+    };
+
+    Some((rect, field(monitor, "name").and_then(text).map(str::to_owned)))
 }
 
-fn is_sober(client: &JsonValue) -> bool {
-    text(field(client, "class").unwrap_or(&JsonValue::Null)) == Some(SOBER_CLASS)
+fn is_game_client(client: &JsonValue) -> bool {
+    let class = field(client, "class").and_then(text).unwrap_or_default();
+    let title = field(client, "title").and_then(text).unwrap_or_default();
+    is_game(class, title)
 }
 
 fn monitors() -> Option<Arc<Vec<JsonValue>>> {
@@ -114,7 +116,7 @@ fn game_info() -> GameInfo {
     let monitors = monitors();
 
     let active = request("j/activewindow")
-        .map(|value| text(field(&value, "class").unwrap_or(&JsonValue::Null)) == Some(SOBER_CLASS))
+        .map(|value| is_game_client(&value))
         .unwrap_or(false);
 
     let Some(list) = array(&clients) else {
@@ -125,7 +127,7 @@ fn game_info() -> GameInfo {
     let mut best_area = -1i64;
 
     for client in list {
-        if !is_sober(client) {
+        if !is_game_client(client) {
             continue;
         }
 
@@ -135,13 +137,15 @@ fn game_info() -> GameInfo {
 
         let hidden = field(client, "hidden").and_then(flag) == Some(true);
         let fullscreen = field(client, "fullscreen").and_then(int).unwrap_or(0) > 0;
-        let rect = monitors
+        let placement = monitors
             .as_deref()
             .and_then(|monitors| rect_for(client, monitors))
-            .filter(|rect| rect.width > 0 && rect.height > 0);
+            .filter(|(rect, _)| rect.width > 0 && rect.height > 0);
+        let rect = placement.as_ref().map(|(rect, _)| *rect);
 
         let candidate = GameInfo {
             rect,
+            output: placement.and_then(|(_, name)| name),
             present: true,
             visible: !hidden && rect.is_some(),
             foreground: active && !hidden,
@@ -160,7 +164,16 @@ fn game_info() -> GameInfo {
 }
 
 fn focus_game() -> bool {
-    exchange(b"dispatch focuswindow class:org.vinegarhq.Sober")
+    let Some(address) = request("j/clients").and_then(|clients| {
+        array(&clients)?
+            .iter()
+            .find(|client| is_game_client(client))
+            .and_then(|client| field(client, "address").and_then(text).map(str::to_owned))
+    }) else {
+        return false;
+    };
+
+    exchange(format!("dispatch focuswindow address:{address}").as_bytes())
         .map(|reply| reply.trim().eq_ignore_ascii_case("ok") || reply.is_empty())
         .unwrap_or(false)
 }

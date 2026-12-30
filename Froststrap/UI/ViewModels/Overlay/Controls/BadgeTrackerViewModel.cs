@@ -100,7 +100,7 @@ namespace Froststrap.UI.ViewModels.Overlay.Controls
 
         public bool ShowSummary => !IsConfirming && !_isRemoving;
 
-        public bool ShowEmptyState => !IsBusy && !Badges.Any();
+        public bool ShowEmptyState => !IsBusy && Badges.Count == 0;
 
         public string EmptyText => InGame
             ? Strings.Menu_Overlay_Badges_Empty

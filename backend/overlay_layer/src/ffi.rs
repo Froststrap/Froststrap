@@ -84,6 +84,13 @@ pub extern "C" fn overlay_set_rect(id: i32, x: i32, y: i32, width: i32, height: 
 }
 
 #[unsafe(no_mangle)]
+pub extern "C" fn overlay_set_cursor(shape: i32) {
+    if let Some(backend) = slot().as_ref() {
+        backend.overlay.set_cursor(shape);
+    }
+}
+
+#[unsafe(no_mangle)]
 pub extern "C" fn overlay_set_keyboard(id: i32, mode: i32) {
     if let Some(backend) = slot().as_ref() {
         backend.overlay.set_keyboard(id, mode);

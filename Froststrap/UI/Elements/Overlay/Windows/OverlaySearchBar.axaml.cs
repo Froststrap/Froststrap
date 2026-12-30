@@ -7,6 +7,7 @@ using Avalonia.Animation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Media.Transformation;
 using Avalonia.Threading;
 
@@ -78,6 +79,9 @@ namespace Froststrap.UI.Elements.Overlay
             DataContext = _viewModel;
 
             InitializeComponent();
+
+            if (OperatingSystem.IsLinux())
+                Scrim.Background = new SolidColorBrush(Color.FromArgb(0xCC, 0, 0, 0));
 
             _viewModel.CloseRequested += OnCloseRequested;
             _viewModel.FocusInputRequested += OnFocusInputRequested;

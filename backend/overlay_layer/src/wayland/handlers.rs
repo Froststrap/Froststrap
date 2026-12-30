@@ -16,7 +16,7 @@ use smithay_client_toolkit::{
     seat::{
         Capability, SeatHandler, SeatState,
         keyboard::{KeyEvent, KeyboardHandler, Modifiers},
-        pointer::{CursorIcon, PointerEvent, PointerEventKind, PointerHandler, ThemeSpec},
+        pointer::{PointerEvent, PointerEventKind, PointerHandler, ThemeSpec},
     },
     shell::{
         WaylandSurface,
@@ -128,6 +128,7 @@ impl OutputHandler for App {
         _qh: &QueueHandle<Self>,
         _output: wl_output::WlOutput,
     ) {
+        self.update_toplevel_game();
     }
 
     fn update_output(
@@ -136,6 +137,7 @@ impl OutputHandler for App {
         _qh: &QueueHandle<Self>,
         _output: wl_output::WlOutput,
     ) {
+        self.update_toplevel_game();
     }
 
     fn output_destroyed(
@@ -171,6 +173,7 @@ impl LayerShellHandler for App {
         };
 
         surface.configured = true;
+        surface.unconfigured_since = None;
         log::info!("wayland: surface id={id} configured {}x{}", surface.width, surface.height);
         self.draw(id);
     }
@@ -336,7 +339,7 @@ impl PointerHandler for App {
                     out.kind = 0;
 
                     if let Some(themed) = self.pointer.as_ref() {
-                        let _ = themed.set_cursor(_conn, CursorIcon::Default);
+                        let _ = themed.set_cursor(_conn, self.cursor);
                     }
                 }
                 PointerEventKind::Leave { .. } => out.kind = 1,

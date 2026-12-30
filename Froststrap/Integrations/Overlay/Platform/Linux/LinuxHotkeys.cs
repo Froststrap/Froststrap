@@ -260,7 +260,9 @@ internal static class LinuxHotkeys
 
         try
         {
-            if (LinuxOverlay.PortalRegister(id, $"froststrap-{id}", description, trigger))
+            string shortcutId = $"froststrap-{id}-{trigger.ToUpperInvariant().Replace('+', '-')}";
+
+            if (LinuxOverlay.PortalRegister(id, shortcutId, description, trigger))
             {
                 App.Logger.Info($"{description} hotkey is {OverlayHotkey.Describe(modifiers, key)} (portal)");
                 return true;
@@ -303,7 +305,7 @@ internal static class LinuxHotkeys
     private static string KeyName(Key key)
     {
         if (key >= Key.A && key <= Key.Z)
-            return ((char)('A' + (key - Key.A))).ToString();
+            return ((char)('a' + (key - Key.A))).ToString();
 
         if (key >= Key.D0 && key <= Key.D9)
             return ((char)('0' + (key - Key.D0))).ToString();
@@ -313,33 +315,33 @@ internal static class LinuxHotkeys
 
         return key switch
         {
-            Key.Escape => "ESC",
-            Key.Back => "BACKSPACE",
-            Key.Tab => "TAB",
-            Key.Enter => "ENTER",
-            Key.Space => "SPACE",
-            Key.Home => "HOME",
-            Key.End => "END",
-            Key.PageUp => "PAGEUP",
-            Key.PageDown => "PAGEDOWN",
-            Key.Insert => "INSERT",
-            Key.Delete => "DELETE",
-            Key.Left => "LEFT",
-            Key.Right => "RIGHT",
-            Key.Up => "UP",
-            Key.Down => "DOWN",
-            Key.OemMinus => "MINUS",
-            Key.OemPlus => "EQUAL",
-            Key.OemComma => "COMMA",
-            Key.OemPeriod => "PERIOD",
-            Key.OemQuestion => "SLASH",
-            Key.OemSemicolon => "SEMICOLON",
-            Key.OemQuotes => "APOSTROPHE",
-            Key.OemOpenBrackets => "BRACKETLEFT",
-            Key.OemCloseBrackets => "BRACKETRIGHT",
-            Key.OemPipe => "BACKSLASH",
-            Key.OemBackslash => "BACKSLASH",
-            Key.OemTilde => "GRAVE",
+            Key.Escape => "Escape",
+            Key.Back => "BackSpace",
+            Key.Tab => "Tab",
+            Key.Enter => "Return",
+            Key.Space => "space",
+            Key.Home => "Home",
+            Key.End => "End",
+            Key.PageUp => "Page_Up",
+            Key.PageDown => "Page_Down",
+            Key.Insert => "Insert",
+            Key.Delete => "Delete",
+            Key.Left => "Left",
+            Key.Right => "Right",
+            Key.Up => "Up",
+            Key.Down => "Down",
+            Key.OemMinus => "minus",
+            Key.OemPlus => "equal",
+            Key.OemComma => "comma",
+            Key.OemPeriod => "period",
+            Key.OemQuestion => "slash",
+            Key.OemSemicolon => "semicolon",
+            Key.OemQuotes => "apostrophe",
+            Key.OemOpenBrackets => "bracketleft",
+            Key.OemCloseBrackets => "bracketright",
+            Key.OemPipe => "backslash",
+            Key.OemBackslash => "backslash",
+            Key.OemTilde => "grave",
             _ => string.Empty
         };
     }

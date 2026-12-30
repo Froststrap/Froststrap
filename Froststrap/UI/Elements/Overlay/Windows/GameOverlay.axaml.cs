@@ -129,6 +129,9 @@ namespace Froststrap.UI.Elements.Overlay
 
             InitializeComponent();
 
+            if (OperatingSystem.IsLinux())
+                Scrim.Background = new SolidColorBrush(Color.FromArgb(0xCC, 0, 0, 0));
+
             _viewModel.PanelOpened += OnPanelOpened;
 
             Deactivated += OnDeactivated;
@@ -701,7 +704,7 @@ namespace Froststrap.UI.Elements.Overlay
 
             if (vertical)
             {
-                double maxDockHeight = Math.Max(1, Bounds.Height - (windowMargin * 2));
+                double maxDockHeight = Math.Max(1, Scrim.Bounds.Height - (windowMargin * 2));
                 double naturalDockHeight = contentHeight + dockPadding + 2;
                 bool needsScroll = naturalDockHeight > maxDockHeight + 0.5;
 
@@ -733,7 +736,7 @@ namespace Froststrap.UI.Elements.Overlay
             }
             else
             {
-                double maxDockWidth = Math.Max(1, Bounds.Width - (windowMargin * 2));
+                double maxDockWidth = Math.Max(1, Scrim.Bounds.Width - (windowMargin * 2));
                 double naturalDockWidth = contentWidth + dockPadding + 2;
                 bool needsScroll = naturalDockWidth > maxDockWidth + 0.5;
 
@@ -851,8 +854,8 @@ namespace Froststrap.UI.Elements.Overlay
 
         private OverlayDockPosition NearestDockEdge(Point point)
         {
-            double width = Math.Max(1, Bounds.Width);
-            double height = Math.Max(1, Bounds.Height);
+            double width = Math.Max(1, Scrim.Bounds.Width);
+            double height = Math.Max(1, Scrim.Bounds.Height);
 
             double left = point.X / width;
             double right = (width - point.X) / width;
