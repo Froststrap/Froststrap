@@ -82,7 +82,7 @@ namespace Froststrap.UI.Elements.Overlay
                 return new Point(screen.X, screen.Y);
             }
 
-            return Content is Visual visual ? e.GetPosition(visual) : e.GetPosition(this);
+            return e.GetPosition(TopLevel.GetTopLevel(e.Source as Visual) ?? this);
         }
 
         public KeyOverlay()

@@ -284,6 +284,18 @@ internal partial class InternalOverlay
     [LibraryImport("froststrap_overlay_layer", EntryPoint = "overlay_set_rect")]
     public static partial void SetRect(int id, int x, int y, int width, int height);
 
+    [LibraryImport("froststrap_overlay_layer", EntryPoint = "overlay_wl_display")]
+    public static partial nuint WlDisplay();
+
+    [LibraryImport("froststrap_overlay_layer", EntryPoint = "overlay_surface_info")]
+    public static partial int SurfaceInfo(int id, out LinuxOverlay.SurfaceInfo info);
+
+    [LibraryImport("froststrap_overlay_layer", EntryPoint = "overlay_poke")]
+    public static partial void Poke(int id);
+
+    [LibraryImport("froststrap_overlay_layer", EntryPoint = "overlay_set_external")]
+    public static partial void SetExternal(int id, int external);
+
     [LibraryImport("froststrap_overlay_layer", EntryPoint = "overlay_set_cursor")]
     public static partial void SetCursor(int shape);
 
@@ -383,6 +395,24 @@ public class LinuxOverlay
     }
 
     public static int KeyStateSize => Marshal.SizeOf<KeyState>();
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct SurfaceInfo
+    {
+        public ulong Surface;
+        public uint Generation;
+        public int Configured;
+        public int Width;
+        public int Height;
+    }
+
+    public static IntPtr WlDisplay() => (IntPtr)InternalOverlay.WlDisplay();
+
+    public static bool TryGetSurfaceInfo(int id, out SurfaceInfo info) => InternalOverlay.SurfaceInfo(id, out info) == 1;
+
+    public static void Poke(int id) => InternalOverlay.Poke(id);
+
+    public static void SetExternal(int id, bool external) => InternalOverlay.SetExternal(id, external ? 1 : 0);
 
     public static bool Init() => InternalOverlay.Init() == 0;
 

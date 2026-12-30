@@ -20,7 +20,7 @@ use smithay_client_toolkit::{
         calloop::{EventLoop, LoopSignal, channel},
         calloop_wayland_source::WaylandSource,
         client::{
-            Connection, QueueHandle,
+            Connection, Proxy, QueueHandle,
             backend::ObjectId,
             globals::registry_queue_init,
             protocol::{wl_keyboard, wl_output::WlOutput, wl_shm, wl_surface},
@@ -143,6 +143,18 @@ struct Shared {
     game: Mutex<GameState>,
     game_output_name: Mutex<Option<String>>,
     ipc_tracking: AtomicBool,
+    display: std::sync::atomic::AtomicUsize,
+    surface_info: Mutex<HashMap<i32, SurfaceInfo>>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+pub struct SurfaceInfo {
+    pub surface: u64,
+    pub generation: u32,
+    pub configured: i32,
+    pub width: i32,
+    pub height: i32,
 }
 
 enum Command {
@@ -156,6 +168,7 @@ enum Command {
     Sync,
     Focus(mpsc::Sender<bool>),
     SetCursor(i32),
+    SetExternal { id: i32, external: bool },
     Shutdown,
 }
 
@@ -176,6 +189,8 @@ impl Overlay {
             game: Mutex::new(GameState::default()),
             game_output_name: Mutex::new(None),
             ipc_tracking: AtomicBool::new(false),
+            display: std::sync::atomic::AtomicUsize::new(0),
+            surface_info: Mutex::new(HashMap::new()),
         });
         let (sender, receiver) = channel::channel::<Command>();
         let stop = Arc::new(AtomicBool::new(false));
@@ -229,6 +244,18 @@ impl Overlay {
         });
     }
 
+    pub fn display_ptr(&self) -> usize {
+        self.shared.display.load(Ordering::Acquire)
+    }
+
+    pub fn surface_info(&self, id: i32) -> Option<SurfaceInfo> {
+        lock(&self.shared.surface_info).get(&id).copied()
+    }
+
+    pub fn set_external(&self, id: i32, external: bool) {
+        let _ = self.sender.send(Command::SetExternal { id, external });
+    }
+
     pub fn set_cursor(&self, shape: i32) {
         let _ = self.sender.send(Command::SetCursor(shape));
     }
@@ -276,6 +303,10 @@ impl Overlay {
             }
         }
 
+        let _ = self.sender.send(Command::Present(id));
+    }
+
+    pub fn poke(&self, id: i32) {
         let _ = self.sender.send(Command::Present(id));
     }
 
@@ -358,6 +389,7 @@ fn poll_game(shared: Arc<Shared>, sender: channel::Sender<Command>, stop: Arc<At
 }
 
 const CONFIGURE_TIMEOUT: Duration = Duration::from_millis(750);
+const RETIRED_LIFETIME: Duration = Duration::from_secs(2);
 
 struct Surface {
     layer: LayerSurface,
@@ -369,6 +401,8 @@ struct Surface {
     configured: bool,
     mapped: bool,
     unconfigured_since: Option<Instant>,
+    external: bool,
+    generation: u32,
     x: i32,
     y: i32,
     width: i32,
@@ -422,6 +456,7 @@ struct App {
     keyboard_surface: Option<i32>,
     modifiers: u32,
     toplevel_manager: Option<ZwlrForeignToplevelManagerV1>,
+    retired: Vec<(Instant, LayerSurface)>,
     toplevels: HashMap<ObjectId, toplevels::Toplevel>,
     game_output: Option<WlOutput>,
 }
@@ -534,15 +569,41 @@ impl App {
             configured: false,
             mapped: false,
             unconfigured_since: old.visible.then(Instant::now),
+            external: old.external,
+            generation: old.generation.wrapping_add(1),
             x: 0,
             y: 0,
             width: 1,
             height: 1,
         };
         surface.set_geometry(old.x, old.y, old.width, old.height);
-        drop(old);
+
+        if old.external {
+            old.layer.wl_surface().attach(None, 0, 0);
+            old.layer.commit();
+            self.retired.push((Instant::now(), old.layer));
+        } else {
+            drop(old);
+        }
 
         self.surfaces.insert(id, surface);
+    }
+
+    fn publish(&self) {
+        let mut info = lock(&self.shared.surface_info);
+        info.clear();
+        for (id, surface) in &self.surfaces {
+            info.insert(
+                *id,
+                SurfaceInfo {
+                    surface: surface.layer.wl_surface().id().as_ptr() as u64,
+                    generation: surface.generation,
+                    configured: surface.configured as i32,
+                    width: surface.width,
+                    height: surface.height,
+                },
+            );
+        }
     }
 
     fn surface_id(&self, surface: &wl_surface::WlSurface) -> Option<i32> {
@@ -586,6 +647,10 @@ impl App {
                 } else {
                     log::trace!("wayland: draw id={id} skipped — not configured yet");
                 }
+                return;
+            }
+
+            if surface.external {
                 return;
             }
         }
@@ -658,7 +723,7 @@ impl App {
             surface.layer.wl_surface().set_input_region(Some(region.wl_region()));
         }
 
-        if surface.mapped && surface.configured {
+        if surface.mapped && surface.configured && !surface.external {
             self.present(id, true);
         } else {
             surface.layer.commit();
@@ -785,6 +850,8 @@ impl App {
                         configured: false,
                         mapped: false,
                         unconfigured_since: Some(Instant::now()),
+                        external: false,
+                        generation: 0,
                         x: 0,
                         y: 0,
                         width: 1,
@@ -796,7 +863,13 @@ impl App {
             }
             Command::Destroy(id) => {
                 log::info!("wayland: destroy layer surface id={id}");
-                self.surfaces.remove(&id);
+                if let Some(old) = self.surfaces.remove(&id)
+                    && old.external
+                {
+                    old.layer.wl_surface().attach(None, 0, 0);
+                    old.layer.commit();
+                    self.retired.push((Instant::now(), old.layer));
+                }
                 lock(&self.shared.frames).remove(&id);
             }
             Command::SetVisible { id, visible } => {
@@ -850,8 +923,18 @@ impl App {
                     }
                 }
             }
+            Command::SetExternal { id, external } => {
+                if let Some(surface) = self.surfaces.get_mut(&id) {
+                    surface.external = external;
+                }
+                self.sync();
+            }
             Command::Shutdown => self.signal.stop(),
         }
+
+        self.retired
+            .retain(|(since, _)| since.elapsed() < RETIRED_LIFETIME);
+        self.publish();
     }
 }
 
@@ -859,6 +942,10 @@ fn run(shared: Arc<Shared>, receiver: channel::Channel<Command>) -> Result<(), B
     let conn = Connection::connect_to_env()?;
     let (globals, event_queue) = registry_queue_init(&conn)?;
     let qh = event_queue.handle();
+
+    shared
+        .display
+        .store(conn.backend().display_ptr() as usize, Ordering::Release);
 
     let compositor = CompositorState::bind(&globals, &qh)?;
     let layer_shell = LayerShell::bind(&globals, &qh).map_err(|_| {
@@ -905,6 +992,7 @@ fn run(shared: Arc<Shared>, receiver: channel::Channel<Command>) -> Result<(), B
         keyboard_surface: None,
         modifiers: 0,
         toplevel_manager,
+        retired: Vec::new(),
         toplevels: HashMap::new(),
         game_output: None,
     };

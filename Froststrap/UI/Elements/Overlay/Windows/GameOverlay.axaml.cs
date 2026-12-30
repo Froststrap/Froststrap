@@ -1151,14 +1151,15 @@ namespace Froststrap.UI.Elements.Overlay
             }
 
             var regions = new List<OverlayRegion>();
-            double scaling = RenderScaling > 0 ? RenderScaling : 1;
+            TopLevel surface = TopLevel.GetTopLevel(PanelSurface) ?? this;
+            double scaling = surface.RenderScaling > 0 ? surface.RenderScaling : 1;
 
             foreach (var child in PanelSurface.Children)
             {
                 if (child is not OverlayPanel { IsPinned: true, IsVisible: true } panel)
                     continue;
 
-                Point? topLeft = panel.TranslatePoint(default, this);
+                Point? topLeft = panel.TranslatePoint(default, surface);
                 if (topLeft is null)
                     continue;
 

@@ -176,6 +176,7 @@ impl LayerShellHandler for App {
         surface.unconfigured_since = None;
         log::info!("wayland: surface id={id} configured {}x{}", surface.width, surface.height);
         self.draw(id);
+        self.publish();
     }
 }
 

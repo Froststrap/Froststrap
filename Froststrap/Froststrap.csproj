@@ -25,6 +25,9 @@ SPDX-License-Identifier: MPL-2.0
     <Copyright>Copyright © Froststrap</Copyright>
     <RootNamespace>Froststrap</RootNamespace>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsPackable>false</IsPackable>
+    <AvaloniaAccessUnstablePrivateApis>true</AvaloniaAccessUnstablePrivateApis>
+    <NoWarn>$(NoWarn);AVA3001</NoWarn>
     <NeutralLanguage>en</NeutralLanguage>
     <Description>A Fishstrap fork</Description>
     <ApplicationIcon>../build/win.ico</ApplicationIcon>

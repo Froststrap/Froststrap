@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Froststrap
+﻿// SPDX-FileCopyrightText: 2026 Froststrap
 //
 // SPDX-License-Identifier: MPL-2.0
 
@@ -46,8 +46,8 @@ namespace Froststrap.Integrations.Overlay.Platform
         public FriendPresence Friends { get; }
         public int ProcessId { get; }
 
-        private readonly Dictionary<Window, LinuxOverlaySurface> _surfaces = [];
-        private readonly Dictionary<int, LinuxOverlaySurface> _byId = [];
+        private readonly Dictionary<Window, ILinuxOverlaySurface> _surfaces = [];
+        private readonly Dictionary<int, ILinuxOverlaySurface> _byId = [];
         private readonly HashSet<Window> _visibleWindows = [];
         private readonly Dictionary<int, DateTime> _lastFrame = [];
         private readonly HashSet<Window> _hiddenByGame = [];
@@ -287,7 +287,7 @@ namespace Froststrap.Integrations.Overlay.Platform
             {
                 var e = Marshal.PtrToStructure<LinuxOverlay.InputEvent>(_eventBuffer + (i * EventSize));
 
-                if (_byId.TryGetValue(e.Surface, out LinuxOverlaySurface? surface))
+                if (_byId.TryGetValue(e.Surface, out ILinuxOverlaySurface? surface))
                     surface.Handle(e);
             }
         }
@@ -299,7 +299,7 @@ namespace Froststrap.Integrations.Overlay.Platform
 
             var now = DateTime.UtcNow;
 
-            foreach (LinuxOverlaySurface surface in _surfaces.Values)
+            foreach (ILinuxOverlaySurface surface in _surfaces.Values)
             {
                 bool visible = _visibleWindows.Contains(surface.Window);
 
@@ -323,14 +323,14 @@ namespace Froststrap.Integrations.Overlay.Platform
             }
         }
 
-        private (int Width, int Height) SurfaceSize(LinuxOverlaySurface surface)
+        private static (int Width, int Height) SurfaceSize(ILinuxOverlaySurface surface)
         {
             Window window = surface.Window;
 
             if (surface.Tracked)
                 return ((int)Math.Ceiling(window.Width), (int)Math.Ceiling(window.Height));
 
-            Size measured = MeasureRendered(window);
+            Size measured = MeasureContent(window, surface.Content);
             int width = (int)Math.Ceiling(measured.Width);
             int height = (int)Math.Ceiling(measured.Height);
 
@@ -340,11 +340,11 @@ namespace Froststrap.Integrations.Overlay.Platform
             return (width, height);
         }
 
-        private void OnSurfaceFocus(LinuxOverlaySurface surface)
+        private void OnSurfaceFocus(ILinuxOverlaySurface surface)
         {
             _focused = surface.Window;
 
-            foreach (LinuxOverlaySurface other in _surfaces.Values)
+            foreach (ILinuxOverlaySurface other in _surfaces.Values)
                 LinuxOverlay.SetKeyboard(other.Id, other.Id == surface.Id ? 1 : 0);
         }
 
@@ -352,7 +352,7 @@ namespace Froststrap.Integrations.Overlay.Platform
 
         public void ShowRendered(Window window)
         {
-            if (!_surfaces.TryGetValue(window, out LinuxOverlaySurface? surface))
+            if (!_surfaces.TryGetValue(window, out ILinuxOverlaySurface? surface))
                 return;
 
             _visibleWindows.Add(window);
@@ -363,7 +363,7 @@ namespace Froststrap.Integrations.Overlay.Platform
 
         public void HideRendered(Window window)
         {
-            if (!_surfaces.TryGetValue(window, out LinuxOverlaySurface? surface))
+            if (!_surfaces.TryGetValue(window, out ILinuxOverlaySurface? surface))
                 return;
 
             _visibleWindows.Remove(window);
@@ -401,16 +401,19 @@ namespace Froststrap.Integrations.Overlay.Platform
 
         public void FocusRendered(Window window)
         {
-            if (_surfaces.TryGetValue(window, out LinuxOverlaySurface? surface))
+            if (_surfaces.TryGetValue(window, out ILinuxOverlaySurface? surface))
                 OnSurfaceFocus(surface);
         }
 
-        public Size MeasureRendered(Window window)
+        public Size MeasureRendered(Window window) =>
+            MeasureContent(window, _surfaces.TryGetValue(window, out ILinuxOverlaySurface? surface) ? surface.Content : window.Content as Control);
+
+        private static Size MeasureContent(Window window, Control? content)
         {
             window.ApplyStyling();
             window.ApplyTemplate();
 
-            if (window.Content is Control content)
+            if (content is not null)
             {
                 content.Measure(Size.Infinity);
                 Size desired = content.DesiredSize;
@@ -492,12 +495,19 @@ namespace Froststrap.Integrations.Overlay.Platform
 
             int id = LinuxOverlay.CreateSurface(tracked);
 
-            var surface = new LinuxOverlaySurface(id, window, content)
-            {
-                Tracked = tracked,
-                PreferTextInput = textInput,
-                FocusRequested = OnSurfaceFocus
-            };
+            ILinuxOverlaySurface surface = LinuxGpu.Instance is { } gpu
+                ? new LinuxGpuOverlaySurface(id, window, content, gpu)
+                {
+                    Tracked = tracked,
+                    PreferTextInput = textInput,
+                    FocusRequested = OnSurfaceFocus
+                }
+                : new LinuxOverlaySurface(id, window, content)
+                {
+                    Tracked = tracked,
+                    PreferTextInput = textInput,
+                    FocusRequested = OnSurfaceFocus
+                };
 
             _surfaces[window] = surface;
             _byId[id] = surface;
@@ -509,7 +519,7 @@ namespace Froststrap.Integrations.Overlay.Platform
 
         public void ReleaseOverlayWindow(Window window)
         {
-            if (!_surfaces.Remove(window, out LinuxOverlaySurface? surface))
+            if (!_surfaces.Remove(window, out ILinuxOverlaySurface? surface))
                 return;
 
             _byId.Remove(surface.Id);
@@ -519,15 +529,15 @@ namespace Froststrap.Integrations.Overlay.Platform
             if (ReferenceEquals(_focused, window))
                 _focused = null;
 
-            LinuxOverlay.DestroySurface(surface.Id);
             surface.Dispose();
+            LinuxOverlay.DestroySurface(surface.Id);
         }
 
         public void SetWindowCloaked(Window window, bool cloaked) { }
 
         public void SetClickThrough(Window window, bool clickThrough)
         {
-            if (!_surfaces.TryGetValue(window, out LinuxOverlaySurface? surface))
+            if (!_surfaces.TryGetValue(window, out ILinuxOverlaySurface? surface))
                 return;
 
             LinuxOverlay.SetRegions(surface.Id, clickThrough ? [] : FullRegion);
@@ -535,7 +545,7 @@ namespace Froststrap.Integrations.Overlay.Platform
 
         public void SetOverlayRegion(Window window, IReadOnlyList<OverlayRegion> regions)
         {
-            if (!_surfaces.TryGetValue(window, out LinuxOverlaySurface? surface))
+            if (!_surfaces.TryGetValue(window, out ILinuxOverlaySurface? surface))
                 return;
 
             var rects = new int[regions.Count * 4];
@@ -554,7 +564,7 @@ namespace Froststrap.Integrations.Overlay.Platform
 
         public void ClearOverlayRegion(Window window)
         {
-            if (_surfaces.TryGetValue(window, out LinuxOverlaySurface? surface))
+            if (_surfaces.TryGetValue(window, out ILinuxOverlaySurface? surface))
                 LinuxOverlay.SetRegions(surface.Id, FullRegion);
         }
 
@@ -604,10 +614,10 @@ namespace Froststrap.Integrations.Overlay.Platform
             _window?.Dispose();
             _window = null;
 
-            foreach (LinuxOverlaySurface surface in _surfaces.Values)
+            foreach (ILinuxOverlaySurface surface in _surfaces.Values)
             {
-                LinuxOverlay.DestroySurface(surface.Id);
                 surface.Dispose();
+                LinuxOverlay.DestroySurface(surface.Id);
             }
 
             _surfaces.Clear();

@@ -19,7 +19,7 @@ using System.Text;
 
 namespace Froststrap.Integrations.Overlay.Platform.Linux
 {
-    internal sealed class LinuxOverlaySurface : IDisposable
+    internal sealed class LinuxOverlaySurface : ILinuxOverlaySurface
     {
         private readonly Window _window;
         private readonly Control _root;
@@ -47,11 +47,13 @@ namespace Froststrap.Integrations.Overlay.Platform.Linux
 
         public Window Window => _window;
 
+        public Control Content => _root;
+
         public bool Tracked { get; init; }
 
         public bool PreferTextInput { get; init; }
 
-        public Action<LinuxOverlaySurface>? FocusRequested { get; set; }
+        public Action<ILinuxOverlaySurface>? FocusRequested { get; set; }
 
         public void Render(int width, int height)
         {
@@ -221,7 +223,9 @@ namespace Froststrap.Integrations.Overlay.Platform.Linux
 
         private static int _cursorShape = -1;
 
-        private static void UpdateCursor(Visual? visual)
+        internal static void ResetCursor() => UpdateCursor(null);
+
+        internal static void UpdateCursor(Visual? visual)
         {
             Cursor? cursor = null;
             for (Visual? current = visual; current is not null && cursor is null; current = current.GetVisualParent())
@@ -573,7 +577,7 @@ namespace Froststrap.Integrations.Overlay.Platform.Linux
             return result;
         }
 
-        private static Key MapKey(uint code) => code switch
+        internal static Key MapKey(uint code) => code switch
         {
             0xFF1B => Key.Escape,
             0xFF0D => Key.Enter,
@@ -596,7 +600,7 @@ namespace Froststrap.Integrations.Overlay.Platform.Linux
             _ => Key.None
         };
 
-        private static string Decode(byte[]? bytes)
+        internal static string Decode(byte[]? bytes)
         {
             if (bytes is null)
                 return String.Empty;
