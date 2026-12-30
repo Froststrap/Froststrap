@@ -51,7 +51,7 @@ impl App {
         });
 
         if down {
-            if let Some(text) = &event.utf8 {
+            if let Some(text) = event.utf8.as_ref().filter(|text| !text.chars().any(char::is_control)) {
                 let bytes = text.as_bytes();
                 let length = bytes.len().min(31);
 
@@ -223,7 +223,16 @@ impl SeatHandler for App {
         }
 
         if capability == Capability::Keyboard && self.keyboard.is_none() {
-            self.keyboard = self.seat_state.get_keyboard(qh, &seat, None).ok();
+            self.keyboard = self
+                .seat_state
+                .get_keyboard_with_repeat(
+                    qh,
+                    &seat,
+                    None,
+                    self.loop_handle.clone(),
+                    Box::new(|app: &mut App, _keyboard, event| app.push_key(&event, true)),
+                )
+                .ok();
         }
     }
 

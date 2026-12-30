@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Froststrap
+﻿// SPDX-FileCopyrightText: 2026 Froststrap
 //
 // SPDX-License-Identifier: MPL-2.0
 
@@ -610,7 +610,12 @@ namespace Froststrap.Integrations.Overlay.Platform.Linux
             if (length < 0)
                 length = bytes.Length;
 
-            return length == 0 ? String.Empty : Encoding.UTF8.GetString(bytes, 0, length);
+            if (length == 0)
+                return String.Empty;
+
+            string text = Encoding.UTF8.GetString(bytes, 0, length);
+
+            return text.Any(Char.IsControl) ? new string([.. text.Where(c => !Char.IsControl(c))]) : text;
         }
 
         public void Dispose()

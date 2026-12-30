@@ -17,7 +17,7 @@ use smithay_client_toolkit::{
     compositor::{CompositorState, Region},
     output::OutputState,
     reexports::{
-        calloop::{EventLoop, LoopSignal, channel},
+        calloop::{self, EventLoop, LoopSignal, channel},
         calloop_wayland_source::WaylandSource,
         client::{
             Connection, Proxy, QueueHandle,
@@ -447,6 +447,7 @@ struct App {
     pool: SlotPool,
     shared: Arc<Shared>,
     signal: LoopSignal,
+    loop_handle: calloop::LoopHandle<'static, App>,
     qh: QueueHandle<App>,
     surfaces: HashMap<i32, Surface>,
     pointer: Option<ThemedPointer>,
@@ -983,6 +984,7 @@ fn run(shared: Arc<Shared>, receiver: channel::Channel<Command>) -> Result<(), B
         pool,
         shared,
         signal: event_loop.get_signal(),
+        loop_handle: handle.clone(),
         qh,
         surfaces: HashMap::new(),
         pointer: None,
