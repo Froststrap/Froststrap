@@ -118,7 +118,7 @@ SPDX-License-Identifier: MPL-2.0
 
   <ItemGroup>
     <ProjectReference Include="../FluentAvalonia/FluentAvalonia.csproj" />
-    <ProjectReference Include="../backend/velopack/src/lib-csharp/Velopack.csproj" />
+    <ProjectReference Include="../backend/velopack/libs/csharp/Velopack.csproj" />
     <ProjectReference Include="../backend/backend.csproj" />
     <ProjectReference Include="../Froststrap.Localisation/Froststrap.Localisation.csproj" />
     <ProjectReference Include="../Froststrap.Core/Froststrap.Core.csproj" />

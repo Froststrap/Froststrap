@@ -1,61 +1,54 @@
 mod startup;
 
-use std::ffi::CString;
-use libloading::os::unix::{Library, Symbol, RTLD_NOW, RTLD_GLOBAL};
-use std::sync::OnceLock;
-use tracing::error;
+use std::{
+    env::consts::{DLL_PREFIX, DLL_SUFFIX},
+    ffi::CString,
+    io,
+    path::{Path, PathBuf},
+};
 
-static FRAMEWORKS_LOADED: OnceLock<()> = OnceLock::new();
+use libloading::{Library, Symbol};
 
-fn load_runtime() {
-    FRAMEWORKS_LOADED.get_or_init(|| unsafe {
-        match Library::open(
-            Some("/home/invra/proj/99-multi/froststrap/Froststrap/dotnet/Froststrap/bin/Release/net11.0/linux-x64/libfroststrap_overlay_layer.so"),
-            RTLD_NOW | RTLD_GLOBAL,
-        ) {
-            Ok(l) => _ = l.into_raw(),
-            Err(e) => error!("Could not load `UserNotifications.framework`: {e}"),
+#[cfg(target_os = "linux")]
+const PRELOADED_LIBRARIES: [&str; 5] = [
+    "froststrap_overlay_layer",
+    "notify",
+    "modgenerator",
+    "SkiaSharp",
+    "HarfBuzzSharp",
+];
+
+fn library_dir() -> io::Result<PathBuf> {
+    Ok(std::env::current_exe()?.with_file_name("libs"))
+}
+
+fn library_path(dir: &Path, name: &str) -> PathBuf {
+    dir.join(format!("{DLL_PREFIX}{name}{DLL_SUFFIX}"))
+}
+
+#[cfg(target_os = "linux")]
+fn preload_libraries(dir: &Path) {
+    use libloading::os::unix::{Library, RTLD_GLOBAL, RTLD_NOW};
+
+    for name in PRELOADED_LIBRARIES {
+        let path = library_path(dir, name);
+        match unsafe { Library::open(Some(&path), RTLD_NOW | RTLD_GLOBAL) } {
+            Ok(library) => _ = library.into_raw(),
+            Err(e) => tracing::error!("Could not load `{}`: {e}", path.display()),
         }
-        match Library::open(
-            Some("/home/invra/proj/99-multi/froststrap/Froststrap/dotnet/Froststrap/bin/Release/net11.0/linux-x64/libnotify.so"),
-            RTLD_NOW | RTLD_GLOBAL,
-        ) {
-            Ok(l) => _ = l.into_raw(),
-            Err(e) => error!("Could not load `UserNotifications.framework`: {e}"),
-        }
-        match Library::open(
-            Some("/home/invra/proj/99-multi/froststrap/Froststrap/dotnet/Froststrap/bin/Release/net11.0/linux-x64/libmodgenerator.so"),
-            RTLD_NOW | RTLD_GLOBAL,
-        ) {
-            Ok(l) => _ = l.into_raw(),
-            Err(e) => error!("Could not load `UserNotifications.framework`: {e}"),
-        }
-        match Library::open(
-            Some("/home/invra/proj/99-multi/froststrap/Froststrap/dotnet/Froststrap/bin/Release/net11.0/linux-x64/publish/libs/libSkiaSharp.so"),
-            RTLD_NOW | RTLD_GLOBAL,
-        ) {
-            Ok(l) => _ = l.into_raw(),
-            Err(e) => error!("Could not load `UserNotifications.framework`: {e}"),
-        }
-        match Library::open(
-            Some("/home/invra/proj/99-multi/froststrap/Froststrap/dotnet/Froststrap/bin/Release/net11.0/linux-x64/publish/libs/libHarfBuzzSharp.so"),
-            RTLD_NOW | RTLD_GLOBAL,
-        ) {
-            Ok(l) => _ = l.into_raw(),
-            Err(e) => error!("Could not load `UserNotifications.framework`: {e}"),
-        }
-    });
+    }
 }
 
 pub fn main() -> Result<(), Box<dyn std::error::Error>> {
     startup::init();
     println!("yooo w froststrap update");
-    load_runtime();
+
+    let library_dir = library_dir()?;
+    #[cfg(target_os = "linux")]
+    preload_libraries(&library_dir);
 
     unsafe {
-        let lib = Library::new(
-            "/home/invra/proj/99-multi/froststrap/Froststrap/dotnet/Froststrap/bin/Release/net11.0/linux-x64/native/libfroststrap.so"
-        )?;
+        let lib = Library::new(library_path(&library_dir, "froststrap"))?;
 
         let func: Symbol<
             unsafe extern "C" fn(i32, *const *const u8) -> i32
