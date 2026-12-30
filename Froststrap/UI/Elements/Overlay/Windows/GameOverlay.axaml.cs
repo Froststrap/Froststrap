@@ -675,7 +675,6 @@ namespace Froststrap.UI.Elements.Overlay
             const double windowMargin = 28;
             const double dockPadding = 20;
             const double scrollbarThickness = 14;
-            const double surfaceGap = 16;
 
             OverlayDockPosition position = App.Settings.Prop.OverlayDockPosition;
 
@@ -771,13 +770,6 @@ namespace Froststrap.UI.Elements.Overlay
 
             DockUserCard.DockRight = position == OverlayDockPosition.Right;
 
-            PanelSurface.Margin = position switch
-            {
-                OverlayDockPosition.Top => new Thickness(dockThickness + windowMargin + surfaceGap, surfaceGap, surfaceGap, surfaceGap),
-                OverlayDockPosition.Left => new Thickness(dockThickness + windowMargin + surfaceGap, surfaceGap, surfaceGap, surfaceGap),
-                OverlayDockPosition.Right => new Thickness(surfaceGap, surfaceGap, dockThickness + windowMargin + surfaceGap, surfaceGap),
-                _ => new Thickness(surfaceGap, surfaceGap, surfaceGap, dockThickness + windowMargin + surfaceGap)
-            };
         }
 
         private void DockGrip_PointerPressed(object? sender, PointerPressedEventArgs e)

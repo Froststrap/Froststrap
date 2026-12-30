@@ -225,8 +225,6 @@ namespace Froststrap.UI.Elements.Overlay.Controls
 
             Vector delta = e.GetPosition(Surface) - _resizeStart;
             Rect origin = _resizeOrigin;
-            Size area = SurfaceSize;
-
             double left = origin.X;
             double top = origin.Y;
             double width = origin.Width;
@@ -234,12 +232,12 @@ namespace Froststrap.UI.Elements.Overlay.Controls
 
             if (edge.Contains("Left", StringComparison.Ordinal))
             {
-                width = Math.Clamp(origin.Width - delta.X, MinPanelWidth, Math.Max(origin.Right, MinPanelWidth));
+                width = Math.Max(origin.Width - delta.X, MinPanelWidth);
                 left = origin.Right - width;
             }
             else if (edge.Contains("Right", StringComparison.Ordinal))
             {
-                width = Math.Clamp(origin.Width + delta.X, MinPanelWidth, Math.Max(area.Width - origin.X, MinPanelWidth));
+                width = Math.Max(origin.Width + delta.X, MinPanelWidth);
             }
 
             if (edge.Contains("Top", StringComparison.Ordinal))
@@ -249,7 +247,7 @@ namespace Froststrap.UI.Elements.Overlay.Controls
             }
             else if (edge.Contains("Bottom", StringComparison.Ordinal))
             {
-                height = Math.Clamp(origin.Height + delta.Y, MinPanelHeight, Math.Max(area.Height - origin.Y, MinPanelHeight));
+                height = Math.Max(origin.Height + delta.Y, MinPanelHeight);
             }
 
             Width = width;
@@ -280,9 +278,14 @@ namespace Froststrap.UI.Elements.Overlay.Controls
             if (height > 0)
                 Height = Math.Max(height, MinPanelHeight);
 
-            Canvas.SetLeft(this, Math.Clamp(Canvas.GetLeft(this), 0, Math.Max(Surface.Bounds.Width - Width, 0)));
-            Canvas.SetTop(this, Math.Clamp(Canvas.GetTop(this), 0, Math.Max(Surface.Bounds.Height - Height, 0)));
+            double visible = Math.Min(MinVisibleWidth, Width);
+            double titleHeight = TitleBar.Bounds.Height > 0 ? TitleBar.Bounds.Height : 32;
+
+            Canvas.SetLeft(this, Math.Clamp(Or(Canvas.GetLeft(this), 0), visible - Width, Math.Max(Surface.Bounds.Width - visible, 0)));
+            Canvas.SetTop(this, Math.Clamp(Or(Canvas.GetTop(this), 0), 0, Math.Max(Surface.Bounds.Height - titleHeight, 0)));
         }
+
+        private const double MinVisibleWidth = 64;
 
         private void BodySizeChanged(object? sender, SizeChangedEventArgs e) =>
             Body.Clip = new RectangleGeometry(new Rect(e.NewSize), 7, 7);
