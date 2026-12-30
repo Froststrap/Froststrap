@@ -17,6 +17,7 @@ namespace Froststrap.Models
         public string? Description { get; set; }
         public string? ParentSectionName { get; set; }
         public LucideIconNames? IconSymbol { get; set; }
+        public LucideIconNames PageIcon => IconSymbol ?? LucideIconNames.CircleQuestionMark;
         public string? PageName { get; set; }
         public override string ToString() => DisplayName;
     }

@@ -1,0 +1,172 @@
+<!--
+SPDX-FileCopyrightText: 2026 Froststrap
+
+SPDX-License-Identifier: MPL-2.0
+-->
+
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:Froststrap.UI.Elements.Controls"
+        xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
+        xmlns:l="using:Froststrap.UI.Localisation">
+
+    <Style Selector="controls|SearchPanel">
+        <Setter Property="Background" Value="{DynamicResource SolidBackgroundFillColorBaseBrush}" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SurfaceStrokeColorDefaultBrush}" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="{TemplateBinding Background}"
+                        CornerRadius="{TemplateBinding CornerRadius}">
+                    <Border Background="{DynamicResource SurfaceBackdropBrush}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}">
+                        <Grid RowDefinitions="Auto,*,Auto">
+
+                            <Border Grid.Row="0"
+                                    Padding="16,12"
+                                    BorderThickness="0,0,0,1"
+                                    BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}">
+                                <Grid ColumnDefinitions="Auto,*,Auto">
+
+                                    <ic:Lucide Grid.Column="0"
+                                               Icon="Search"
+                                               Width="16" Height="16"
+                                               VerticalAlignment="Center"
+                                               StrokeBrush="{DynamicResource TextFillColorSecondaryBrush}" />
+
+                                    <TextBox x:Name="PART_Input"
+                                             Grid.Column="1"
+                                             Classes="NoEffect"
+                                             Margin="10,0,10,0"
+                                             FontSize="15"
+                                             Background="Transparent"
+                                             BorderThickness="0"
+                                             VerticalContentAlignment="Center"
+                                             HorizontalContentAlignment="Left"
+                                             CaretBrush="{DynamicResource TextFillColorPrimaryBrush}"
+                                             Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                             PlaceholderText="{TemplateBinding PlaceholderText}"
+                                             Text="{TemplateBinding Query, Mode=TwoWay}" />
+
+                                    <Border Grid.Column="2"
+                                            Classes="keyCap"
+                                            VerticalAlignment="Center">
+                                        <TextBlock Text="{l:Tr Menu_Overlay_SearchBar_Esc}"
+                                                   FontSize="12"
+                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    </Border>
+                                </Grid>
+                            </Border>
+
+                            <ContentPresenter Name="PART_ContentPresenter"
+                                              Grid.Row="1"
+                                              MinHeight="240"
+                                              Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}" />
+
+                            <Border Grid.Row="2"
+                                    Padding="16,8"
+                                    BorderThickness="0,1,0,0"
+                                    BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}">
+                                <StackPanel Orientation="Horizontal" Spacing="16">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                            <Border Classes="keyCap">
+                                                <ic:Lucide Icon="ArrowUp"
+                                                           Width="12" Height="12"
+                                                           HorizontalAlignment="Center"
+                                                           VerticalAlignment="Center"
+                                                           StrokeThickness="2"
+                                                           StrokeBrush="{DynamicResource TextFillColorSecondaryBrush}" />
+                                            </Border>
+                                            <Border Classes="keyCap">
+                                                <ic:Lucide Icon="ArrowDown"
+                                                           Width="12" Height="12"
+                                                           HorizontalAlignment="Center"
+                                                           VerticalAlignment="Center"
+                                                           StrokeThickness="2"
+                                                           StrokeBrush="{DynamicResource TextFillColorSecondaryBrush}" />
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock Classes="keyHint" Text="{l:Tr Menu_Overlay_SearchBar_Navigate}" />
+                                    </StackPanel>
+
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <Border Classes="keyCap">
+                                            <ic:Lucide Icon="CornerDownLeft"
+                                                       Width="12" Height="12"
+                                                       HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center"
+                                                       StrokeThickness="2"
+                                                       StrokeBrush="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        </Border>
+                                        <TextBlock Classes="keyHint" Text="{TemplateBinding ActionText}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </Border>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <Style Selector="controls|SearchPanel /template/ Border.keyCap">
+        <Setter Property="Padding" Value="9,4" />
+        <Setter Property="MinWidth" Value="32" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+
+    <Style Selector="controls|SearchPanel /template/ TextBlock.keyHint">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorTertiaryBrush}" />
+    </Style>
+
+    <Style Selector="ListBox.searchResults">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+
+    <Style Selector="ListBox.searchResults ListBoxItem">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Margin" Value="8,0,8,8" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+
+    <Style Selector="ListBox.searchResults ListBoxItem /template/ ContentPresenter">
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.083" />
+                <BrushTransition Property="BorderBrush" Duration="0:0:0.083" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <Style Selector="ListBox.searchResults ListBoxItem:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+    </Style>
+
+    <Style Selector="ListBox.searchResults ListBoxItem:selected /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ControlElevationBorderBrush}" />
+    </Style>
+
+    <Style Selector="ListBox.searchResults ListBoxItem:selected:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+    </Style>
+</Styles>

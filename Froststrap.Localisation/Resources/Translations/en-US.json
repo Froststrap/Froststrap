@@ -1100,6 +1100,7 @@
   "Menu_RosemarySettings_CustomEnvironmentVariables_Description": "Additional environment variables passed to Rosemary.",
   "Menu_PlayerSettings_Title": "Player Settings",
   "Menu_FroststrapSettings_Title": "Froststrap",
+  "Menu_Settings_Search_Placeholder": "Search settings…",
   "Menu_SoberSettings_Title": "Sober Settings",
   "Menu_LinuxSettings_SoberNotConfigured": "Launch Roblox through Sober once so it creates its settings file. These options can be changed after that.",
   "Menu_RosemarySettings_Title": "Rosemary Settings",

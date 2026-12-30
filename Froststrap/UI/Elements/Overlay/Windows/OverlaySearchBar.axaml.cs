@@ -148,11 +148,7 @@ namespace Froststrap.UI.Elements.Overlay
         private void OnCloseRequested(object? sender, EventArgs e) => Dismiss();
 
         private void OnFocusInputRequested(object? sender, EventArgs e) =>
-            Dispatcher.UIThread.Post(() =>
-            {
-                SearchInput.Focus();
-                SearchInput.SelectAll();
-            }, DispatcherPriority.Input);
+            Dispatcher.UIThread.Post(Search.FocusInput, DispatcherPriority.Input);
 
         private void OnOverlayBoundsChanged(object? sender, OverlayBounds bounds)
         {
@@ -272,11 +268,7 @@ namespace Froststrap.UI.Elements.Overlay
 
             PlayPresentAnimation();
 
-            Dispatcher.UIThread.Post(() =>
-            {
-                SearchInput.Focus();
-                SearchInput.SelectAll();
-            }, DispatcherPriority.Input);
+            Dispatcher.UIThread.Post(Search.FocusInput, DispatcherPriority.Input);
 
             _viewModel.OnShown();
 
