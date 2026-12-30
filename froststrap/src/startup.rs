@@ -1,7 +1,6 @@
 mod logging;
 
-use tracing::{info, Level};
-use tracing_subscriber::FmtSubscriber;
+use tracing::info;
 
 pub fn init() {
     logging::init();

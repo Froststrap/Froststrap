@@ -1,27 +1,30 @@
 //! Paths initialization and handling
 
-use std::path::PathBuf;
+use std::{env, path::PathBuf};
+
+const NAME: &str = "Froststrap";
 
 pub fn user_profile() -> PathBuf {
-    std::env::home_dir().unwrap_or_default()
+    env::home_dir().unwrap_or_default()
+}
+
+fn env_dir(name: &str) -> Option<PathBuf> {
+    env::var_os(name)
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
 }
 
 pub fn logs() -> PathBuf {
-    if cfg!(target_os = "macos") {
-        user_profile()
-            .join("Library")
+    if cfg!(target_os = "windows") {
+        env_dir("APPDATA")
+            .unwrap_or_else(|| user_profile().join("AppData").join("Roaming"))
+            .join(NAME)
             .join("Logs")
-            .join("Froststrap")
-    } else if cfg!(any(target_os = "freebsd", target_os = "linux")) {
-        std::env::var("XDG_STATE_HOME")
-            .unwrap_or(
-                user_profile()
-                    .join(".local/state/Froststrap")
-                    .to_string_lossy()
-                    .to_string(),
-            )
-            .into()
+    } else if cfg!(target_os = "macos") {
+        user_profile().join("Library").join("Logs").join(NAME)
     } else {
-        todo!()
+        env_dir("XDG_STATE_HOME")
+            .unwrap_or_else(|| user_profile().join(".local").join("state"))
+            .join(NAME)
     }
 }
