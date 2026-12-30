@@ -5,6 +5,9 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Embedding;
+using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Input.Raw;
 using Avalonia.Interactivity;
@@ -234,6 +237,7 @@ namespace Froststrap.Integrations.Overlay.Platform.Linux
 
             var root = new EmbeddableControlRoot(_impl)
             {
+                Template = RootTemplate,
                 Background = Brushes.Transparent,
                 TransparencyLevelHint = [WindowTransparencyLevel.Transparent],
                 Opacity = Showing ? 1 : 0
@@ -290,6 +294,22 @@ namespace Froststrap.Integrations.Overlay.Platform.Linux
                 DispatcherTimer.RunOnce(() => WaylandEgl.Destroy(stale), TimeSpan.FromSeconds(1));
             }
         }
+
+        private static readonly FuncControlTemplate<EmbeddableControlRoot> RootTemplate = new((root, scope) =>
+            new Border
+            {
+                [!Border.BackgroundProperty] = root[!TemplatedControl.BackgroundProperty],
+                Child = new VisualLayerManager
+                {
+                    Name = "PART_VisualLayerManager",
+                    Child = new ContentPresenter
+                    {
+                        Name = "PART_ContentPresenter",
+                        [!ContentPresenter.ContentProperty] = root[!ContentControl.ContentProperty],
+                        [!ContentPresenter.ContentTemplateProperty] = root[!ContentControl.ContentTemplateProperty]
+                    }.RegisterInNameScope(scope)
+                }.RegisterInNameScope(scope)
+            });
 
         private static ulong Timestamp => (ulong)Environment.TickCount64;
 
