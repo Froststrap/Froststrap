@@ -7,6 +7,9 @@
 //! The protocol reports each window's app id, title, state and outputs, but not its
 //! position, so the overlay covers the whole output the game is on.
 
+use std::time::{Duration, Instant};
+
+use smithay_client_toolkit::reexports::calloop::timer::{TimeoutAction, Timer};
 use smithay_client_toolkit::reexports::client::{
     Connection, Dispatch, Proxy, QueueHandle, backend::ObjectId, event_created_child,
     protocol::wl_output::WlOutput,
@@ -22,6 +25,9 @@ use super::{App, GameState, lock};
 const STATE_MINIMIZED: u32 = 1;
 const STATE_ACTIVATED: u32 = 2;
 const STATE_FULLSCREEN: u32 = 3;
+
+/// Focus briefly belongs to nobody while it moves between the game and the overlay.
+const FOCUS_GRACE: Duration = Duration::from_millis(150);
 
 pub struct Toplevel {
     handle: ZwlrForeignToplevelHandleV1,
@@ -65,6 +71,40 @@ impl App {
         Some(games.find(|toplevel| toplevel.activated).unwrap_or(first))
     }
 
+    fn in_front(&mut self, activated: bool, output: Option<&WlOutput>) -> bool {
+        if activated {
+            self.unfocused_since = None;
+            self.game_workspace = output.and_then(|output| self.workspaces.active_on(output));
+            return true;
+        }
+
+        if !self.workspaces.is_active(self.game_workspace.as_ref()) {
+            return false;
+        }
+
+        if self.keyboard_surface.is_some() {
+            self.unfocused_since = None;
+            return true;
+        }
+
+        if lock(&self.shared.game).flags & super::GAME_VISIBLE == 0 {
+            return false;
+        }
+
+        if let Some(since) = self.unfocused_since {
+            return since.elapsed() < FOCUS_GRACE;
+        }
+
+        self.unfocused_since = Some(Instant::now());
+
+        self.loop_handle
+            .insert_source(Timer::from_duration(FOCUS_GRACE), |_, _, app: &mut App| {
+                app.update_toplevel_game();
+                TimeoutAction::Drop
+            })
+            .is_ok()
+    }
+
     /// Recomputes the game state from the foreign-toplevel list. Does nothing when a
     /// compositor-specific tracker is providing exact window positions instead.
     pub(super) fn update_toplevel_game(&mut self) {
@@ -92,6 +132,8 @@ impl App {
                     .and_then(|info| info.logical_size)
                     .filter(|(width, height)| *width > 0 && *height > 0);
 
+                let in_front = self.in_front(activated, output.as_ref());
+
                 let info = GameInfo {
                     rect: size.map(|(width, height)| SoberRect {
                         monitor: 0,
@@ -102,7 +144,7 @@ impl App {
                     }),
                     output: None,
                     present: true,
-                    visible: !minimized && size.is_some(),
+                    visible: !minimized && size.is_some() && in_front,
                     foreground: activated && !minimized,
                     fullscreen,
                 };

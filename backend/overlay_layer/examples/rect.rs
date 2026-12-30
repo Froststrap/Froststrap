@@ -11,6 +11,9 @@ use std::{thread, time::Duration};
 fn main() {
     let overlay = Overlay::start();
     let surface = overlay.create_surface(true);
+    if std::env::var_os("RECT_KEYBOARD").is_some() {
+        overlay.set_keyboard(surface, 1);
+    }
     let mut last = None;
     let toggle = std::env::var_os("RECT_TOGGLE").is_some();
 

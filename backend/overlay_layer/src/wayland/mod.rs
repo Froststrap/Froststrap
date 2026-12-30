@@ -5,6 +5,7 @@
 mod handlers;
 mod toplevels;
 mod tracker;
+mod workspaces;
 
 use std::collections::{HashMap, VecDeque};
 use std::error::Error;
@@ -34,6 +35,7 @@ use smithay_client_toolkit::{
     },
     shm::{Shm, slot::SlotPool},
 };
+use wayland_protocols::ext::workspace::v1::client::ext_workspace_manager_v1::ExtWorkspaceManagerV1;
 use wayland_protocols_wlr::foreign_toplevel::v1::client::zwlr_foreign_toplevel_manager_v1::ZwlrForeignToplevelManagerV1;
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -460,6 +462,9 @@ struct App {
     retired: Vec<(Instant, LayerSurface)>,
     toplevels: HashMap<ObjectId, toplevels::Toplevel>,
     game_output: Option<WlOutput>,
+    workspaces: workspaces::Workspaces,
+    game_workspace: Option<ObjectId>,
+    unfocused_since: Option<Instant>,
 }
 
 fn cursor_icon(shape: i32) -> CursorIcon {
@@ -974,6 +979,10 @@ fn run(shared: Arc<Shared>, receiver: channel::Channel<Command>) -> Result<(), B
         .map_err(|err| log::warn!("wayland: foreign toplevel tracking unavailable: {err}"))
         .ok();
 
+    if let Err(err) = globals.bind::<ExtWorkspaceManagerV1, _, _>(&qh, 1..=1, ()) {
+        log::info!("wayland: workspace tracking unavailable: {err}");
+    }
+
     let mut app = App {
         registry_state: RegistryState::new(&globals),
         output_state: OutputState::new(&globals, &qh),
@@ -997,6 +1006,9 @@ fn run(shared: Arc<Shared>, receiver: channel::Channel<Command>) -> Result<(), B
         retired: Vec::new(),
         toplevels: HashMap::new(),
         game_output: None,
+        workspaces: workspaces::Workspaces::default(),
+        game_workspace: None,
+        unfocused_since: None,
     };
 
     event_loop.run(None, &mut app, |_| {})?;

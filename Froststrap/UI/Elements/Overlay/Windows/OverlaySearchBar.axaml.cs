@@ -333,13 +333,16 @@ namespace Froststrap.UI.Elements.Overlay
 
         private void OnGameVisibilityChanged(object? sender, bool visible)
         {
-            if (!visible)
+            if (!visible && !Rendered)
                 Dismiss();
         }
 
         private void OnHotkeyPressed(object? sender, int id)
         {
             if (id != HotkeyId)
+                return;
+
+            if (Rendered && _host!.IsGameMinimised())
                 return;
 
             if (IsPresented)

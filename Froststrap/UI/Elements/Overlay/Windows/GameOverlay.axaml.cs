@@ -437,6 +437,18 @@ namespace Froststrap.UI.Elements.Overlay
             }
         }
 
+        public void OnGameHidden()
+        {
+            if (Rendered)
+            {
+                NotesPad.Flush();
+                SaveLayout();
+                return;
+            }
+
+            Dismiss();
+        }
+
         public void Dismiss()
         {
             NotesPad.Flush();

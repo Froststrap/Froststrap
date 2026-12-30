@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
 using Avalonia;
+using Avalonia.Animation;
+using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Controls.Embedding;
 using Avalonia.Controls.Presenters;
@@ -36,6 +38,8 @@ namespace Froststrap.Integrations.Overlay.Platform.Linux
         bool Tracked { get; }
 
         bool Showing { get; set; }
+
+        void FadeShowing(bool showing) => Showing = showing;
 
         void Render(int width, int height);
 
@@ -177,6 +181,17 @@ namespace Froststrap.Integrations.Overlay.Platform.Linux
 
         public Action<ILinuxOverlaySurface>? FocusRequested { get; set; }
 
+        private static readonly TimeSpan FadeDuration = TimeSpan.FromMilliseconds(200);
+
+        private bool _fading;
+
+        public void FadeShowing(bool showing)
+        {
+            _fading = true;
+            Showing = showing;
+            _fading = false;
+        }
+
         public bool Showing
         {
             get;
@@ -185,7 +200,12 @@ namespace Froststrap.Integrations.Overlay.Platform.Linux
                 field = value;
 
                 if (_root is not null)
+                {
+                    _root.Transitions = _fading
+                        ? [new DoubleTransition { Property = Visual.OpacityProperty, Duration = FadeDuration, Easing = new CubicEaseOut() }]
+                        : null;
                     _root.Opacity = value ? 1 : 0;
+                }
 
                 if (!value && InputRoot is not null)
                 {

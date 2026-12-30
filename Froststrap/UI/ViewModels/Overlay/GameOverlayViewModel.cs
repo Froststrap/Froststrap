@@ -678,7 +678,7 @@ namespace Froststrap.UI.ViewModels.Overlay
         private void OnGameVisibilityChanged(object? sender, bool visible)
         {
             if (!visible)
-                _window.Dismiss();
+                _window.OnGameHidden();
         }
 
         private void OnWindowClosed(object? sender, EventArgs e)

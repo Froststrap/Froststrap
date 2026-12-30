@@ -275,6 +275,7 @@ impl KeyboardHandler for App {
     ) {
         self.keyboard_surface = self.surface_id(surface);
         log::info!("wayland: keyboard focus entered surface {:?}", self.keyboard_surface);
+        self.update_toplevel_game();
     }
 
     fn leave(
@@ -285,10 +286,9 @@ impl KeyboardHandler for App {
         surface: &wl_surface::WlSurface,
         _serial: u32,
     ) {
-        if self.keyboard_surface == self.surface_id(surface) {
-            self.keyboard_surface = None;
-        }
+        self.keyboard_surface = None;
         log::info!("wayland: keyboard focus left surface {:?}", self.surface_id(surface));
+        self.update_toplevel_game();
     }
 
     fn press_key(

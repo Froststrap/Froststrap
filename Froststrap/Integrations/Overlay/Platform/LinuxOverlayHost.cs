@@ -59,6 +59,7 @@ namespace Froststrap.Integrations.Overlay.Platform
         private LinuxOverlay.GameState _game;
         private OverlayBounds? _lastBounds;
         private Window? _focused;
+        private Window? _focusedBeforeHide;
 
         private bool _initialised;
         private bool _gameSeen;
@@ -350,24 +351,39 @@ namespace Froststrap.Integrations.Overlay.Platform
 
         public bool IsRenderedVisible(Window window) => _visibleWindows.Contains(window);
 
-        public void ShowRendered(Window window)
+        public void ShowRendered(Window window) => ShowRendered(window, fade: false);
+
+        private void ShowRendered(Window window, bool fade)
         {
             if (!_surfaces.TryGetValue(window, out ILinuxOverlaySurface? surface))
                 return;
 
             _visibleWindows.Add(window);
-            surface.Showing = true;
+
+            if (fade)
+                surface.FadeShowing(true);
+            else
+                surface.Showing = true;
+
             App.Logger.Info($"LinuxOverlayHost: ShowRendered surface={surface.Id}");
             LinuxOverlay.SetVisible(surface.Id, true);
         }
 
-        public void HideRendered(Window window)
+        public void HideRendered(Window window) => HideRendered(window, fade: false);
+
+        private void HideRendered(Window window, bool fade)
         {
             if (!_surfaces.TryGetValue(window, out ILinuxOverlaySurface? surface))
                 return;
 
             _visibleWindows.Remove(window);
-            surface.Showing = false;
+            _hiddenByGame.Remove(window);
+
+            if (fade)
+                surface.FadeShowing(false);
+            else
+                surface.Showing = false;
+
             App.Logger.Info($"LinuxOverlayHost: HideRendered surface={surface.Id}");
             LinuxOverlay.SetVisible(surface.Id, false);
 
@@ -383,19 +399,24 @@ namespace Froststrap.Integrations.Overlay.Platform
             if (!visible)
             {
                 _hiddenByGame.Clear();
+                _focusedBeforeHide = _focused;
 
                 foreach (Window window in _visibleWindows.ToList())
                 {
+                    HideRendered(window, fade: true);
                     _hiddenByGame.Add(window);
-                    HideRendered(window);
                 }
 
                 return;
             }
 
             foreach (Window window in _hiddenByGame.ToList())
-                ShowRendered(window);
+                ShowRendered(window, fade: true);
 
+            if (_focusedBeforeHide is { } focused && _hiddenByGame.Contains(focused))
+                FocusRendered(focused);
+
+            _focusedBeforeHide = null;
             _hiddenByGame.Clear();
         }
 
@@ -524,6 +545,7 @@ namespace Froststrap.Integrations.Overlay.Platform
 
             _byId.Remove(surface.Id);
             _visibleWindows.Remove(window);
+            _hiddenByGame.Remove(window);
             _lastFrame.Remove(surface.Id);
 
             if (ReferenceEquals(_focused, window))
