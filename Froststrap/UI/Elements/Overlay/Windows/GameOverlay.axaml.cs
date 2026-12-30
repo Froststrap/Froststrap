@@ -782,6 +782,10 @@ namespace Froststrap.UI.Elements.Overlay
             DockUserCard.DockRight = position == OverlayDockPosition.Right;
             DockUserCard.DockTop = position == OverlayDockPosition.Top;
 
+            DockJoinByLink.PlacePopup(
+                vertical,
+                position == OverlayDockPosition.Right,
+                position == OverlayDockPosition.Top);
         }
 
         private void DockGrip_PointerPressed(object? sender, PointerPressedEventArgs e)

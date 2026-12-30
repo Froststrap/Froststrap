@@ -227,7 +227,7 @@ SPDX-License-Identifier: MPL-2.0
                                    StrokeBrush="{DynamicResource TextFillColorSecondaryBrush}" />
                     </ToggleButton>
 
-                    <control:JoinByLink VerticalAlignment="Center" />
+                    <control:JoinByLink x:Name="DockJoinByLink" VerticalAlignment="Center" />
 
                     <ToggleButton Classes="panelToggle"
                                   control:DockHintLayer.Text="{x:Static resources:Strings.ContextMenu_GameHistory_Title}"

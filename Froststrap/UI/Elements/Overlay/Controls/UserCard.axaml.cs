@@ -10,6 +10,8 @@ namespace Froststrap.UI.Elements.Overlay.Controls
 {
     internal sealed partial class UserCard : UserControl
     {
+        private const double PopupGap = 6;
+
         [GeneratedStyledProperty]
         public partial bool DockVertical { get; set; }
 
@@ -75,25 +77,8 @@ namespace Froststrap.UI.Elements.Overlay.Controls
 
         private void UpdatePopups()
         {
-            bool vertical = DockVertical;
-            bool right = DockRight;
-
-            bool top = DockTop;
-
-            PlacementMode placement = !vertical
-                ? top ? PlacementMode.Bottom : PlacementMode.Top
-                : right ? PlacementMode.Left : PlacementMode.Right;
-
-            double horizontalOffset = !vertical ? 0 : right ? -6 : 6;
-            double verticalOffset = vertical ? 0 : top ? 6 : -6;
-
-            PrivacyPopup.Placement = placement;
-            PrivacyPopup.HorizontalOffset = horizontalOffset;
-            PrivacyPopup.VerticalOffset = verticalOffset;
-
-            GamePopup.Placement = placement;
-            GamePopup.HorizontalOffset = horizontalOffset;
-            GamePopup.VerticalOffset = verticalOffset;
+            DockPopup.Place(PrivacyPopup, DockVertical, DockRight, DockTop, PopupGap);
+            DockPopup.Place(GamePopup, DockVertical, DockRight, DockTop, PopupGap);
         }
     }
 }

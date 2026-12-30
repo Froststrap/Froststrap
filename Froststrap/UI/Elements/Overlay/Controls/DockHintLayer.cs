@@ -250,8 +250,14 @@ namespace Froststrap.UI.Elements.Overlay.Controls
                 Edge,
                 Math.Max(Edge, Bounds.Width - size.Width - Edge));
 
+            bool dockOnTop = barRect.Center.Y <= Bounds.Height / 2;
+
+            double barTop = dockOnTop
+                ? barRect.Bottom + Gap
+                : barRect.Top - size.Height - Gap;
+
             SetLeft(_bubble, Math.Round(barLeft));
-            SetTop(_bubble, Math.Round(barRect.Top - size.Height - Gap));
+            SetTop(_bubble, Math.Round(barTop));
         }
 
         private Visual BarOf(Visual target)
