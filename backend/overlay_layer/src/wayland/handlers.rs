@@ -265,6 +265,7 @@ impl KeyboardHandler for App {
         _keysyms: &[smithay_client_toolkit::seat::keyboard::Keysym],
     ) {
         self.keyboard_surface = self.surface_id(surface);
+        log::info!("wayland: keyboard focus entered surface {:?}", self.keyboard_surface);
     }
 
     fn leave(
@@ -278,6 +279,7 @@ impl KeyboardHandler for App {
         if self.keyboard_surface == self.surface_id(surface) {
             self.keyboard_surface = None;
         }
+        log::info!("wayland: keyboard focus left surface {:?}", self.surface_id(surface));
     }
 
     fn press_key(

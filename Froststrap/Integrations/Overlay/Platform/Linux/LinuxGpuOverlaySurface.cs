@@ -130,7 +130,9 @@ namespace Froststrap.Integrations.Overlay.Platform.Linux
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "CA2216", Justification = "The EGL window must be destroyed on the UI thread after the renderer releases it, which a finalizer cannot do.")]
     internal sealed class LinuxGpuOverlaySurface : ILinuxOverlaySurface
     {
-        private static readonly KeyboardDevice Keyboard = new();
+        private static IKeyboardDevice Keyboard => _keyboard ??= AvaloniaLocator.Current.GetService<IKeyboardDevice>() ?? new KeyboardDevice();
+
+        private static IKeyboardDevice? _keyboard;
 
         private readonly LinuxGpu _gpu;
         private readonly Window _window;
