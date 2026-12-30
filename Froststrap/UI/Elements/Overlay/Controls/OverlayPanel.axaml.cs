@@ -57,6 +57,8 @@ namespace Froststrap.UI.Elements.Overlay.Controls
         public event EventHandler? PinChanged;
         public event EventHandler<bool>? DragStateChanged;
 
+        public event EventHandler? LayoutCommitted;
+
         public event EventHandler<PointerPressedEventArgs>? DetachedDragRequested;
         public event EventHandler<(string Edge, Vector Delta)>? DetachedResizeRequested;
 
@@ -262,15 +264,27 @@ namespace Froststrap.UI.Elements.Overlay.Controls
             Clamp();
         }
 
-        private void ResizeReleased(object? sender, PointerReleasedEventArgs e) => _resizeEdge = null;
+        private void ResizeReleased(object? sender, PointerReleasedEventArgs e) => EndResize();
 
-        private void ResizeCaptureLost(object? sender, PointerCaptureLostEventArgs e) => _resizeEdge = null;
+        private void ResizeCaptureLost(object? sender, PointerCaptureLostEventArgs e) => EndResize();
+
+        private void EndResize()
+        {
+            if (_resizeEdge is null)
+                return;
+
+            _resizeEdge = null;
+            LayoutCommitted?.Invoke(this, EventArgs.Empty);
+        }
+
+        public static bool IsUsableSurface(Size size) =>
+            size.Width >= MinPanelWidth && size.Height >= MinPanelHeight;
 
         #endregion
 
         public void Clamp()
         {
-            if (Surface is null || Surface.Bounds.Width == 0)
+            if (Surface is null || !IsUsableSurface(Surface.Bounds.Size))
                 return;
 
             double width = Math.Min(Double.IsNaN(Width) ? Bounds.Width : Width, Surface.Bounds.Width);

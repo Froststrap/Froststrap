@@ -212,6 +212,7 @@ namespace Froststrap.UI.Elements.Overlay
                 OverlayPanel panel = PanelFor(kind);
                 panel.PinChanged += OnPanelPinChanged;
                 panel.DragStateChanged += OnPanelDragStateChanged;
+                panel.LayoutCommitted += OnPanelLayoutCommitted;
                 _panelVisibilitySubs[panel] = panel.GetObservable(Visual.IsVisibleProperty)
                     .Subscribe(new AnonymousObserver<bool>(_ => OnPanelVisibilityChanged()));
             }
@@ -229,6 +230,7 @@ namespace Froststrap.UI.Elements.Overlay
                 OverlayPanel panel = PanelFor(kind);
                 panel.PinChanged -= OnPanelPinChanged;
                 panel.DragStateChanged -= OnPanelDragStateChanged;
+                panel.LayoutCommitted -= OnPanelLayoutCommitted;
             }
 
             foreach (IDisposable sub in _panelVisibilitySubs.Values)
@@ -270,7 +272,8 @@ namespace Froststrap.UI.Elements.Overlay
             if (!App.State.Prop.OverlayPanels.TryGetValue(kind.ToString(), out OverlayPanelLayout? saved))
                 return false;
 
-            if (saved.Width < OverlayPanel.MinPanelWidth || saved.Height < OverlayPanel.MinPanelHeight)
+            if (saved.Width < OverlayPanel.MinPanelWidth || saved.Height < OverlayPanel.MinPanelHeight
+                || !OverlayPanel.IsUsableSurface(new Size(saved.SurfaceWidth, saved.SurfaceHeight)))
             {
                 panel.IsPinned = saved.Pinned;
                 return false;
@@ -286,7 +289,8 @@ namespace Froststrap.UI.Elements.Overlay
             return true;
         }
 
-        private static double Scale(double now, double then) => then > 0 && now > 0 ? now / then : 1;
+        private static double Scale(double now, double then) =>
+            then >= OverlayPanel.MinPanelHeight && now >= OverlayPanel.MinPanelHeight ? now / then : 1;
 
         private void RestoreDepth()
         {
@@ -345,6 +349,9 @@ namespace Froststrap.UI.Elements.Overlay
 
         private void SaveLayout()
         {
+            if (!OverlayPanel.IsUsableSurface(PanelSurface.Bounds.Size))
+                return;
+
             try
             {
                 var panels = BuildLayout();
@@ -1204,8 +1211,11 @@ namespace Froststrap.UI.Elements.Overlay
             {
                 _regionSignature = String.Empty;
                 UpdateWindowRegion();
+                SaveLayout();
             }
         }
+
+        private void OnPanelLayoutCommitted(object? sender, EventArgs e) => SaveLayout();
 
         #endregion
 
@@ -1339,6 +1349,8 @@ namespace Froststrap.UI.Elements.Overlay
 
         private void OnPanelVisibilityChanged()
         {
+            SaveLayout();
+
             if (!_pinnedMode)
                 return;
 
