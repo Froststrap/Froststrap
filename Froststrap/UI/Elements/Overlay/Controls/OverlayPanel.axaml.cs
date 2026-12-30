@@ -113,7 +113,11 @@ namespace Froststrap.UI.Elements.Overlay.Controls
         private static double Or(double value, double fallback) =>
             Double.IsNaN(value) ? fallback : value;
 
-        public void Raise() => ZIndex = ++_topmostZIndex;
+        public void Raise()
+        {
+            ZIndex = ++_topmostZIndex;
+            PanelFrame?.InvalidateVisual();
+        }
 
         public void PlaceAt(double left, double top, double width, double height)
         {

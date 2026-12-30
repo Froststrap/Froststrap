@@ -26,7 +26,8 @@ SPDX-License-Identifier: MPL-2.0
 
     <Grid>
 
-        <Border CornerRadius="8"
+        <Border x:Name="PanelFrame"
+                CornerRadius="8"
                 Background="{DynamicResource SurfaceBackdropBrush}"
                 BorderBrush="{DynamicResource SurfaceStrokeColorDefaultBrush}"
                 BorderThickness="1">
