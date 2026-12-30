@@ -1,3 +1,7 @@
+#![windows_subsystem = "windows"]
+
+mod console;
+mod host;
 mod startup;
 
 use std::{
@@ -5,8 +9,10 @@ use std::{
     ffi::CString,
     io,
     path::{Path, PathBuf},
+    process::ExitCode,
 };
 
+use host::Host;
 use libloading::{Library, Symbol};
 
 #[cfg(target_os = "linux")]
@@ -39,10 +45,7 @@ fn preload_libraries(dir: &Path) {
     }
 }
 
-pub fn main() -> Result<(), Box<dyn std::error::Error>> {
-    startup::init();
-    println!("yooo w froststrap update");
-
+fn run(host: &Host) -> Result<(), Box<dyn std::error::Error>> {
     let library_dir = library_dir()?;
     #[cfg(target_os = "linux")]
     preload_libraries(&library_dir);
@@ -51,7 +54,7 @@ pub fn main() -> Result<(), Box<dyn std::error::Error>> {
         let lib = Library::new(library_path(&library_dir, "froststrap"))?;
 
         let func: Symbol<
-            unsafe extern "C" fn(i32, *const *const u8) -> i32
+            unsafe extern "C" fn(i32, *const *const u8, *const Host) -> i32
         > = lib.get(b"cslfroststrap_main")?;
 
         let args: Vec<CString> = std::env::args()
@@ -63,10 +66,24 @@ pub fn main() -> Result<(), Box<dyn std::error::Error>> {
             .map(|arg| arg.as_ptr() as _)
             .collect();
 
-        let result = func(args.len() as i32, argv.as_ptr());
+        let result = func(args.len() as i32, argv.as_ptr(), host);
 
         println!("Froststrap exited with code: {result}");
     }
 
     Ok(())
+}
+
+pub fn main() -> ExitCode {
+    console::allocate_if_requested();
+    let host = Host::new(startup::init().as_deref());
+    println!("yooo w froststrap update");
+
+    match run(&host) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            tracing::error!("Could not start: {e}");
+            ExitCode::FAILURE
+        }
+    }
 }

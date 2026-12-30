@@ -4,13 +4,12 @@
 
 using Froststrap.Cli;
 using Froststrap.Integrations.Discord;
-using NLog;
 
 namespace Froststrap
 {
     internal sealed class LaunchSettings
     {
-        private static readonly FroststrapLogger Logger = FroststrapLogger.For(typeof(LaunchSettings).FullName!);
+        private static readonly FroststrapLogger Logger = new();
 
         public LaunchFlag SettingsFlag { get; } = new();
         public LaunchFlag NoLaunchFlag { get; } = new();

@@ -6,13 +6,11 @@
 
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using NLog;
 
 namespace Froststrap.Backend;
 
 internal static class NativeLibraryFailure
 {
-    private static readonly Logger Logger = LogManager.GetLogger(typeof(NativeLibraryFailure).FullName!);
     private static readonly Lock Sync = new();
     private static readonly HashSet<string> Reported = new(StringComparer.OrdinalIgnoreCase);
 
@@ -28,10 +26,10 @@ internal static class NativeLibraryFailure
                 return;
         }
 
-        Logger.Error(
-            ex,
-            "Failed to load '{Library}'. The file couln't be searched for in known resolver paths.",
-            library
+        HostLog.Write(
+            HostLogLevel.Error,
+            nameof(NativeLibraryFailure),
+            $"Failed to load '{library}'. The file couldn't be found in the known resolver paths. {ex}"
         );
     }
 }

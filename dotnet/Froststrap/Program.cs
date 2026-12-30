@@ -2,7 +2,6 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-using NLog;
 using Avalonia;
 using Froststrap;
 using Froststrap.Backend;
@@ -16,7 +15,7 @@ namespace Froststrap;
 
 sealed class Program
 {
-    private static readonly FroststrapLogger Logger = FroststrapLogger.For(typeof(Program).FullName!);
+    private static readonly FroststrapLogger Logger = new();
 
     internal static readonly Stopwatch StartupTimer = Stopwatch.StartNew();
 
@@ -24,8 +23,11 @@ sealed class Program
         EntryPoint = "cslfroststrap_main",
         CallConvs = new[] { typeof(CallConvCdecl) }
     )]
-    public static unsafe int NativeMain(int argc, byte** argv)
+    public static unsafe int NativeMain(int argc, byte** argv, HostApi* host)
     {
+        HostLog.Initialize(host);
+        HostConsole.Initialize(host);
+
         string[] args = new string[argc];
 
         for (int i = 0; i < argc; i++)
@@ -41,10 +43,6 @@ sealed class Program
 
         var cli = CliInvocation.Parse(args);
 
-        if (cli.ShowConsole)
-            WindowsConsole.Allocate();
-
-        Logging.Configure(Paths.Logs);
 #if DEBUG
         Logger.Warn("Debug build! Expect shit performance due to use of debuggers.");
 #endif
@@ -55,13 +53,10 @@ sealed class Program
         if (OperatingSystem.IsMacOS())
             _ = Task.Run(AppInitializer.RunMacSecurityDiagnostics);
 
-        NativeLog.Register();
+        HostLog.RegisterNativeLibraries();
 
         if (!cli.TryCreateLaunchSettings(out var launchSettings, out int exitCode))
-        {
-            LogManager.Shutdown();
             return exitCode;
-        }
 
         App.LaunchSettings = launchSettings;
 
@@ -76,10 +71,6 @@ sealed class Program
         {
             Logger.Fatal(ex, "Unhandled exception during startup");
             throw;
-        }
-        finally
-        {
-            LogManager.Shutdown();
         }
 
         return 0;
@@ -96,6 +87,6 @@ sealed class Program
 #if DEBUG
             .WithDeveloperTools()
 #endif
-            .LogToNLog(Avalonia.Logging.LogEventLevel.Warning)
+            .LogToHost(Avalonia.Logging.LogEventLevel.Warning)
             .ConfigurePlatformRendering();
 }

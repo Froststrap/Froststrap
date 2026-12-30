@@ -230,11 +230,6 @@
     "hash": "sha256-pW3ekhn5oHQ7uh9m+MTb825abo27Isvo61yO+7wUS24="
   },
   {
-    "pname": "NLog",
-    "version": "6.2.2",
-    "hash": "sha256-vYdy+wLPnBZFHUWphM0ysBYhwCNLAhkZI9+Ag9Y0Mm8="
-  },
-  {
     "pname": "NWayland",
     "version": "0.11.0",
     "hash": "sha256-6I5F9aYQCP7JWsNMCkvUCYvsp20Gn+eYNO2ySuKUuhY="

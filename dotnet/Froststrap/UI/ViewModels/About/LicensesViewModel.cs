@@ -123,9 +123,9 @@ namespace Froststrap.UI.ViewModels.About
 
             Licenses.Add(new LicenseItem
             {
-                Header = "NLog",
-                Description = "BSD 3-Clause License",
-                Url = "https://github.com/NLog/NLog"
+                Header = "tracing",
+                Description = "MIT License",
+                Url = "https://github.com/tokio-rs/tracing"
             });
 
             Licenses.Add(new LicenseItem

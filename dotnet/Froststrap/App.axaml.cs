@@ -119,7 +119,7 @@ internal sealed partial class App : Application
         LoadClients();
     }
 
-    public static readonly FroststrapLogger Logger = FroststrapLogger.For(typeof(App).FullName!);
+    public static readonly FroststrapLogger Logger = new();
 
     public static readonly Dictionary<string, BaseTask> PendingSettingTasks = [];
 
@@ -809,9 +809,6 @@ internal sealed partial class App : Application
         // must happen before anything below loads Settings/State from the new data root
         if (OperatingSystem.IsWindows())
             Migrations.MigrateOutOfInstallRoot();
-
-        NLog.GlobalDiagnosticsContext.Set("logRoot", Paths.Logs);
-        NLog.GlobalDiagnosticsContext.Set("startTime", DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss", CultureInfo.InvariantCulture));
 
         Logger.Debug($"Starting {ProjectInfo.Name} {Version} ({Paths.Process})");
         Logger.Debug($"OS Description: {BuildInformation.BuildIdentifiers.Description}");

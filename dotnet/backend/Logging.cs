@@ -2,45 +2,63 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using NLog;
+using System.Text;
 
 namespace Froststrap.Backend;
 
-/// Routes log records from the native libraries into the host's NLog pipeline.
-public static unsafe class NativeLog
+/// Mirrors `Level` in the Rust host and the native libraries.
+public enum HostLogLevel
 {
-    [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
-    private static void OnLog(int level, byte* target, byte* message)
+    Error = 1,
+    Warn = 2,
+    Info = 3,
+    Debug = 4,
+    Trace = 5,
+}
+
+/// Mirrors `Host` in the Rust host.
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct HostApi
+{
+    internal delegate* unmanaged[Cdecl]<int, byte*, byte*, void> Log;
+    internal byte* LogFile;
+    internal delegate* unmanaged[Cdecl]<void> AttachConsole;
+}
+
+/// Sends log records to the Rust host.
+public static unsafe class HostLog
+{
+    private static delegate* unmanaged[Cdecl]<int, byte*, byte*, void> _log;
+
+    public static string? FileLocation { get; private set; }
+
+    public static void Initialize(HostApi* host)
     {
-        var loggerName = Marshal.PtrToStringUTF8((IntPtr)target) ?? "native";
-        var logger = LogManager.GetLogger(loggerName);
-        var logLevel = level switch
-        {
-            1 => LogLevel.Error,
-            2 => LogLevel.Warn,
-            3 => LogLevel.Info,
-            4 => LogLevel.Debug,
-            _ => LogLevel.Trace,
-        };
+        if (host is null)
+            return;
 
-        var logEvent = new LogEventInfo(
-            logLevel,
-            loggerName,
-            Marshal.PtrToStringUTF8((IntPtr)message) ?? string.Empty
-        );
-        logEvent.Properties["Callsite"] = loggerName;
-
-        logger.Log(logEvent);
+        _log = host->Log;
+        FileLocation = Marshal.PtrToStringUTF8((IntPtr)host->LogFile);
     }
 
-    /// Installs the callback in every native library that supports logging.
-    /// Must run after NLog has been configured.
-    public static void Register()
+    public static void Write(HostLogLevel level, string target, string message)
     {
-        var callback =
-            (IntPtr)(delegate* unmanaged[Cdecl]<int, byte*, byte*, void>)&OnLog;
+        if (_log is null)
+            return;
+
+        fixed (byte* targetBytes = ToCString(target))
+        fixed (byte* messageBytes = ToCString(message))
+            _log((int)level, targetBytes, messageBytes);
+    }
+
+    /// Hands the host's log function to every native library that supports logging.
+    public static void RegisterNativeLibraries()
+    {
+        if (_log is null)
+            return;
+
+        var callback = (IntPtr)_log;
 
         SetLogger("notify", InternalNativeNotify.SetLogger, callback);
         SetLogger("modgenerator", InternalModGenerator.SetLogger, callback);
@@ -54,6 +72,9 @@ public static unsafe class NativeLog
             SetLogger("mobileappreg", InternalMobileAppReg.SetLogger, callback);
         }
     }
+
+    private static byte[] ToCString(string text)
+        => Encoding.UTF8.GetBytes(text.Replace("\0", "", StringComparison.Ordinal) + '\0');
 
     private static void SetLogger(string library, Action<IntPtr> setLogger, IntPtr callback)
     {

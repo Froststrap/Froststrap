@@ -6,14 +6,12 @@ using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Logging;
-using NLog;
+using Froststrap.Backend;
 
 namespace Froststrap.Startup;
 
-internal sealed class AvaloniaNLogSink(LogEventLevel minimumLevel) : ILogSink
+internal sealed class AvaloniaLogSink(LogEventLevel minimumLevel) : ILogSink
 {
-    private readonly ConcurrentDictionary<string, NLog.Logger> _loggers = new(StringComparer.Ordinal);
-
     // Avalonia has no public API for the active rendering backend, but it logs an error per backend it
     // couldn't start (e.g. "Unable to initialize GLX-based rendering" under area OpenGL)
     private static readonly string[] GraphicsAreas = ["OpenGL", "Vulkan", "Metal", "Direct3D", "Angle"];
@@ -23,7 +21,7 @@ internal sealed class AvaloniaNLogSink(LogEventLevel minimumLevel) : ILogSink
     public static IReadOnlyCollection<string> FailedGraphicsBackends => _failedGraphicsBackends.Keys.Order(StringComparer.Ordinal).ToArray();
 
     public bool IsEnabled(LogEventLevel level, string area)
-        => level >= minimumLevel && GetLogger(area).IsEnabled(ToNLogLevel(level));
+        => level >= minimumLevel;
 
     public void Log(LogEventLevel level, string area, object? source, string messageTemplate)
         => Log(level, area, source, messageTemplate, []);
@@ -36,30 +34,21 @@ internal sealed class AvaloniaNLogSink(LogEventLevel minimumLevel) : ILogSink
         if (!IsEnabled(level, area))
             return;
 
-        var logger = GetLogger(area);
         string message = FormatTemplate(messageTemplate, propertyValues);
 
         if (DescribeSource(source) is { } sender)
             message = $"{sender}: {message}";
 
-        var logEvent = new LogEventInfo(ToNLogLevel(level), logger.Name, message);
-
-        logEvent.Properties[Logging.CallsiteProperty] = logger.Name;
-
-        logger.Log(logEvent);
+        HostLog.Write(ToHostLevel(level), $"Avalonia.{area}", message);
     }
 
-    private NLog.Logger GetLogger(string area)
-        => _loggers.GetOrAdd(area, static area => LogManager.GetLogger($"Avalonia.{area}"));
-
-    private static NLog.LogLevel ToNLogLevel(LogEventLevel level) => level switch
+    private static HostLogLevel ToHostLevel(LogEventLevel level) => level switch
     {
-        LogEventLevel.Verbose => NLog.LogLevel.Trace,
-        LogEventLevel.Debug => NLog.LogLevel.Debug,
-        LogEventLevel.Information => NLog.LogLevel.Info,
-        LogEventLevel.Warning => NLog.LogLevel.Warn,
-        LogEventLevel.Error => NLog.LogLevel.Error,
-        _ => NLog.LogLevel.Fatal,
+        LogEventLevel.Verbose => HostLogLevel.Trace,
+        LogEventLevel.Debug => HostLogLevel.Debug,
+        LogEventLevel.Information => HostLogLevel.Info,
+        LogEventLevel.Warning => HostLogLevel.Warn,
+        _ => HostLogLevel.Error,
     };
 
     private static string? DescribeSource(object? source)
@@ -124,16 +113,16 @@ internal sealed class AvaloniaNLogSink(LogEventLevel minimumLevel) : ILogSink
     };
 }
 
-internal static class AvaloniaNLogSinkExtensions
+internal static class AvaloniaLogSinkExtensions
 {
     public const string LevelOverrideVariable = "FROSTSTRAP_AVALONIA_LOG";
 
-    public static AppBuilder LogToNLog(this AppBuilder builder, LogEventLevel minimumLevel = LogEventLevel.Warning)
+    public static AppBuilder LogToHost(this AppBuilder builder, LogEventLevel minimumLevel = LogEventLevel.Warning)
     {
         if (Enum.TryParse(Environment.GetEnvironmentVariable(LevelOverrideVariable), ignoreCase: true, out LogEventLevel overridden))
             minimumLevel = overridden;
 
-        Avalonia.Logging.Logger.Sink = new AvaloniaNLogSink(minimumLevel);
+        Avalonia.Logging.Logger.Sink = new AvaloniaLogSink(minimumLevel);
         return builder;
     }
 }

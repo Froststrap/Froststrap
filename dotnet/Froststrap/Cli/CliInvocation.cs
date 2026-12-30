@@ -4,14 +4,13 @@
 
 using System.CommandLine;
 using System.Diagnostics.CodeAnalysis;
-using Froststrap.Startup;
-using NLog;
+using Froststrap.Backend;
 
 namespace Froststrap.Cli;
 
 internal sealed class CliInvocation
 {
-    private static readonly FroststrapLogger Logger = FroststrapLogger.For(typeof(CliInvocation).FullName!);
+    private static readonly FroststrapLogger Logger = new();
 
     private readonly string[] _args;
     private readonly ParseResult _parseResult;
@@ -23,8 +22,6 @@ internal sealed class CliInvocation
         _parseResult = parseResult;
         _command = command;
     }
-
-    public bool ShowConsole => _command?.ShowConsole == true;
 
     private bool IsHelpOrVersion => !ReferenceEquals(_parseResult.Action, _parseResult.CommandResult.Command.Action);
 
@@ -46,7 +43,7 @@ internal sealed class CliInvocation
 
         if (_parseResult.Errors.Count > 0)
         {
-            WindowsConsole.AttachToParent();
+            HostConsole.AttachToParent();
 
             foreach (var error in _parseResult.Errors)
             {
@@ -59,7 +56,7 @@ internal sealed class CliInvocation
 
         if (IsHelpOrVersion)
         {
-            WindowsConsole.AttachToParent();
+            HostConsole.AttachToParent();
             exitCode = _parseResult.Invoke();
             return false;
         }

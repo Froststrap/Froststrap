@@ -13,10 +13,6 @@ SPDX-License-Identifier: MPL-2.0
     <DefaultItemExcludes>$(DefaultItemExcludes);velopack/**</DefaultItemExcludes>
   </PropertyGroup>
 
-  <ItemGroup>
-    <PackageReference Include="NLog" Version="6.2.2" />
-  </ItemGroup>
-
   <PropertyGroup>
     <RustProjectDir>$(MSBuildProjectDirectory)</RustProjectDir>
     <RustProfile>release</RustProfile>

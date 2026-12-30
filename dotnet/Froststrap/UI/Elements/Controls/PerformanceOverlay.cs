@@ -231,7 +231,7 @@ internal sealed class PerformanceOverlay : Control
         long heap = GC.GetTotalMemory(false);
         _heapHistory.Add(heap / 1048576.0);
         var gcInfo = GC.GetGCMemoryInfo();
-        var failedBackends = AvaloniaNLogSink.FailedGraphicsBackends;
+        var failedBackends = AvaloniaLogSink.FailedGraphicsBackends;
 
         _sampledSections =
         [
