@@ -286,11 +286,15 @@ SPDX-License-Identifier: MPL-2.0
                     ZIndex="9"
                     IsVisible="False"
                     IsHitTestVisible="False"
-                    Opacity="0.35"
                     CornerRadius="20"
-                    BorderThickness="2"
-                    Background="{DynamicResource AccentFillColorDefaultBrush}"
-                    BorderBrush="{DynamicResource AccentFillColorDefaultBrush}" />
+                    BorderThickness="4">
+                <Border.Background>
+                    <SolidColorBrush Color="{DynamicResource SystemAccentColor}" Opacity="0.2" />
+                </Border.Background>
+                <Border.BorderBrush>
+                    <SolidColorBrush Color="{DynamicResource SystemAccentColor}" Opacity="0.6" />
+                </Border.BorderBrush>
+            </Border>
 
             <control:DockHintLayer Panel.ZIndex="11" />
         </Grid>

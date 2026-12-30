@@ -865,35 +865,40 @@ namespace Froststrap.UI.Elements.Overlay
 
         private void ShowDockDropPreview(OverlayDockPosition position)
         {
-            const double edge = 12;
-            const double thickness = 84;
+            const double dockThickness = 68;
+            const double windowMargin = 28;
 
-            bool horizontal = position is OverlayDockPosition.Top or OverlayDockPosition.Bottom;
+            bool vertical = position is OverlayDockPosition.Left or OverlayDockPosition.Right;
+            double length = _dockVertical == true ? ChromeDock.Bounds.Height : ChromeDock.Bounds.Width;
+            double available = (vertical ? Scrim.Bounds.Height : Scrim.Bounds.Width) - (windowMargin * 2);
+            length = Math.Clamp(length, dockThickness, Math.Max(dockThickness, available));
+
+            DockDropPreview.Width = vertical ? dockThickness : length;
+            DockDropPreview.Height = vertical ? length : dockThickness;
+            DockDropPreview.CornerRadius = new CornerRadius(vertical ? 20 : 34);
 
             DockDropPreview.Margin = position switch
             {
-                OverlayDockPosition.Top => new Thickness(edge, edge, edge, 0),
-                OverlayDockPosition.Bottom => new Thickness(edge, 0, edge, edge),
-                OverlayDockPosition.Left => new Thickness(edge, edge, 0, edge),
-                _ => new Thickness(0, edge, edge, edge)
+                OverlayDockPosition.Top => new Thickness(0, windowMargin, 0, 0),
+                OverlayDockPosition.Bottom => new Thickness(0, 0, 0, windowMargin),
+                OverlayDockPosition.Left => new Thickness(windowMargin, 0, 0, 0),
+                _ => new Thickness(0, 0, windowMargin, 0)
             };
 
             DockDropPreview.HorizontalAlignment = position switch
             {
                 OverlayDockPosition.Left => HorizontalAlignment.Left,
                 OverlayDockPosition.Right => HorizontalAlignment.Right,
-                _ => HorizontalAlignment.Stretch
+                _ => HorizontalAlignment.Center
             };
 
             DockDropPreview.VerticalAlignment = position switch
             {
                 OverlayDockPosition.Top => VerticalAlignment.Top,
                 OverlayDockPosition.Bottom => VerticalAlignment.Bottom,
-                _ => VerticalAlignment.Stretch
+                _ => VerticalAlignment.Center
             };
 
-            DockDropPreview.Width = horizontal ? Double.NaN : thickness;
-            DockDropPreview.Height = horizontal ? thickness : Double.NaN;
             DockDropPreview.IsVisible = true;
         }
 
