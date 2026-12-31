@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
+using Avalonia.Data;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -15,6 +16,8 @@ namespace Froststrap.UI.Elements.Overlay.SearchTabs
 
         public PeopleBrowser()
         {
+            SetValue(DataContextProperty, null, BindingPriority.Style);
+
             InitializeComponent();
 
             PersonList.ContainerPrepared += OnPersonContainerPrepared;

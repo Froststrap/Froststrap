@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
+using Avalonia.Data;
 using System;
 using Avalonia.Controls;
 using Froststrap.Integrations;
@@ -18,6 +19,8 @@ namespace Froststrap.UI.Elements.Overlay.Controls
 
         public BadgeTracker()
         {
+            SetValue(DataContextProperty, null, BindingPriority.Style);
+
             InitializeComponent();
         }
 

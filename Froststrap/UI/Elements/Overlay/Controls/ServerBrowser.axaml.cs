@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
+using Avalonia.Data;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -22,6 +23,8 @@ namespace Froststrap.UI.Elements.Overlay.Controls
 
         public ServerBrowser()
         {
+            SetValue(DataContextProperty, null, BindingPriority.Style);
+
             InitializeComponent();
 
             _visibilitySub = PublicView.GetObservable(IsVisibleProperty)

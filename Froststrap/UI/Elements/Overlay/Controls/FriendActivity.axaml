@@ -685,7 +685,7 @@
 				<Border
                     Grid.Row="1"
                     Margin="16,12,16,8"
-                    DataContext="{Binding SelectedTab.Friend}">
+                    DataContext="{Binding SelectedTab?.Friend}">
 					<Grid
                         x:DataType="models:ChatFriend"
                         Classes="presence"
@@ -773,7 +773,7 @@
                         x:Name="MessageScroller"
                         Padding="16,0,12,8"
                         VerticalScrollBarVisibility="Auto">
-						<ItemsControl Focusable="False" ItemsSource="{Binding SelectedTab.Rows}" />
+						<ItemsControl Focusable="False" ItemsSource="{Binding SelectedTab?.Rows}" />
 					</ScrollViewer>
 
 					<TextBlock
@@ -782,8 +782,8 @@
                         VerticalAlignment="Center"
                         FontSize="13"
                         Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                        IsVisible="{Binding SelectedTab.ShowEmpty}"
-                        Text="{Binding SelectedTab.EmptyText}"
+                        IsVisible="{Binding SelectedTab?.ShowEmpty, TargetNullValue=False}"
+                        Text="{Binding SelectedTab?.EmptyText}"
                         TextAlignment="Center"
                         TextWrapping="Wrap" />
 
@@ -807,7 +807,7 @@
                         AcceptsReturn="True"
                         FontSize="13"
                         PlaceholderText="{x:Static resources:Strings.Menu_Overlay_Messages_Write}"
-                        Text="{Binding SelectedTab.Draft, UpdateSourceTrigger=PropertyChanged}"
+                        Text="{Binding SelectedTab?.Draft, UpdateSourceTrigger=PropertyChanged}"
                         TextWrapping="Wrap" />
 
 					<controls:IconButton
@@ -821,7 +821,7 @@
                         Command="{Binding SendCommand}"
                         Icon="Send"
                         IconSize="14"
-                        IsEnabled="{Binding SelectedTab.CanSend}"
+                        IsEnabled="{Binding SelectedTab?.CanSend, TargetNullValue=False}"
                         ToolTip.Tip="{x:Static resources:Strings.Menu_Overlay_Messages_Send}" />
 				</Grid>
 			</Grid>

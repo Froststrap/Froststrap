@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
+using Avalonia.Data;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -34,6 +35,8 @@ namespace Froststrap.UI.Elements.Overlay.Controls
 
         public FriendActivity()
         {
+            SetValue(DataContextProperty, null, BindingPriority.Style);
+
             InitializeComponent();
 
             DraftBox.AddHandler(KeyDownEvent, DraftKeyDown, RoutingStrategies.Tunnel);

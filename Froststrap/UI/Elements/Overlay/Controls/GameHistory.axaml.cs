@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
+using Avalonia.Data;
 using Avalonia;
 using Avalonia.Controls;
 using Froststrap.Integrations;
@@ -16,6 +17,8 @@ namespace Froststrap.UI.Elements.Overlay.Controls
 
         public GameHistory()
         {
+            SetValue(DataContextProperty, null, BindingPriority.Style);
+
             InitializeComponent();
 
             PropertyChanged += OnSelfPropertyChanged;

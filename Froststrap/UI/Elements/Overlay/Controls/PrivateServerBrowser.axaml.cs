@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
+using Avalonia.Data;
 using System;
 using Avalonia;
 using Avalonia.Controls;
@@ -20,6 +21,8 @@ namespace Froststrap.UI.Elements.Overlay.Controls
 
         public PrivateServerBrowser()
         {
+            SetValue(DataContextProperty, null, BindingPriority.Style);
+
             InitializeComponent();
 
             ServerScroll.AddHandler(ScrollViewer.ScrollChangedEvent, OnServersScrolled);
