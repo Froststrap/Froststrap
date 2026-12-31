@@ -30,6 +30,7 @@ namespace Froststrap.RobloxInterfaces
         private static readonly TimeSpan PresenceTtl = TimeSpan.FromSeconds(30);
 
         private static readonly Dictionary<long, (UserPresence Presence, DateTime At)> PresenceCache = [];
+        private static readonly Dictionary<long, Task<Dictionary<long, UserPresence>>> PresenceRequests = [];
 
         internal enum FriendRequestResult
         {
@@ -72,7 +73,6 @@ namespace Froststrap.RobloxInterfaces
             return result;
         }
 
-        [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "False positive: the presence request is wrapped in a using declaration")]
         public static async Task<Dictionary<long, UserPresence>> FetchPresenceAsync(
             IEnumerable<long> ids,
             bool force = false,
@@ -86,6 +86,8 @@ namespace Froststrap.RobloxInterfaces
                 return result;
 
             var missing = new List<long>();
+            var joined = new Dictionary<long, Task<Dictionary<long, UserPresence>>>();
+            var completion = new TaskCompletionSource<Dictionary<long, UserPresence>>(TaskCreationOptions.RunContinuationsAsynchronously);
 
             bool live = RealtimeMessaging.UserhubConnected;
 
@@ -99,19 +101,50 @@ namespace Froststrap.RobloxInterfaces
                         && PresenceCache.TryGetValue(id, out var cached)
                         && (live || cached.At >= cutoff))
                         result[id] = cached.Presence;
+                    else if (PresenceRequests.TryGetValue(id, out var running))
+                        joined[id] = running;
                     else
+                    {
                         missing.Add(id);
+                        joined[id] = completion.Task;
+                        PresenceRequests[id] = completion.Task;
+                    }
                 }
             }
 
-            if (missing.Count == 0)
+            if (joined.Count == 0)
                 return result;
 
-            foreach (long[] batch in missing.Chunk(BatchSize))
-            {
-                if (token.IsCancellationRequested)
-                    break;
+            if (missing.Count > 0)
+                _ = RequestPresenceAsync(missing, completion);
 
+            try
+            {
+                await Task.WhenAll(joined.Values.Distinct()).WaitAsync(token);
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+                return result;
+            }
+
+            foreach ((long id, var request) in joined)
+            {
+                if ((await request).TryGetValue(id, out UserPresence? presence))
+                    result[id] = presence;
+            }
+
+            return result;
+        }
+
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "False positive: the presence request is wrapped in a using declaration")]
+        private static async Task RequestPresenceAsync(
+            List<long> ids,
+            TaskCompletionSource<Dictionary<long, UserPresence>> completion)
+        {
+            var result = new Dictionary<long, UserPresence>();
+
+            foreach (long[] batch in ids.Chunk(BatchSize))
+            {
                 try
                 {
                     var payload = new PresenceBatchRequest { UserIds = batch };
@@ -135,7 +168,13 @@ namespace Froststrap.RobloxInterfaces
                 }
             }
 
-            return result;
+            lock (PresenceLock)
+            {
+                foreach (long id in ids)
+                    PresenceRequests.Remove(id);
+            }
+
+            completion.SetResult(result);
         }
 
         public static void CachePresence(long userId, UserPresence presence)
