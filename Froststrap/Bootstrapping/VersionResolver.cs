@@ -95,7 +95,7 @@ internal static class VersionResolver
 
                     if (!match.Success || match.Groups.Count != 2 || string.Equals(match.Groups[1].Value, Deployment.Channel, StringComparison.OrdinalIgnoreCase))
                     {
-                        App.Logger.Warn("Channel is either equal or incorrectly formatted");
+                        App.Logger.Debug("No channel change was requested");
                         break;
                     }
 

@@ -41,15 +41,14 @@ namespace Froststrap.Integrations.AccountManager
 
         public static async Task<UserPresence?> GetUserPresenceAsync(long userId)
         {
-            var results = await GetUserPresencesAsync([userId]);
-            return results.FirstOrDefault(x => x.UserId == userId);
-        }
+            string? cookie = AccountManager.Shared.GetRoblosecurityForUser(userId);
 
-        public static async Task<List<UserPresence>> GetUserPresencesAsync(long[] userIds)
-        {
+            if (string.IsNullOrEmpty(cookie))
+                return null;
+
             try
             {
-                var requestData = new PresenceBatchRequest { UserIds = userIds };
+                var requestData = new PresenceBatchRequest { UserIds = [userId] };
                 string jsonPayload = JsonHelper.Serialize(requestData);
 
                 using var request = new HttpRequestMessage(HttpMethod.Post, UrlBuilder.BuildApiUrl("presence", "v1/presence/users", secure: true))
@@ -57,13 +56,15 @@ namespace Froststrap.Integrations.AccountManager
                     Content = new StringContent(jsonPayload, System.Text.Encoding.UTF8, "application/json")
                 };
 
+                request.Headers.Add("Cookie", $".ROBLOSECURITY={cookie}");
+
                 var result = await Http.SendJson<UserPresenceResponse>(request).ConfigureAwait(false);
-                return result?.UserPresences ?? [];
+                return result?.UserPresences.FirstOrDefault(x => x.UserId == userId);
             }
             catch (Exception ex)
             {
                 App.Logger.Error(ex);
-                return [];
+                return null;
             }
         }
 

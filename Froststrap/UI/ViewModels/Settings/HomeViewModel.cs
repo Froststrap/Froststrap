@@ -27,7 +27,10 @@ internal sealed class HomeViewModel : NotifyPropertyChangedViewModel, IDisposabl
     private const int UsersChunk = 200;
     private const int MaxRecent = 20;
 
+    private static readonly TimeSpan FriendsRefreshInterval = TimeSpan.FromSeconds(30);
+
     private readonly DispatcherTimer _presenceTimer;
+    private DateTime _friendsLoadedAt;
     private readonly Action<AccountManagerAccount?> _onAccountChanged;
     private readonly Dictionary<long, FriendItem> _friendsById = [];
     private int _friendsSeq;
@@ -340,14 +343,30 @@ internal sealed class HomeViewModel : NotifyPropertyChangedViewModel, IDisposabl
         AccountManager.Shared.ActiveAccountChanged += _onAccountChanged;
         NewsService.SourceChanged += OnNewsSourceChanged;
 
-        _presenceTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+        _presenceTimer = new DispatcherTimer { Interval = FriendsRefreshInterval };
         _presenceTimer.Tick += (_, _) => _ = LoadFriendsAsync(showSpinner: false);
-        _presenceTimer.Start();
 
         _ = LoadProfileAsync();
         _ = LoadFriendsAsync(showSpinner: true);
         _ = LoadRecentAsync();
         _ = LoadNewsAsync();
+    }
+
+    public void SetFriendsPolling(bool active)
+    {
+        if (_disposed || active == _presenceTimer.IsEnabled)
+            return;
+
+        if (!active)
+        {
+            _presenceTimer.Stop();
+            return;
+        }
+
+        _presenceTimer.Start();
+
+        if (DateTime.UtcNow - _friendsLoadedAt >= FriendsRefreshInterval)
+            _ = LoadFriendsAsync(showSpinner: false);
     }
 
     private void NotifyFriendsChanged()
@@ -520,6 +539,7 @@ internal sealed class HomeViewModel : NotifyPropertyChangedViewModel, IDisposabl
         }
 
         _friendsBusy = true;
+        _friendsLoadedAt = DateTime.UtcNow;
         int seq = Interlocked.Increment(ref _friendsSeq);
 
         try

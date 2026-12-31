@@ -155,7 +155,7 @@ namespace Froststrap.Models.Entities
                 return thumbnails;
 
             Uri url = UrlBuilder.BuildApiUrl("thumbnails",
-                $"v1/users/avatar-headshot?userIds={String.Join(',', userIds)}&size=180x180&format=Png&isCircular=false");
+                $"v1/users/avatar-headshot?userIds={String.Join(',', userIds)}&size=150x150&format=Png&isCircular=false");
 
             try
             {

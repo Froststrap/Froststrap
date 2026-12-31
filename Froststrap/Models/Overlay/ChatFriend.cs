@@ -83,14 +83,25 @@ namespace Froststrap.Models.Overlay
 
                 OnPropertyChanged(nameof(Headshot));
 
-                _ = LoadHeadshotAsync();
+                if (_headshotRequested)
+                    _ = LoadHeadshotAsync();
             }
         }
 
+        private bool _headshotRequested;
         private Bitmap? _headshotBitmap;
         public Bitmap? HeadshotBitmap
         {
-            get => _headshotBitmap;
+            get
+            {
+                if (!_headshotRequested)
+                {
+                    _headshotRequested = true;
+                    _ = LoadHeadshotAsync();
+                }
+
+                return _headshotBitmap;
+            }
             private set
             {
                 if (_headshotBitmap == value)

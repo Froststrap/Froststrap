@@ -106,7 +106,7 @@ namespace Froststrap.RobloxInterfaces
                 {
                     Type     = ThumbnailType.GameIcon,
                     TargetId = (ulong)x.UniverseId,
-                    Size     = ThumbnailSize.Large
+                    Size     = ThumbnailSize.Detailed
                 })
                 .ToList();
 
@@ -211,7 +211,7 @@ namespace Froststrap.RobloxInterfaces
                 foreach (GameTile[] chunk in tiles.Chunk(BatchSize))
                 {
                     var response = await Http.GetJson<ApiArrayResponse<ThumbnailResponse>>(UrlBuilder.BuildApiUrl("thumbnails",
-                        $"v1/games/icons?universeIds={String.Join(',', chunk.Select(x => x.UniverseId))}&returnPolicy=PlaceHolder&size=256x256&format=Png&isCircular=false"));
+                        $"v1/games/icons?universeIds={String.Join(',', chunk.Select(x => x.UniverseId))}&returnPolicy=PlaceHolder&size=150x150&format=Png&isCircular=false"));
 
                     if (response?.Data is null)
                         continue;

@@ -117,7 +117,7 @@ namespace Froststrap.Models.Overlay
             try
             {
                 string url = IconUrl;
-                Bitmap? bitmap = await ImageLoader.LoadAsync(url, 160);
+                Bitmap? bitmap = await ImageLoader.LoadAsync(url, 150);
 
                 if (bitmap is null)
                     return;

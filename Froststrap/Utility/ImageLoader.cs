@@ -26,21 +26,23 @@ namespace Froststrap.Utility
         private static readonly TimeSpan BaseRetryDelay = TimeSpan.FromSeconds(1);
         private static readonly SemaphoreSlim DownloadGate = new(MaxConcurrentDownloads);
 
-        public static async Task<Bitmap?> LoadAsync(string? url, int decodeWidth = 0, string? cachePath = null, bool highPriority = false)
+        public static async Task<Bitmap?> LoadAsync(string? url, int decodeWidth = 0, bool highPriority = false)
         {
             if (String.IsNullOrEmpty(url))
                 return null;
 
-            if (Memory.TryGetValue(url, out Bitmap? cached))
+            string key = $"{decodeWidth}:{url}";
+
+            if (Memory.TryGetValue(key, out Bitmap? cached))
             {
                 if (IsUsable(cached))
                     return cached;
 
                 // A bitmap that was disposed by a caller must not be handed out again.
-                Memory.TryRemove(url, out Bitmap? _);
+                Memory.TryRemove(key, out Bitmap? _);
             }
 
-            return await InFlight.GetOrAdd(url, _ => LoadCoreAsync(url, decodeWidth, cachePath, highPriority));
+            return await InFlight.GetOrAdd(key, _ => LoadCoreAsync(key, url, decodeWidth, highPriority));
         }
 
         public static async Task LoadAndSetAsync(string? url, int decodeWidth, Action<Bitmap?> setter, bool highPriority = false)
@@ -59,7 +61,7 @@ namespace Froststrap.Utility
             await Dispatcher.UIThread.InvokeAsync(() => setter(bitmap));
         }
 
-        private static async Task<Bitmap?> LoadCoreAsync(string url, int decodeWidth, string? cachePath, bool highPriority)
+        private static async Task<Bitmap?> LoadCoreAsync(string key, string url, int decodeWidth, bool highPriority)
         {
             await Task.Yield();
 
@@ -68,55 +70,36 @@ namespace Froststrap.Utility
 
             try
             {
-                byte[]? bytes = null;
-
-                // Try to read from cache first
-                if (!String.IsNullOrEmpty(cachePath) && File.Exists(cachePath))
-                {
-                    try
-                    {
-                        bytes = await File.ReadAllBytesAsync(cachePath);
-                    }
-                    catch (Exception ex)
-                    {
-                        App.Logger.Error($"Failed to read cached image {cachePath}: {ex.Message}");
-                        try { File.Delete(cachePath); } catch { }
-                    }
-                }
+                byte[]? bytes = await ImageDiskCache.GetAsync(url, () => DownloadWithRetryAsync(url));
 
                 if (bytes is null)
-                {
-                    // Download with retry logic for transient network errors
-                    bytes = await DownloadWithRetryAsync(url, cachePath);
-                    
-                    if (bytes is null)
-                        return null;
-                }
+                    return null;
 
                 try
                 {
                     Bitmap? bitmap = await Task.Run(() => Decode(bytes, decodeWidth));
 
-                    Remember(url, bitmap);
+                    Remember(key, bitmap);
 
                     return bitmap;
                 }
                 catch (Exception ex)
                 {
                     App.Logger.Error($"Failed to decode image from {url}: {ex.Message}");
+                    ImageDiskCache.Forget(url);
                     return null;
                 }
             }
             finally
             {
-                InFlight.TryRemove(url, out _);
+                InFlight.TryRemove(key, out _);
 
                 if (!highPriority)
                     DownloadGate.Release();
             }
         }
 
-        private static async Task<byte[]?> DownloadWithRetryAsync(string url, string? cachePath)
+        private static async Task<byte[]?> DownloadWithRetryAsync(string url)
         {
             Exception? lastException = null;
 
@@ -143,23 +126,6 @@ namespace Froststrap.Utility
                     }
 
                     byte[] bytes = await response.Content.ReadAsByteArrayAsync();
-
-                    if (!String.IsNullOrEmpty(cachePath))
-                    {
-                        try
-                        {
-                            string? dir = Path.GetDirectoryName(cachePath);
-
-                            if (!String.IsNullOrEmpty(dir))
-                                Directory.CreateDirectory(dir);
-
-                            await File.WriteAllBytesAsync(cachePath, bytes);
-                        }
-                        catch (Exception ex)
-                        {
-                            App.Logger.Error($"Failed to cache image {cachePath}: {ex.Message}");
-                        }
-                    }
 
                     return bytes;
                 }
@@ -221,15 +187,15 @@ namespace Froststrap.Utility
         }
 
         [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "Evicted bitmaps stay owned by the views that display them; only the cache reference is dropped")]
-        private static void Remember(string url, Bitmap? bitmap)
+        private static void Remember(string key, Bitmap? bitmap)
         {
             lock (MemoryLock)
             {
-                if (Memory.TryRemove(url, out Bitmap? previous))
+                if (Memory.TryRemove(key, out Bitmap? previous))
                     _cachedBytes -= EstimateBytes(previous);
 
-                Memory[url] = bitmap;
-                MemoryOrder.Enqueue(url);
+                Memory[key] = bitmap;
+                MemoryOrder.Enqueue(key);
                 _cachedBytes += EstimateBytes(bitmap);
 
                 while ((Memory.Count > MaxCachedImages || _cachedBytes > MaxCachedBytes)

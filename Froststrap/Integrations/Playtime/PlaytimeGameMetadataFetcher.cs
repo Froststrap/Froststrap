@@ -118,7 +118,7 @@ internal sealed class PlaytimeGameMetadataFetcher : IDisposable
             var gameDetailResponse = await Http.GetJson<ApiArrayResponse<GameDetailResponse>>(gameDetailsUrl);
 
             // Fetch thumbnails
-            Uri thumbnailsUrl = UrlBuilder.BuildApiUrl("thumbnails", $"v1/games/icons?universeIds={idsString}&returnPolicy=PlaceHolder&size=128x128&format=Png&isCircular=false");
+            Uri thumbnailsUrl = UrlBuilder.BuildApiUrl("thumbnails", $"v1/games/icons?universeIds={idsString}&returnPolicy=PlaceHolder&size=150x150&format=Png&isCircular=false");
             var thumbnailResponse = await Http.GetJson<ApiArrayResponse<ThumbnailResponse>>(thumbnailsUrl);
 
             var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();

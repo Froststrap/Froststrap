@@ -18,7 +18,7 @@ namespace Froststrap.Models.Entities
         public GameDetailResponse Data { get; set; } = null!;
 
         /// <summary>
-        /// Returns data for a 128x128 icon
+        /// Returns data for a 150x150 icon
         /// </summary>
         public ThumbnailResponse Thumbnail { get; set; } = null!;
 
@@ -84,7 +84,7 @@ namespace Froststrap.Models.Entities
                 foreach (var chunk in chunks)
                 {
                     Uri gameDetailsUrl = UrlBuilder.BuildApiUrl("games", $"v1/games?universeIds={chunk}");
-                    Uri thumbnailsUrl = UrlBuilder.BuildApiUrl("thumbnails", $"v1/games/icons?universeIds={chunk}&returnPolicy=PlaceHolder&size=128x128&format=Png&isCircular=false");
+                    Uri thumbnailsUrl = UrlBuilder.BuildApiUrl("thumbnails", $"v1/games/icons?universeIds={chunk}&returnPolicy=PlaceHolder&size=150x150&format=Png&isCircular=false");
 
                     ApiArrayResponse<GameDetailResponse> gameDetailResponse;
                     if (App.Cookies.Loaded)

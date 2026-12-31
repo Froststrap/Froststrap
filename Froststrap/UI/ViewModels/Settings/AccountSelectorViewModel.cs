@@ -527,6 +527,9 @@ namespace Froststrap.UI.ViewModels.Settings
                     await Dispatcher.UIThread.InvokeAsync(() =>
                     {
                         row.UpdatePresence(presence);
+
+                        if (presence != null && row.UserId == CurrentAccount?.UserId)
+                            CurrentPresence = presence;
                     });
                 }
                 catch (Exception ex)

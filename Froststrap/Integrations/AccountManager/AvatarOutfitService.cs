@@ -18,7 +18,7 @@ namespace Froststrap.Integrations.AccountManager
 
         public static void ResetUser() => _userId = 0;
 
-        private static async Task<long> GetUserIdAsync()
+        private static long GetUserId()
         {
             if (_userId != 0)
                 return _userId;
@@ -26,7 +26,7 @@ namespace Froststrap.Integrations.AccountManager
             if (!App.Cookies.Loaded)
                 return 0;
 
-            _userId = (await App.Cookies.GetAuthenticated())?.Id ?? 0;
+            _userId = App.Cookies.CurrentUser?.Id ?? 0;
 
             return _userId;
         }
@@ -35,7 +35,7 @@ namespace Froststrap.Integrations.AccountManager
         {
             var outfits = new List<Outfit>();
 
-            long userId = await GetUserIdAsync();
+            long userId = GetUserId();
 
             if (userId == 0)
                 return outfits;
@@ -168,7 +168,7 @@ namespace Froststrap.Integrations.AccountManager
             if (placeId is not long id || !App.Settings.Prop.EnableAutoOutfit)
                 return;
 
-            long userId = await GetUserIdAsync();
+            long userId = GetUserId();
 
             if (userId == 0)
                 return;

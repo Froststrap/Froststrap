@@ -112,7 +112,7 @@ namespace Froststrap.UI.ViewModels.Overlay.Controls
                 {
                     Type = ThumbnailType.GameIcon,
                     TargetId = (ulong)x.UniverseId,
-                    Size = ThumbnailSize.Large
+                    Size = ThumbnailSize.Detailed
                 })
                 .ToList();
 
