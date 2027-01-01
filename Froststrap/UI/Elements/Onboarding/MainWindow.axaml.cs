@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
+using Avalonia.Controls;
+using Froststrap.Models.SettingTasks;
 using Froststrap.UI.Elements.Base;
 using Froststrap.UI.Elements.Onboarding.Pages;
 using Froststrap.UI.Utility;
@@ -11,124 +13,110 @@ namespace Froststrap.UI.Elements.Onboarding
 {
     internal sealed partial class MainWindow : AvaloniaWindow
     {
-        public static MainWindow? Instance { get; private set; }
-        internal readonly MainWindowViewModel _viewModel = new();
-        private Type _currentPage = typeof(Page1);
-        private bool _isInitialLoad = true;
-
-        private readonly List<Type> _pages =
+        private static readonly Func<Control>[] Pages =
         [
-            typeof(Page1),
-            typeof(Page2),
-            typeof(Page3),
-            typeof(Page4),
-            typeof(Page5),
-            typeof(Page6),
-            typeof(Page7)
+            () => new Page1(),
+            () => new Page2(),
+            () => new Page3(),
+            () => new Page4(),
+            () => new Page5(),
+            () => new Page6(),
+            () => new Page7()
         ];
 
-        public Func<Task<bool>>? NextPageCallback;
-        public NextAction CloseAction = NextAction.Terminate;
-        public bool Finished => _currentPage == _pages.Last();
+        public static MainWindow? Instance { get; private set; }
+
+        public NextAction CloseAction { get; set; } = NextAction.Terminate;
+
+        private readonly MainWindowViewModel _viewModel = new();
+
+        // pages are created on their first visit, then kept so that going back to one finds it as it was left
+        private readonly Control?[] _openedPages = new Control?[Pages.Length];
+        private int _currentIndex;
 
         public MainWindow()
         {
+            App.Logger.Debug("Initializing onboarding window");
+
             Instance = this;
             DataContext = _viewModel;
             InitializeComponent();
 
-            RootNavigation.PageCount = _pages.Count;
+            RootNavigation.PageCount = Pages.Length;
 
             _viewModel.PageRequest += (_, type) =>
             {
                 if (type == "next")
                     NextPage();
-                else if (type == "back")
-                    BackPage();
+                else if (type == "back" && _currentIndex > 0)
+                    Navigate(_currentIndex - 1);
             };
 
-            Navigate(typeof(Page1));
-            App.Logger.Debug("Initializing onboarding window");
+            ShowPage(0);
         }
 
-        async void NextPage()
+        private void NextPage()
         {
-            if (NextPageCallback is not null && !await NextPageCallback())
-                return;
-
-            if (_currentPage == _pages.Last())
-            {
+            if (_currentIndex == Pages.Length - 1)
                 Close();
-                return;
-            }
-
-            App.Settings.Save();
-            var nextPageIndex = _pages.IndexOf(_currentPage) + 1;
-            var page = _pages[nextPageIndex];
-            Navigate(page);
-        }
-
-        void BackPage()
-        {
-            if (_currentPage == _pages.First())
-                return;
-
-            var prevPageIndex = _pages.IndexOf(_currentPage) - 1;
-            var page = _pages[prevPageIndex];
-            Navigate(page);
-        }
-
-        #region Navigation methods
-
-        public bool Navigate(Type pageType)
-        {
-            int currentIndex = _pages.IndexOf(_currentPage);
-            int newIndex = _pages.IndexOf(pageType);
-            bool goingForward = newIndex > currentIndex;
-
-            if (!_isInitialLoad)
-            {
-                RootFrame.PageTransition = new FluentSlideTransition
-                {
-                    Direction = goingForward ? SlideDirection.Right : SlideDirection.Left,
-                    HorizontalOffset = 150,
-                    Duration = TimeSpan.FromMilliseconds(300)
-                };
-            }
             else
-            {
-                RootFrame.PageTransition = null;
-                _isInitialLoad = false;
-            }
-
-            _currentPage = pageType;
-            NextPageCallback = null;
-
-            var pageInstance = CreatePage(pageType);
-            RootFrame.Content = pageInstance;
-
-            var index = _pages.IndexOf(pageType);
-            if (index >= 0)
-                RootNavigation.CurrentIndex = index;
-
-            _viewModel.IsLastPage = _currentPage == _pages.Last();
-
-            _viewModel.BackButtonEnabled = _currentPage != _pages.First();
-
-            return true;
+                Navigate(_currentIndex + 1);
         }
 
-        private static object CreatePage(Type pageType)
+        private void Navigate(int index)
         {
-            if (pageType == typeof(Page1)) return new Page1();
-            if (pageType == typeof(Page2)) return new Page2();
-            if (pageType == typeof(Page3)) return new Page3();
-            if (pageType == typeof(Page4)) return new Page4();
-            if (pageType == typeof(Page5)) return new Page5();
-            if (pageType == typeof(Page6)) return new Page6();
-            if (pageType == typeof(Page7)) return new Page7();
-            return new Page1();
+            SaveChanges();
+
+            RootFrame.PageTransition = new FluentSlideTransition
+            {
+                Direction = index > _currentIndex ? SlideDirection.Right : SlideDirection.Left,
+                HorizontalOffset = 150,
+                Duration = TimeSpan.FromMilliseconds(300)
+            };
+
+            ShowPage(index);
         }
-        #endregion
+
+        private void ShowPage(int index)
+        {
+            _currentIndex = index;
+            RootFrame.Content = _openedPages[index] ??= Pages[index]();
+            RootNavigation.CurrentIndex = index;
+
+            _viewModel.IsLastPage = index == Pages.Length - 1;
+            _viewModel.BackButtonEnabled = index > 0;
+        }
+
+        private static void SaveChanges()
+        {
+            App.Settings.Save();
+
+            // toggling a shortcut only queues it, and the queue is otherwise only run when saving in the settings window
+            foreach (var task in App.PendingSettingTasks.Values.OfType<ShortcutTask>().ToList())
+            {
+                App.PendingSettingTasks.Remove(task.Name);
+
+                try
+                {
+                    App.Logger.Info($"Executing pending task '{task}'");
+                    task.Execute();
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.Error(ex, $"Failed to execute pending task '{task}'");
+                }
+            }
+        }
+
+        protected override void OnClosed(EventArgs e)
+        {
+            Instance = null;
+            SaveChanges();
+
+            foreach (var page in _openedPages)
+                (page?.DataContext as IDisposable)?.Dispose();
+
+            base.OnClosed(e);
+        }
     }
 }

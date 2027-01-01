@@ -305,8 +305,16 @@ internal static class LaunchHandler
 
     public static void LaunchOnboarding()
     {
+        if (MainWindow.Instance is { } existing)
+        {
+            existing.Activate();
+            return;
+        }
+
         var mainWindow = new MainWindow();
-        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop2)
+
+        // it can also be restarted from the settings window, which stays the main one
+        if (!App.SettingsOpen && Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop2)
             desktop2.MainWindow = mainWindow;
 
         mainWindow.Loaded += (s, e) =>
@@ -324,7 +332,14 @@ internal static class LaunchHandler
         {
             App.State.Prop.IsFirstLaunch = false;
             App.State.Save();
-            App.Settings.Save();
+
+            if (App.SettingsOpen && mainWindow.CloseAction is NextAction.Terminate or NextAction.LaunchSettings
+                && UI.Elements.Settings.MainWindow.Instance is { } settingsWindow)
+            {
+                settingsWindow.Activate();
+                return;
+            }
+
             ProcessNextAction(mainWindow.CloseAction);
         };
     }

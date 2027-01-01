@@ -8,6 +8,7 @@ SPDX-License-Identifier: MPL-2.0
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Froststrap.UI.Elements.Controls"
+    xmlns:l="using:Froststrap.UI.Localisation"
     xmlns:vm="using:Froststrap.UI.ViewModels.Onboarding"
     x:Class="Froststrap.UI.Elements.Onboarding.Pages.Page6"
     x:DataType="vm:Page6ViewModel"
@@ -16,7 +17,7 @@ SPDX-License-Identifier: MPL-2.0
     <ScrollViewer>
         <StackPanel Spacing="16" Margin="0,0,16,0">
             <TextBlock
-                Text="Please take the time to read our FAQ that will most likely answer your question. If your question is still not answered feel free to join our Discord."
+                Text="{l:Tr Onboarding_Page6}"
                 TextWrapping="Wrap"
                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                 Margin="0,0,0,8"

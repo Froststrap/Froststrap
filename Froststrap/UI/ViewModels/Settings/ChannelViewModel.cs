@@ -89,8 +89,7 @@ internal abstract class ChannelViewModel : NotifyPropertyChangedViewModel, IDisp
     {
         try
         {
-            var onboardingWindow = new Froststrap.UI.Elements.Onboarding.MainWindow();
-            onboardingWindow.Show();
+            LaunchHandler.LaunchOnboarding();
         }
         catch (Exception ex)
         {

@@ -2,17 +2,21 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
+using Avalonia.Threading;
+
 namespace Froststrap.UI.ViewModels.Onboarding
 {
-    internal sealed class Page3ViewModel : NotifyPropertyChangedViewModel
+    internal sealed class Page3ViewModel : NotifyPropertyChangedViewModel, IDisposable
     {
-        public Page3ViewModel()
-        {
-            App.Cookies.StateChanged += (_, state) => CookieLoadingFailed = state is not (CookieState.Success or CookieState.Unknown);
-        }
+        private bool _cookieLoadingFailed;
 
+        public Page3ViewModel() => App.Cookies.StateChanged += OnCookieStateChanged;
 
-        public static bool CookieLoadingFinished => true;
+        public void Dispose() => App.Cookies.StateChanged -= OnCookieStateChanged;
+
+        // cookies are loaded on a background thread
+        private void OnCookieStateChanged(object? sender, CookieState state) =>
+            Dispatcher.UIThread.Post(() => CookieLoadingFailed = state is not (CookieState.Success or CookieState.Unknown));
 
         public bool CookieAccess
         {
@@ -20,23 +24,20 @@ namespace Froststrap.UI.ViewModels.Onboarding
             set
             {
                 App.Settings.Prop.AllowCookieAccess = value;
+
                 if (value)
                     Task.Run(App.Cookies.LoadCookies);
+                else
+                    CookieLoadingFailed = false;
 
                 OnPropertyChanged(nameof(CookieAccess));
             }
         }
 
-        private bool _cookieLoadingFailed;
         public bool CookieLoadingFailed
         {
             get => _cookieLoadingFailed;
-            set
-            {
-                _cookieLoadingFailed = value;
-                OnPropertyChanged(nameof(CookieLoadingFailed));
-            }
+            set => SetProperty(ref _cookieLoadingFailed, value);
         }
-
     }
 }
