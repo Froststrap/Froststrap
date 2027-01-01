@@ -244,6 +244,9 @@ namespace Froststrap.UI.Elements.Overlay
             if (!_prepared || _preloading)
                 return;
 
+            if (!OverlayToggle.TryOpen(this))
+                return;
+
             if (_host?.IsGameForeground() == false)
                 _host.FocusGame();
 
@@ -309,6 +312,7 @@ namespace Froststrap.UI.Elements.Overlay
                 return;
 
             IsPresented = false;
+            OverlayToggle.Closed(this);
 
             _viewModel.OnHidden();
 
@@ -437,6 +441,7 @@ namespace Froststrap.UI.Elements.Overlay
             _disposed = true;
 
             IsPresented = false;
+            OverlayToggle.Closed(this);
 
             _viewModel.OnHidden();
 

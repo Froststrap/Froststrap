@@ -451,6 +451,8 @@ namespace Froststrap.UI.Elements.Overlay
 
         public void Dismiss()
         {
+            OverlayToggle.Closed(this);
+
             NotesPad.Flush();
             SaveLayout();
 
@@ -583,6 +585,9 @@ namespace Froststrap.UI.Elements.Overlay
 
         private void Present()
         {
+            if (!OverlayToggle.TryOpen(this))
+                return;
+
             _presenting = true;
 
             _preloading = false;
@@ -1810,6 +1815,8 @@ namespace Froststrap.UI.Elements.Overlay
                 return;
 
             _disposed = true;
+
+            OverlayToggle.Closed(this);
 
             NotesPad.Flush();
 
