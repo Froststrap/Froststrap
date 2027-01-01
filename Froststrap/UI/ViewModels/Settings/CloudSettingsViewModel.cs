@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 using System.Collections.ObjectModel;
+using System.Windows.Input;
 using Avalonia;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.Input;
@@ -117,6 +118,8 @@ internal sealed class CloudSettingsViewModel : NotifyPropertyChangedViewModel
     private bool _isExpanded;
     private bool _isDevicesExpanded;
     private CloudAccountStatus _accountStatus = CloudAccountStatus.NotLinked;
+    private CloudRobloxOAuthStatusResponse? _robloxLink;
+    private bool _isLinkingRoblox;
 
     public ObservableCollection<CloudAccountRecord> Accounts { get; } = [];
     public ObservableCollection<CloudDeviceItem> Devices { get; } = [];
@@ -144,6 +147,7 @@ internal sealed class CloudSettingsViewModel : NotifyPropertyChangedViewModel
         set
         {
             if (!SetProperty(ref _selectedAccount, value)) return;
+            ResetRobloxLink();
             SetActiveAccountSetting(value);
             App.Settings.SaveSetting(nameof(App.Settings.Prop.CloudActiveAccountIds));
             _services?.SetActiveAccount(value);
@@ -235,6 +239,40 @@ internal sealed class CloudSettingsViewModel : NotifyPropertyChangedViewModel
     public IBrush AccountStatusForeground => CloudUiBrushes.StatusForeground(AccountStatus);
     public IBrush AccountStatusBackground => CloudUiBrushes.StatusBackground(AccountStatus);
 
+    // Null until the server has answered, so the page never offers the wrong action.
+    private CloudRobloxOAuthStatusResponse? RobloxLink
+    {
+        get => _robloxLink;
+        set
+        {
+            if (SetProperty(ref _robloxLink, value)) NotifyRobloxLinkChanged();
+        }
+    }
+
+    public bool IsLinkingRoblox
+    {
+        get => _isLinkingRoblox;
+        private set
+        {
+            if (SetProperty(ref _isLinkingRoblox, value)) NotifyRobloxLinkChanged();
+        }
+    }
+
+    public bool ShowRobloxLink => RobloxLink != null || IsLinkingRoblox;
+    public bool CanLinkRoblox => !IsLinkingRoblox && RobloxLink is { Linked: false };
+    public bool IsRobloxLinked => !IsLinkingRoblox && RobloxLink is { Linked: true };
+    public string RobloxLinkText
+    {
+        get
+        {
+            if (IsLinkingRoblox) return Strings.Menu_Integrations_Cloud_OAuthInProgress;
+            return IsRobloxLinked
+                ? string.Format(CultureInfo.CurrentCulture, Strings.Menu_Integrations_Cloud_LinkedRobloxUsername, LinkedRobloxName)
+                : Strings.Menu_Integrations_Cloud_RobloxAccount_Description;
+        }
+    }
+    private string? LinkedRobloxName => RobloxLink?.RobloxUsername ?? RobloxLink?.RobloxUserId;
+
     public string AccountIdText => SelectedAccount?.AccountId ?? Strings.Menu_Integrations_Cloud_NotSignedIn;
     public string RobloxUserIdText => SelectedAccount?.RobloxUserId ?? "—";
     public string DeviceText => SelectedAccount == null ? "—" : $"{SelectedAccount.DeviceName} ({SelectedAccount.Platform})";
@@ -259,6 +297,9 @@ internal sealed class CloudSettingsViewModel : NotifyPropertyChangedViewModel
     public IAsyncRelayCommand SyncNowCommand { get; }
     public IAsyncRelayCommand LogoutCommand { get; }
     public IAsyncRelayCommand<CloudDeviceItem> RevokeDeviceCommand { get; }
+    public IAsyncRelayCommand LinkRobloxCommand { get; }
+    public ICommand CancelLinkRobloxCommand { get; }
+    public IAsyncRelayCommand UnlinkRobloxCommand { get; }
 
     public CloudSettingsViewModel()
     {
@@ -279,6 +320,9 @@ internal sealed class CloudSettingsViewModel : NotifyPropertyChangedViewModel
         SyncNowCommand = new AsyncRelayCommand(SyncNowAsync, () => !IsBusy && SelectedAccount != null);
         LogoutCommand = new AsyncRelayCommand(LogoutAsync, () => !IsBusy && SelectedAccount != null);
         RevokeDeviceCommand = new AsyncRelayCommand<CloudDeviceItem>(RevokeDeviceAsync, device => !IsBusy && SelectedAccount != null && device is { CanRevoke: true });
+        LinkRobloxCommand = new AsyncRelayCommand(LinkRobloxAsync, () => !IsBusy && SelectedAccount != null);
+        CancelLinkRobloxCommand = LinkRobloxCommand.CreateCancelCommand();
+        UnlinkRobloxCommand = new AsyncRelayCommand(UnlinkRobloxAsync, () => !IsBusy && SelectedAccount != null);
         _ = RefreshAsync();
     }
 
@@ -424,7 +468,88 @@ internal sealed class CloudSettingsViewModel : NotifyPropertyChangedViewModel
 
         AccountStatus = status;
         Status = CloudAccountPresentation.Title(status);
+        if (status == CloudAccountStatus.Active)
+            await LoadRobloxLinkAsync(account);
+        else
+            RobloxLink = null;
         await LoadLocalPlaytimeAsync(account);
+    }
+
+    private async Task LoadRobloxLinkAsync(CloudAccountRecord account)
+    {
+        if (_services == null) return;
+        try
+        {
+            var link = await _services.Auth(SelectedEnvironment).GetRobloxLinkAsync(account);
+            if (Equals(SelectedAccount, account))
+                RobloxLink = link;
+        }
+        catch (Exception ex)
+        {
+            // Syncing works without this, so it isn't shown as an error.
+            App.Logger.Warn($"Roblox link status refresh failed: {ex.Message}");
+        }
+    }
+
+    // Waits for the user's browser, so it doesn't use RunBusyAsync, which would lock the page.
+    private async Task LinkRobloxAsync(CancellationToken ct)
+    {
+        if (_services == null || SelectedAccount is not { } account) return;
+        ErrorMessage = null;
+        IsLinkingRoblox = true;
+        try
+        {
+            var link = await _services.Auth(SelectedEnvironment).LinkRobloxAsync(
+                account, url => Froststrap.Utility.Threading.ShellExecute(url.AbsoluteUri), ct);
+            if (Equals(SelectedAccount, account))
+                RobloxLink = link;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            // The user may have finished in the browser just before cancelling.
+            await LoadRobloxLinkAsync(account);
+        }
+        catch (Exception ex)
+        {
+            App.Logger.Error(ex, "Roblox linking failed");
+            await LoadRobloxLinkAsync(account);
+            if (Equals(SelectedAccount, account) && RobloxLink is not { Linked: true })
+                ErrorMessage = CloudErrorMessages.Describe(ex);
+        }
+        finally
+        {
+            IsLinkingRoblox = false;
+        }
+    }
+
+    private async Task UnlinkRobloxAsync()
+    {
+        if (_services == null || SelectedAccount is not { } account) return;
+        var answer = await Frontend.ShowMessageBox(
+            string.Format(CultureInfo.CurrentCulture, Strings.Menu_Integrations_Cloud_UnlinkRobloxConfirm, LinkedRobloxName),
+            MessageBoxImage.Warning,
+            MessageBoxButton.YesNo);
+        if (answer != MessageBoxResult.Yes) return;
+
+        await RunBusyAsync(async () =>
+        {
+            await _services.Auth(SelectedEnvironment).UnlinkRobloxAsync(account);
+            await LoadRobloxLinkAsync(account);
+        });
+    }
+
+    private void ResetRobloxLink()
+    {
+        LinkRobloxCommand.Cancel();
+        RobloxLink = null;
+    }
+
+    private void NotifyRobloxLinkChanged()
+    {
+        OnPropertyChanged(nameof(ShowRobloxLink));
+        OnPropertyChanged(nameof(CanLinkRoblox));
+        OnPropertyChanged(nameof(IsRobloxLinked));
+        OnPropertyChanged(nameof(RobloxLinkText));
     }
 
     private async Task LoadLocalPlaytimeAsync(CloudAccountRecord account)
@@ -615,7 +740,10 @@ internal sealed class CloudSettingsViewModel : NotifyPropertyChangedViewModel
     {
         bool changed = !Equals(_selectedAccount, account);
         if (changed)
+        {
             _revokedDevices.Clear();
+            ResetRobloxLink();
+        }
         _selectedAccount = account;
         SetActiveAccountSetting(account);
         App.Settings.SaveSetting(nameof(App.Settings.Prop.CloudActiveAccountIds));
@@ -639,6 +767,8 @@ internal sealed class CloudSettingsViewModel : NotifyPropertyChangedViewModel
         SyncNowCommand.NotifyCanExecuteChanged();
         LogoutCommand.NotifyCanExecuteChanged();
         RevokeDeviceCommand.NotifyCanExecuteChanged();
+        LinkRobloxCommand.NotifyCanExecuteChanged();
+        UnlinkRobloxCommand.NotifyCanExecuteChanged();
     }
 
     private static bool IsCloudAvailabilityError(Exception exception)

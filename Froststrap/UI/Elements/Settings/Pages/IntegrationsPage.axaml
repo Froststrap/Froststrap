@@ -136,6 +136,30 @@
                                         <TextBlock Text="{Binding Cloud.LastSuccessfulSyncText}" FontWeight="SemiBold" />
                                     </controls:OptionControl>
 
+                                    <controls:OptionControl
+                                        Header="{l:Tr Menu_Integrations_Cloud_RobloxAccount}"
+                                        Description="{Binding Cloud.RobloxLinkText}"
+                                        IsVisible="{Binding Cloud.ShowRobloxLink}">
+                                        <Panel>
+                                            <controls:IconButton
+                                                Classes="Primary"
+                                                Icon="Link2"
+                                                Content="{l:Tr Menu_Integrations_Cloud_OAuthLink}"
+                                                Command="{Binding Cloud.LinkRobloxCommand}"
+                                                IsVisible="{Binding Cloud.CanLinkRoblox}" />
+                                            <controls:IconButton
+                                                Icon="X"
+                                                Content="{l:Tr Common_Cancel}"
+                                                Command="{Binding Cloud.CancelLinkRobloxCommand}"
+                                                IsVisible="{Binding Cloud.IsLinkingRoblox}" />
+                                            <controls:IconButton
+                                                Icon="Unlink2"
+                                                Content="{l:Tr Menu_Integrations_Cloud_UnlinkRoblox}"
+                                                Command="{Binding Cloud.UnlinkRobloxCommand}"
+                                                IsVisible="{Binding Cloud.IsRobloxLinked}" />
+                                        </Panel>
+                                    </controls:OptionControl>
+
                                     <StackPanel IsVisible="{Binding Cloud.CanLinkDevice}">
                                         <controls:OptionControl Header="{l:Tr Menu_Integrations_Cloud_DeviceName}">
                                             <TextBox Width="200" Text="{Binding Cloud.DeviceName, Mode=TwoWay}" />

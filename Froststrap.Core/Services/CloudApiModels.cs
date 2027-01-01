@@ -125,9 +125,12 @@ internal static class CloudPlaytimeApiError
 internal static class CloudRobloxApiError
 {
     public const string StateExpired = "state_expired";
-    public const string Forbidden = "forbidden";
     public const string InvalidState = "invalid_state";
-    public const string RateLimited = "rate_limited";
+    public const string AccessDenied = "roblox_access_denied";
+    public const string AlreadyLinked = "roblox_already_linked";
+    public const string IdentityLinked = "roblox_identity_linked";
+    public const string LoginRevoked = "roblox_login_revoked";
+    public const string NotLinked = "roblox_not_linked";
 }
 
 internal sealed record CloudPlaytimeCreditedSegment(
@@ -176,15 +179,17 @@ internal sealed record CloudStartRobloxOAuthResponse(
 );
 
 internal sealed record CloudCompleteRobloxOAuthResponse(
-    string? Status,
-    string? Identity,
-    string? ErrorCode
+    bool Completed = false,
+    bool Success = false,
+    string? RobloxUserId = null,
+    string? RobloxUsername = null,
+    CloudErrorBody? Error = null
 );
 
 internal sealed record CloudRobloxOAuthStatusResponse(
-    string? Username,
-    string? DisplayName,
-    bool IsLinked
+    bool Linked = false,
+    string? RobloxUserId = null,
+    string? RobloxUsername = null
 );
 
 internal sealed record CloudPlaytimeTotalsResponse(

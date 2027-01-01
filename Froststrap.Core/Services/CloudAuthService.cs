@@ -17,6 +17,12 @@ internal interface ICloudCredentialStore
 [SuppressMessage("Design", "CA1032:Implement standard exception constructors", Justification = "Internal Cloud auth failure has one safe message-only constructor.")]
 internal sealed class CloudAuthenticationException(string message) : Exception(message);
 
+[SuppressMessage("Design", "CA1032:Implement standard exception constructors", Justification = "Internal Roblox linking failure always carries the API error code.")]
+internal sealed class CloudRobloxLinkException(string errorCode) : Exception($"Roblox linking failed ({errorCode}).")
+{
+    public string ErrorCode { get; } = errorCode;
+}
+
 internal sealed class CloudAuthService
 {
     private readonly PlaytimeDb _db;
@@ -24,10 +30,6 @@ internal sealed class CloudAuthService
     private readonly ICloudCredentialStore _credentials;
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _refreshLocks = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, byte> _credentialFailures = new(StringComparer.Ordinal);
-
-    // In-memory tracking of active Roblox OAuth transactions.
-    // Keyed by state parameter; values disposed on completion/failure/cancellation.
-    private readonly ConcurrentDictionary<string, CloudStartRobloxOAuthResponse> _oauthTransactions = new(StringComparer.Ordinal);
 
     public CloudAuthService(PlaytimeDb db, CloudApiClient api, ICloudCredentialStore credentials)
     {
@@ -106,109 +108,82 @@ internal sealed class CloudAuthService
         }
     }
 
-    /// <summary>
-    /// Starts a new Roblox OAuth linking flow.
-    /// </summary>
-    public async Task<CloudStartRobloxOAuthResponse> StartRobloxOAuthAsync(CancellationToken ct = default)
+    // The server allows 30 checks per minute and keeps a link open for 10 minutes.
+    internal TimeSpan RobloxPollInterval { get; init; } = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan RobloxLinkMaxWait = TimeSpan.FromMinutes(11);
+
+    public async Task<CloudRobloxOAuthStatusResponse> GetRobloxLinkAsync(CloudAccountRecord account, CancellationToken ct = default)
     {
-        if (!_oauthTransactions.IsEmpty)
-        {
-            var existingState = _oauthTransactions.Keys.First();
-            throw new CloudAuthenticationException($"A Roblox linking flow is already in progress (state: {existingState}).");
-        }
-
-        var result = await _api.StartRobloxOAuthAsync(ct);
-        var response = result.Value ?? throw new JsonException("Cloud API returned empty StartRobloxOAuth response.");
-
-        // Store the transaction state in memory only.
-        _oauthTransactions[response.State] = response;
-
-        return response;
+        var result = await SendAuthenticatedAsync(account, token => _api.GetRobloxOAuthStatusAsync(token, ct), ct);
+        return result.Value ?? throw new JsonException("Cloud API returned an empty Roblox status response.");
     }
 
     /// <summary>
-    /// Polls the completion endpoint for a Roblox OAuth transaction.
+    /// Links a Roblox account to a Cloud account. The user signs in to Roblox in their
+    /// browser, so this only returns once they finish, the link expires, or
+    /// <paramref name="ct"/> is cancelled.
     /// </summary>
-    /// <param name="state">The transaction state from StartRobloxOAuth.</param>
-    /// <param name="ct">Cancellation token; the polling loop respects this.</param>
-    /// <returns>The completion result, or null if the transaction was cancelled/expired.</returns>
-    public async Task<CloudCompleteRobloxOAuthResponse?> PollRobloxOAuthCompletionAsync(string state, CancellationToken ct)
+    /// <param name="account">The Cloud account to link.</param>
+    /// <param name="openBrowser">Opens the sign-in page in the user's browser.</param>
+    /// <param name="ct">Stops waiting for the user.</param>
+    public async Task<CloudRobloxOAuthStatusResponse> LinkRobloxAsync(CloudAccountRecord account, Action<Uri> openBrowser, CancellationToken ct = default)
     {
-        if (!_oauthTransactions.ContainsKey(state))
-        {
-            return null;
-        }
+        var started = await SendAuthenticatedAsync(account, token => _api.StartRobloxOAuthAsync(token, ct), ct);
+        var link = started.Value ?? throw new JsonException("Cloud API returned an empty Roblox linking response.");
 
-        for (int attempt = 0; attempt < 60; attempt++)
-        {
-            ct.ThrowIfCancellationRequested();
+        // The system opens this, so it must be a page on the API's own site.
+        if (!Uri.TryCreate(link.HandoffUrl, UriKind.Absolute, out var handoffUrl) || !_api.IsApiUrl(handoffUrl))
+            throw new CloudProtocolException("Cloud API returned an unexpected Roblox sign-in address.");
 
+        ct.ThrowIfCancellationRequested();
+        openBrowser(handoffUrl);
+
+        // The server decides when the link expires, because the local clock may be wrong.
+        // This limit only matters if the server can't be reached.
+        var waited = Stopwatch.StartNew();
+        while (waited.Elapsed < RobloxLinkMaxWait)
+        {
+            await Task.Delay(RobloxPollInterval, ct);
+
+            CloudCompleteRobloxOAuthResponse? completion;
             try
             {
-                var result = await _api.CompleteRobloxOAuthAsync(state, ct);
-                return result.Value;
+                completion = (await SendAuthenticatedAsync(account, token => _api.CompleteRobloxOAuthAsync(token, link.State, ct), ct)).Value;
             }
-            catch (CloudApiException ex) when (ex.ErrorCode == CloudRobloxApiError.StateExpired
-                                                || ex.ErrorCode == CloudRobloxApiError.Forbidden
-                                                || ex.ErrorCode == CloudRobloxApiError.InvalidState
-                                                || ex.ErrorCode == CloudRobloxApiError.RateLimited)
+            catch (Exception ex) when (!ct.IsCancellationRequested && IsTemporaryFailure(ex))
             {
-                // Terminal error - stop polling.
-                return new CloudCompleteRobloxOAuthResponse(
-                    Status: ex.ErrorCode,
-                    Identity: null,
-                    ErrorCode: ex.ErrorCode
-                );
+                continue;
             }
-            catch (CloudApiException)
-            {
-                // Non-terminal error or unknown error; retry.
-                await Task.Delay(2000, ct);
-            }
-            catch (Exception)
-            {
-                // Unexpected error; stop polling.
-                return null;
-            }
+
+            if (completion is not { Completed: true })
+                continue;
+            if (!completion.Success)
+                throw new CloudRobloxLinkException(completion.Error?.Code ?? "roblox_link_failed");
+            return new CloudRobloxOAuthStatusResponse(true, completion.RobloxUserId, completion.RobloxUsername);
         }
 
-        // Max attempts reached - stop polling.
-        return new CloudCompleteRobloxOAuthResponse(
-            Status: CloudRobloxApiError.RateLimited,
-            Identity: null,
-            ErrorCode: CloudRobloxApiError.RateLimited
-        );
+        throw new CloudRobloxLinkException(CloudRobloxApiError.StateExpired);
     }
 
-    /// <summary>
-    /// Retrieves the verified linked Roblox identity for a given state.
-    /// </summary>
-    public async Task<CloudRobloxOAuthStatusResponse> GetRobloxOAuthStatusAsync(string state, CancellationToken ct = default)
+    public async Task UnlinkRobloxAsync(CloudAccountRecord account, CancellationToken ct = default)
     {
-        var result = await _api.GetRobloxOAuthStatusAsync(ct);
-        var response = result.Value ?? throw new JsonException("Cloud API returned empty GetRobloxOAuthStatus response.");
-
-        // Remove the transaction state now that we've retrieved the status.
-        _oauthTransactions.TryRemove(state, out _);
-
-        return response;
-    }
-
-    /// <summary>
-    /// Revokes a previously linked Roblox OAuth connection.
-    /// </summary>
-    public async Task RevokeRobloxLinkAsync(string? state, CancellationToken ct = default)
-    {
-        // Clear the in-memory OAuth transaction state.
-        if (state is not null)
+        try
         {
-            _oauthTransactions.TryRemove(state, out _);
+            await SendAuthenticatedAsync(account, token => _api.DeleteRobloxOAuthAsync(token, ct), ct);
         }
-
-        // Call the server-side revocation endpoint.
-        var result = await _api.DeleteRobloxOAuthAsync(ct);
-        // Server response is ignored; state is cleared in memory regardless.
+        catch (CloudApiException ex) when (ex.ErrorCode == CloudRobloxApiError.NotLinked)
+        {
+            // Already unlinked, for example from another device.
+        }
     }
+
+    private static bool IsTemporaryFailure(Exception ex) => ex switch
+    {
+        // "http_error" means the response didn't come from the API, such as a Cloudflare block page.
+        CloudApiException api => api.ErrorCode == "http_error" || (int?)api.StatusCode >= 500,
+        HttpRequestException or OperationCanceledException or IOException => true,
+        _ => false
+    };
 
     public async Task<CloudApiResult<T>> SendAuthenticatedAsync<T>(
         CloudAccountRecord account,
