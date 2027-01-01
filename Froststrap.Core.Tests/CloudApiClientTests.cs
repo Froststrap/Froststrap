@@ -240,12 +240,158 @@ public sealed class CloudApiClientTests
                 """{"error":{"code":"token_expired","message":"Expired.","requestId":"expired"}}"""));
         }));
         await db.SaveCloudAccountAsync(key);
-        var auth = new CloudAuthService(db, new CloudApiClient(http), store);
+        var auth = NewAuth(db, http, store);
 
         await Assert.ThrowsAnyAsync<HttpRequestException>(() => auth.GetDevicesAsync(key));
 
         (await store.GetAsync(key.Environment, key.AccountId, key.DeviceId))!.RefreshToken.Should().Be("refresh-old");
         (await auth.GetTokensAsync(key)).Should().NotBeNull();
+    }
+
+    public static TheoryData<Exception> LostRefreshResponses => new()
+    {
+        new HttpRequestException(HttpRequestError.ResponseEnded, "connection dropped"),
+        new IOException("connection reset"),
+        new JsonException("truncated response"),
+        new TaskCanceledException("timed out"),
+    };
+
+    [Theory]
+    [MemberData(nameof(LostRefreshResponses))]
+    public async Task LostRefreshResponse_IsRetriedWithTheSameTokenAndKeepsLogin(Exception lostResponse)
+    {
+        using var db = NewDb();
+        var key = Account();
+        var store = new MemoryCredentialStore();
+        await store.StoreAsync(key.Environment, key.AccountId, key.DeviceId, Tokens("access-old", "refresh-old"));
+        var refreshBodies = new List<string>();
+        using var http = new HttpClient(new CallbackHandler(async (request, ct) =>
+        {
+            if (request.RequestUri!.AbsolutePath != "/v1/auth/refresh")
+                return request.Headers.Authorization!.Parameter == "access-new"
+                    ? Json(HttpStatusCode.OK, """{"devices":[]}""")
+                    : Json(HttpStatusCode.Unauthorized, """{"error":{"code":"token_expired","message":"Expired.","requestId":"expired"}}""");
+            refreshBodies.Add(await request.Content!.ReadAsStringAsync(ct));
+            if (refreshBodies.Count == 1)
+                throw lostResponse;
+            return Json(HttpStatusCode.OK, RefreshJson("access-new", "refresh-new"));
+        }));
+        await db.SaveCloudAccountAsync(key);
+        var auth = NewAuth(db, http, store);
+
+        await auth.GetDevicesAsync(key);
+
+        refreshBodies.Should().HaveCount(2);
+        refreshBodies[1].Should().Be(refreshBodies[0]);
+        (await store.GetAsync(key.Environment, key.AccountId, key.DeviceId))!.RefreshToken.Should().Be("refresh-new");
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.OK, "{\"accountId\":\"acc")]
+    [InlineData(HttpStatusCode.Forbidden, "<html>Just a moment...</html>")]
+    [InlineData(HttpStatusCode.NotFound, "<html>Not found</html>")]
+    public async Task RefreshAnswerNotFromTheApi_KeepsLogin(HttpStatusCode status, string body)
+    {
+        using var db = NewDb();
+        var key = Account();
+        var store = new MemoryCredentialStore();
+        await store.StoreAsync(key.Environment, key.AccountId, key.DeviceId, Tokens("access-old", "refresh-old"));
+        using var http = new HttpClient(new CallbackHandler((request, _) => Task.FromResult(
+            request.RequestUri!.AbsolutePath == "/v1/auth/refresh"
+                ? Json(status, body)
+                : Json(HttpStatusCode.Unauthorized, """{"error":{"code":"token_expired","message":"Expired.","requestId":"expired"}}"""))));
+        await db.SaveCloudAccountAsync(key);
+        var auth = NewAuth(db, http, store);
+
+        await Assert.ThrowsAnyAsync<HttpRequestException>(() => auth.GetDevicesAsync(key));
+
+        (await auth.GetTokensAsync(key))!.RefreshToken.Should().Be("refresh-old");
+    }
+
+    [Fact]
+    public async Task CancelledDuringRefresh_StillSavesTheNewLogin()
+    {
+        using var db = NewDb();
+        var key = Account();
+        var store = new MemoryCredentialStore();
+        await store.StoreAsync(key.Environment, key.AccountId, key.DeviceId, Tokens("access-old", "refresh-old"));
+        using var cancel = new CancellationTokenSource();
+        using var http = new HttpClient(new CallbackHandler(async (_, ct) =>
+        {
+            // The server has already rotated the token when the caller gives up.
+            await cancel.CancelAsync();
+            await Task.Delay(50, ct);
+            return Json(HttpStatusCode.OK, RefreshJson("access-new", "refresh-new"));
+        }));
+        await db.SaveCloudAccountAsync(key);
+        var auth = NewAuth(db, http, store);
+
+        try { await auth.RefreshOnceAsync(key, Tokens("access-old", "refresh-old"), cancel.Token); }
+        catch (OperationCanceledException) { }
+
+        (await auth.GetTokensAsync(key))!.RefreshToken.Should().Be("refresh-new");
+    }
+
+    [Fact]
+    public async Task HangingRefresh_TimesOutAndIsRetried()
+    {
+        using var db = NewDb();
+        var key = Account();
+        var store = new MemoryCredentialStore();
+        await store.StoreAsync(key.Environment, key.AccountId, key.DeviceId, Tokens("access-old", "refresh-old"));
+        int calls = 0;
+        using var http = new HttpClient(new CallbackHandler(async (_, ct) =>
+        {
+            if (++calls == 1)
+                await Task.Delay(Timeout.Infinite, ct);
+            return Json(HttpStatusCode.OK, RefreshJson("access-new", "refresh-new"));
+        }));
+        await db.SaveCloudAccountAsync(key);
+        var auth = NewAuth(db, http, store);
+
+        var tokens = await auth.RefreshOnceAsync(key, Tokens("access-old", "refresh-old")).WaitAsync(TimeSpan.FromSeconds(5));
+
+        tokens.RefreshToken.Should().Be("refresh-new");
+    }
+
+    [Fact]
+    public async Task OfflineRefresh_FailsImmediatelyWithoutRetrying()
+    {
+        using var db = NewDb();
+        var key = Account();
+        var store = new MemoryCredentialStore();
+        await store.StoreAsync(key.Environment, key.AccountId, key.DeviceId, Tokens("access-old", "refresh-old"));
+        int calls = 0;
+        using var http = new HttpClient(new CallbackHandler((_, _) =>
+        {
+            calls++;
+            throw new HttpRequestException(HttpRequestError.NameResolutionError, "offline");
+        }));
+        await db.SaveCloudAccountAsync(key);
+        var auth = NewAuth(db, http, store);
+
+        await Assert.ThrowsAsync<HttpRequestException>(() => auth.RefreshOnceAsync(key, Tokens("access-old", "refresh-old")));
+
+        calls.Should().Be(1);
+        (await auth.GetTokensAsync(key)).Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task ComputerClockAhead_StillSavesTheNewLogin()
+    {
+        using var db = NewDb();
+        var key = Account();
+        var store = new MemoryCredentialStore();
+        await store.StoreAsync(key.Environment, key.AccountId, key.DeviceId, Tokens("access-old", "refresh-old"));
+        string json = RefreshJson("access-new", "refresh-new")
+            .Replace($"{Future:O}", $"{DateTimeOffset.UtcNow.AddMinutes(-5):O}", StringComparison.Ordinal);
+        using var http = new HttpClient(new CallbackHandler((_, _) => Task.FromResult(Json(HttpStatusCode.OK, json))));
+        await db.SaveCloudAccountAsync(key);
+        var auth = NewAuth(db, http, store);
+
+        await auth.RefreshOnceAsync(key, Tokens("access-old", "refresh-old"));
+
+        (await auth.GetTokensAsync(key))!.RefreshToken.Should().Be("refresh-new");
     }
 
     [Fact]
@@ -401,6 +547,9 @@ public sealed class CloudApiClientTests
 
     private static CloudAccountRecord Account()
         => new("staging", "account-id", "device-id", null, "PC", "linux", "2.1", 1);
+
+    private static CloudAuthService NewAuth(PlaytimeDb db, HttpClient http, ICloudCredentialStore store)
+        => new(db, new CloudApiClient(http), store, TimeSpan.FromSeconds(1), TimeSpan.FromMilliseconds(1));
 
     private static PlaytimeDb NewDb()
         => new(Path.Combine(Path.GetTempPath(), "froststrap_cloud_test_" + Guid.NewGuid().ToString("N")));

@@ -166,6 +166,64 @@ public sealed class CloudSyncEngineTests : IDisposable
         CloudAccountStatuses.FromSyncState(state, hasAccount: true).Should().Be(CloudAccountStatus.Unavailable);
     }
 
+    [Theory]
+    [InlineData("/v1/playtime/events")]
+    [InlineData("/v1/playtime")]
+    public async Task ForbiddenPageNotFromTheApi_DoesNotEndTheLogin(string blockedPath)
+    {
+        var item = await AddEventAsync();
+        using var http = CreateClient((request, _) => Task.FromResult(
+            request.RequestUri!.AbsolutePath == blockedPath
+                ? Json(HttpStatusCode.Forbidden, "<html>Just a moment...</html>")
+                : Json(HttpStatusCode.OK, $$"""{"accepted":1,"duplicates":0,"acceptedSeconds":600,"results":[{"eventId":"{{item.EventId}}","status":"accepted"}]}""")));
+        using var engine = CreateEngine(http);
+
+        await engine.SyncNowAsync(_account);
+
+        var state = await _db.GetCloudSyncStateAsync("staging", _account.AccountId);
+        CloudAccountStatuses.IsTerminalSyncStatus(state!.Status).Should().BeFalse();
+        (await _db.GetCloudOutboxStatsAsync("staging", _account.AccountId)).BlockedEventCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task UnreadableRefreshResponse_DoesNotBlockPlaytime()
+    {
+        await AddEventAsync();
+        using var http = CreateClient((request, _) => Task.FromResult(
+            request.RequestUri!.AbsolutePath == "/v1/auth/refresh"
+                ? Json(HttpStatusCode.OK, "{")
+                : Json(HttpStatusCode.Unauthorized, """{"error":{"code":"token_expired","message":"Expired.","requestId":"expired"}}""")));
+        using var engine = CreateEngine(http);
+
+        await engine.SyncNowAsync(_account);
+
+        var stats = await _db.GetCloudOutboxStatsAsync("staging", _account.AccountId);
+        stats.EventCount.Should().Be(1);
+        stats.BlockedEventCount.Should().Be(0);
+        (await _db.GetCloudSyncStateAsync("staging", _account.AccountId))!.Status.Should().Be("retrying");
+    }
+
+    [Fact]
+    public async Task EventInTheFuture_WaitsWithoutStoppingOtherEvents()
+    {
+        var item = await AddEventAsync();
+        long start = DateTimeOffset.UtcNow.AddHours(2).ToUnixTimeSeconds();
+        var session = await _db.CreateTestSessionAsync(123, 46, 47, start, start + 600, start + 600, presenceConfirmed: true);
+        await _db.QueueCloudEventsAsync(
+            [new CloudOutboxEvent("sync-event-future", "staging", _account.AccountId, 123, 46, 600, start, start + 600, 1)],
+            [new CloudSessionExportProgress(session.Id, 600, "staging", _account.AccountId)]);
+        using var http = CreateClient((request, _) => Task.FromResult(request.RequestUri!.AbsolutePath == "/v1/playtime/events"
+            ? Json(HttpStatusCode.OK, $$"""{"accepted":1,"duplicates":0,"acceptedSeconds":600,"results":[{"eventId":"{{item.EventId}}","status":"accepted"}]}""")
+            : Json(HttpStatusCode.OK, """{"totals":[],"nextCursor":null}""")));
+        using var engine = CreateEngine(http);
+
+        var result = await engine.SyncNowAsync(_account);
+
+        result.AcknowledgedEvents.Should().Be(1);
+        (await _db.GetDueCloudEventsAsync("staging", _account.AccountId, DateTimeOffset.UtcNow.ToUnixTimeSeconds())).Should().BeEmpty();
+        (await _db.GetDueCloudEventsAsync("staging", _account.AccountId, long.MaxValue)).Should().ContainSingle(x => x.EventId == "sync-event-future");
+    }
+
     [Fact]
     public async Task OfflineFailure_DoesNotInterruptLocalPlaytimeTracking()
     {
@@ -333,7 +391,8 @@ public sealed class CloudSyncEngineTests : IDisposable
     private CloudSyncEngine CreateEngine(HttpClient http)
     {
         var store = CreateCredentialStore();
-        return new CloudSyncEngine(_db, environment => new CloudAuthService(_db, new CloudApiClient(http, environment), store));
+        return new CloudSyncEngine(_db, environment => new CloudAuthService(
+            _db, new CloudApiClient(http, environment), store, refreshRetryDelay: TimeSpan.FromMilliseconds(1)));
     }
 
     private CloudSyncEngine CreateDisabledEngine(HttpClient http)
