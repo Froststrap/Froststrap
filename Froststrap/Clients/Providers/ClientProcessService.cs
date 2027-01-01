@@ -137,6 +137,9 @@ internal class ClientProcessService : IProcessService
     {
         foreach (var crashProc in FindCrashHandlers())
         {
+            using var handle = crashProc;
+            cancellationToken.ThrowIfCancellationRequested();
+
             try
             {
                 App.Logger.Info($"Found crash handler: {crashProc.ProcessName} (PID {crashProc.Id})");

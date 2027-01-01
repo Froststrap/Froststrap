@@ -44,6 +44,8 @@ internal sealed class Session : IDisposable
     private int _gameModeHandle = -1;
     private int _fallbackPid;
 
+    private static readonly TimeSpan CrashHandlerCheckInterval = TimeSpan.FromSeconds(20);
+
     private const string ShutdownEntry = "[FLog::SingleSurfaceApp] setStage: (stage:None)";
 
     private readonly TaskCompletionSource _robloxShuttingDown = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -121,20 +123,31 @@ internal sealed class Session : IDisposable
 
         if (sessionData.LaunchMode == LaunchMode.Player)
         {
-            _ = Task.Run(async () =>
-            {
-                await Task.Delay(20000);
+            // read before the task starts, as the source is disposed with the session
+            CancellationToken sessionEnded = _cancellationTokenSource.Token;
+            _ = Task.Run(() => CloseCrashHandlersWhileRunningAsync(sessionEnded));
+        }
+    }
 
-                try
-                {
-                    if (App.Settings.Prop.AutoCloseCrashHandler)
-                        await _client.CloseCrashHandlersAsync();
-                }
-                catch (Exception ex)
-                {
-                    App.Logger.Error($"Post-launch task error: {ex.Message}");
-                }
-            });
+    // the crash handler can start at any point, so one check after launching isn't enough
+    private async Task CloseCrashHandlersWhileRunningAsync(CancellationToken sessionEnded)
+    {
+        try
+        {
+            while (true)
+            {
+                await Task.Delay(CrashHandlerCheckInterval, sessionEnded);
+
+                if (App.Settings.Prop.AutoCloseCrashHandler)
+                    await _client.CloseCrashHandlersAsync(sessionEnded);
+            }
+        }
+        catch (OperationCanceledException) when (sessionEnded.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex)
+        {
+            App.Logger.Error(ex, "Stopped checking for crash handlers");
         }
     }
 
