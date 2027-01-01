@@ -75,10 +75,12 @@ internal sealed class Session : IDisposable
 
         if (_client.RuntimeEnvironment is not null && App.Settings.Prop.StudioGameMode && (sessionData.LaunchMode == LaunchMode.Studio || sessionData.LaunchMode == LaunchMode.StudioAuth))
         {
+            // read before the task starts, as the source is disposed with the session
+            CancellationToken sessionEnded = _cancellationTokenSource.Token;
             _ = Task.Run(async () =>
             {
-                await Task.Delay(1000);
-                _gameModeHandle = await RegisterGameModeWithDbusSendAsync(sessionData.ProcessId, _cancellationTokenSource.Token);
+                await Task.Delay(1000, sessionEnded);
+                _gameModeHandle = await RegisterGameModeWithDbusSendAsync(sessionData.ProcessId, sessionEnded);
             });
         }
 
