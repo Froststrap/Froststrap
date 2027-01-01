@@ -5,7 +5,7 @@
 using Froststrap.Models.APIs.Roblox;
 using Froststrap.Services;
 using Froststrap.Utility;
-using System.Collections.Concurrent;
+using System.Threading.Channels;
 
 namespace Froststrap.Integrations.Playtime;
 
@@ -17,7 +17,7 @@ internal sealed class PlaytimeGameMetadataFetcher : IDisposable
     private const long StaleThresholdSeconds = 7 * 24 * 60 * 60; // 7 days
 
     private readonly PlaytimeDb _db;
-    private readonly ConcurrentQueue<long> _fetchQueue = new();
+    private readonly Channel<long> _fetchQueue = Channel.CreateUnbounded<long>();
     private readonly HashSet<long> _inProgress = new();
     private readonly CancellationTokenSource _cts = new();
     private Task? _processorTask;
@@ -51,7 +51,7 @@ internal sealed class PlaytimeGameMetadataFetcher : IDisposable
     {
         if (_inProgress.Add(universeId))
         {
-            _fetchQueue.Enqueue(universeId);
+            _fetchQueue.Writer.TryWrite(universeId);
         }
     }
 
@@ -61,27 +61,21 @@ internal sealed class PlaytimeGameMetadataFetcher : IDisposable
         {
             if (_inProgress.Add(id))
             {
-                _fetchQueue.Enqueue(id);
+                _fetchQueue.Writer.TryWrite(id);
             }
         }
     }
 
     private async Task ProcessQueueAsync(CancellationToken ct)
     {
-        while (!ct.IsCancellationRequested)
+        while (await _fetchQueue.Reader.WaitToReadAsync(ct))
         {
             var batch = new List<long>();
             
             // Collect up to BatchSize items
-            while (batch.Count < BatchSize && _fetchQueue.TryDequeue(out var id))
+            while (batch.Count < BatchSize && _fetchQueue.Reader.TryRead(out var id))
             {
                 batch.Add(id);
-            }
-
-            if (batch.Count == 0)
-            {
-                await Task.Delay(5000, ct); // Wait for new items
-                continue;
             }
 
             try
@@ -140,7 +134,7 @@ internal sealed class PlaytimeGameMetadataFetcher : IDisposable
         {
             // Re-queue items on rate limit
             foreach (var id in universeIds)
-                _fetchQueue.Enqueue(id);
+                _fetchQueue.Writer.TryWrite(id);
             foreach (var id in universeIds)
                 _inProgress.Remove(id);
             
