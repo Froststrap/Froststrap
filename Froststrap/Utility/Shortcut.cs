@@ -65,18 +65,29 @@ namespace Froststrap.Utility
             return lnkPath;
         }
 
+        // macOS shortcuts are app bundles, which are directories
+        public static bool Exists(string lnkPath) => Path.Exists(ResolvePath(lnkPath));
+
+        private static void DeletePath(string path)
+        {
+            if (Directory.Exists(path))
+                Directory.Delete(path, recursive: true);
+            else
+                File.Delete(path);
+        }
+
         public static async Task<bool> Create(string exePath, string exeArgs, string lnkPath, string? iconPath = null, bool overwrite = false)
         {
             string resolvedPath = ResolvePath(lnkPath);
 
             try
             {
-                if (File.Exists(resolvedPath))
+                if (Exists(lnkPath))
                 {
                     if (!overwrite)
                         return true;
 
-                    File.Delete(resolvedPath);
+                    DeletePath(resolvedPath);
                 }
 
                 if (OperatingSystem.IsWindows())
@@ -86,7 +97,7 @@ namespace Froststrap.Utility
                 else if (OperatingSystem.IsLinux())
                     CreateLinuxShortcut(exePath, exeArgs, lnkPath, iconPath);
 
-                if (!File.Exists(resolvedPath))
+                if (!Exists(lnkPath))
                     return false;
 
                 if (_loadStatus != GenericTriState.Successful)
@@ -115,8 +126,8 @@ namespace Froststrap.Utility
                 File.Delete(lnkPath);
 
             string resolvedPath = ResolvePath(lnkPath);
-            if (File.Exists(resolvedPath))
-                File.Delete(resolvedPath);
+            if (Exists(lnkPath))
+                DeletePath(resolvedPath);
 
             if (OperatingSystem.IsLinux())
             {

@@ -15,7 +15,7 @@ internal sealed class ShortcutTask : BoolBaseTask
         _shortcutPath = Path.Combine(lnkFolder, lnkName);
         _exeFlags = exeFlags;
 
-        OriginalState = File.Exists(Shortcut.ResolvePath(_shortcutPath));
+        OriginalState = Shortcut.Exists(_shortcutPath);
     }
 
     public static ShortcutTask ForLaunch(LaunchMode mode, string label) =>
