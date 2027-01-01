@@ -15,6 +15,7 @@ namespace Froststrap.Extensions
                 try
                 {
                     response = await client.PostAsync(url, content, token);
+                    break;
                 }
                 catch (TaskCanceledException)
                 {
@@ -34,7 +35,7 @@ namespace Froststrap.Extensions
 
         public static async Task<T?> PostFromJsonWithRetriesAsync<T>(this HttpClient client, Uri url, HttpContent? content, int retries, CancellationToken token) where T : class
         {
-            HttpResponseMessage response = await PostWithRetriesAsync(client, url, content, retries, token);
+            using var response = await PostWithRetriesAsync(client, url, content, retries, token);
             response.EnsureSuccessStatusCode();
 
             using var stream = await response.Content.ReadAsStreamAsync(token);

@@ -32,7 +32,9 @@ sealed class Program
 #if DEBUG
         Logger.Warn("Debug build! Expect shit performance due to use of debuggers.");
 #endif
-        _ = Task.Run(() => AppInitializer.RunMacSecurityDiagnostics());
+    if (OperatingSystem.IsMacOS())
+        _ = Task.Run(AppInitializer.RunMacSecurityDiagnostics);
+        
         NativeLog.Register();
 
         if (!cli.TryCreateLaunchSettings(out var launchSettings, out int exitCode))

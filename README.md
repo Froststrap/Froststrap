@@ -43,7 +43,7 @@ Choose an installation method for your operating system:
 | macOS (Intel) | [**Installer (.pkg)**][download-macos-x64] |
 | Debian, Ubuntu, Linux Mint, Pop!_OS | [**.deb**][download-linux-deb] |
 | Fedora, RHEL, Nobara, Bazzite, Rocky, openSUSE | [**.rpm**][download-linux-rpm] |
-| Arch, Omarchy, CachyOS, EndeavourOS | [**AUR**][download-linux-aur]: `yay -S froststrap-bin` |
+| Arch, Omarchy, CachyOS, EndeavourOS | [**AUR**][download-linux-aur]: `paru -S froststrap-bin` |
 | Universal Linux | [**.AppImage**][download-linux-appimage] |
 | Nix | `nix run github:Froststrap/Froststrap` |
 

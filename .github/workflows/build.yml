@@ -16,7 +16,13 @@ env:
 
 jobs:
   windows:
-    runs-on: windows-latest
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x64, channel-arch: x86_64, rust-target: x86_64-pc-windows-msvc, runner: windows-latest }
+          - { arch: arm64, channel-arch: aarch64, rust-target: aarch64-pc-windows-msvc, runner: windows-11-arm }
     defaults:
       run:
         shell: bash
@@ -32,12 +38,12 @@ jobs:
       - name: Install Rust
         uses: dtolnay/rust-toolchain@nightly
         with:
-          targets: x86_64-pc-windows-msvc
+          targets: ${{ matrix.rust-target }}
 
       - name: Cache Rust build output
         uses: Swatinem/rust-cache@v2
         with:
-          key: windows-x64
+          key: windows-${{ matrix.arch }}
           workspaces: |
             backend -> target
             backend/velopack -> target
@@ -47,15 +53,15 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.nuget/packages
-          key: nuget-windows-x64-${{ hashFiles('**/*.csproj', '**/*.props', '**/*.targets') }}
-          restore-keys: nuget-windows-x64-
+          key: nuget-windows-${{ matrix.arch }}-${{ hashFiles('**/*.csproj', '**/*.props', '**/*.targets') }}
+          restore-keys: nuget-windows-${{ matrix.arch }}-
 
       - name: Clean
         run: cargo xtask clean
 
       - name: Build vpk
         run: |
-          cargo xtask vpk
+          cargo xtask --override-arch ${{ matrix.arch }} vpk
           echo "${{ github.workspace }}/.build/vpk/bin" >> "$GITHUB_PATH"
 
       - name: Fetch previous release (for deltas)
@@ -63,15 +69,15 @@ jobs:
         continue-on-error: true
         run: |
           PRE=""; [[ "$GITHUB_REF_NAME" == *-* ]] && PRE="--pre"
-          vpk download github --repoUrl $PACKAGES_REPO --token ${{ secrets.PACKAGE_TOKEN }} --channel windows-x86_64 --outputDir .build/velopack $PRE
+          vpk download github --repoUrl $PACKAGES_REPO --token ${{ secrets.PACKAGE_TOKEN }} --channel windows-${{ matrix.channel-arch }} --outputDir .build/velopack $PRE
 
       - name: Publish
-        run: cargo xtask --configuration $CONFIGURATION publish
+        run: cargo xtask --override-arch ${{ matrix.arch }} --configuration $CONFIGURATION publish
 
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: xtask-timings-windows-${{ github.sha }}
+          name: xtask-timings-windows-${{ matrix.arch }}-${{ github.sha }}
           path: build/target/cargo-timings/*.html
           if-no-files-found: warn
 
@@ -79,11 +85,11 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
           PRE=""; [[ "$GITHUB_REF_NAME" == *-* ]] && PRE="--pre"
-          vpk upload github --repoUrl $PACKAGES_REPO --token ${{ secrets.PACKAGE_TOKEN }} --channel windows-x86_64 --channelAlias windows-x64 --outputDir .build/velopack --tag "$GITHUB_REF_NAME" --releaseName "$GITHUB_REF_NAME" --merge $PRE
+          vpk upload github --repoUrl $PACKAGES_REPO --token ${{ secrets.PACKAGE_TOKEN }} --channel windows-${{ matrix.channel-arch }} --channelAlias windows-${{ matrix.arch }} --outputDir .build/velopack --tag "$GITHUB_REF_NAME" --releaseName "$GITHUB_REF_NAME" --merge $PRE
 
       - uses: actions/upload-artifact@v7
         with:
-          name: froststrap-release-win-x64-${{ github.sha }}
+          name: froststrap-release-win-${{ matrix.arch }}-${{ github.sha }}
           path: .build/velopack/*
 
   macos:

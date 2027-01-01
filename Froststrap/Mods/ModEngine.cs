@@ -2,26 +2,10 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-using Froststrap.AppData;
 using Froststrap.Clients.Model;
 using Froststrap.RobloxInterfaces;
 
 namespace Froststrap.Mods;
-
-internal sealed record ModContext
-{
-    public required ModPaths ModPaths { get; init; }
-
-    public required string VersionDirectory { get; init; }
-
-    public required string VersionGuid { get; init; }
-
-    public required ClientTarget Target { get; init; }
-
-    public required IAppData AppData { get; init; }
-
-    public required IReadOnlyDictionary<string, string> PackageDirectoryMap { get; init; }
-}
 
 internal sealed class ModEngine(
     ModContext context,
@@ -51,7 +35,7 @@ internal sealed class ModEngine(
         var allMods = App.State.Prop.Mods.ToList();
         var allModFolderNames = allMods.Select(m => m.FolderName).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        var activeMods = App.State.Prop.Mods
+        var activeMods = allMods
             .Where(m => m.Enabled && (
                 m.Target == ModTarget.Both ||
                 (context.Target == ClientTarget.Studio && m.Target == ModTarget.Studio) ||
@@ -117,9 +101,7 @@ internal sealed class ModEngine(
             Directory.CreateDirectory(fontFamiliesFolder);
 
             string contentFolder = Path.Combine(contentDirectory, "content");
-            Directory.CreateDirectory(contentFolder);
             string fontsFolder = Path.Combine(contentFolder, "fonts");
-            Directory.CreateDirectory(fontsFolder);
             string familiesFolder = Path.Combine(fontsFolder, "families");
             Directory.CreateDirectory(familiesFolder);
 
@@ -168,7 +150,7 @@ internal sealed class ModEngine(
             );
         }
 
-        var allModFiles = new Dictionary<string, (string SourcePath, int Priority, string ModName, FileInfo Info)>(StringComparer.OrdinalIgnoreCase);
+        var allModFiles = new Dictionary<string, (string SourcePath, string ModName, FileInfo Info)>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var mod in activeMods)
         {
@@ -181,7 +163,7 @@ internal sealed class ModEngine(
 
             App.Logger.Info($"Processing mod '{mod.FolderName}' (priority: {mod.Priority})");
 
-            foreach (string file in Directory.GetFiles(modSource, "*.*", SearchOption.AllDirectories))
+            foreach (string file in Directory.EnumerateFiles(modSource, "*.*", SearchOption.AllDirectories))
             {
                 string relativeFile = Path.GetRelativePath(modSource, file);
 
@@ -197,7 +179,7 @@ internal sealed class ModEngine(
 
                 var info = new FileInfo(file);
 
-                allModFiles[relativeFile] = (file, mod.Priority, mod.FolderName, info);
+                allModFiles[relativeFile] = (file, mod.FolderName, info);
             }
         }
 
@@ -212,13 +194,13 @@ internal sealed class ModEngine(
                     continue;
 
                 var info = new FileInfo(file);
-                allModFiles[relativeFile] = (file, int.MaxValue, "BaseModification", info);
+                allModFiles[relativeFile] = (file, "BaseModification", info);
             }
 
             foreach (string dir in Directory.GetDirectories(Paths.Modifications))
             {
                 string dirName = Path.GetFileName(dir);
-                if (allModFolderNames.Contains(dirName, StringComparer.OrdinalIgnoreCase))
+                if (allModFolderNames.Contains(dirName))
                     continue;
 
                 if (!Directory.Exists(dir))
@@ -234,7 +216,7 @@ internal sealed class ModEngine(
                         continue;
 
                     var info = new FileInfo(file);
-                    allModFiles[relativeFile] = (file, int.MaxValue, "BaseModification", info);
+                    allModFiles[relativeFile] = (file, "BaseModification", info);
                 }
             }
         }
@@ -297,7 +279,7 @@ internal sealed class ModEngine(
             if (cancellationToken.IsCancellationRequested) return true;
 
             string relativeFile = entry.Key;
-            var (sourceFile, priority, modName, sourceInfo) = entry.Value;
+            var (sourceFile, modName, sourceInfo) = entry.Value;
             string fileVersionFolder = Path.Combine(contentDirectory, relativeFile);
 
             fileTasks.Add(Task.Run(async () =>
@@ -315,14 +297,12 @@ internal sealed class ModEngine(
                             targetInfo.LastWriteTime == sourceInfo.LastWriteTime)
                         {
                             needsCopy = false;
-                        }
-                        else
+                            }
+                            
+                        else if (targetInfo.Length == sourceInfo.Length)
                         {
                             var sourceHashTask = Task.Run(() => FastHash.FromFile(sourceFile));
-                            var targetHashTask = Task.Run(() => FastHash.FromFile(fileVersionFolder));
-                            await Task.WhenAll(sourceHashTask, targetHashTask);
 
-                            if (await sourceHashTask == await targetHashTask)
                             {
                                 needsCopy = false;
 
@@ -367,17 +347,16 @@ internal sealed class ModEngine(
 
         if (App.Settings.Prop.UseFastFlagManager)
         {
-            bool profileApplied = false;
             string source = Path.Combine(Paths.Modifications, "ClientSettings", "ClientAppSettings.json");
             string rel = Path.Combine("ClientSettings", "ClientAppSettings.json");
             string dest = Path.Combine(clientSettingsBaseDirectory, rel);
 
-            if (!profileApplied && modPaths.Support == ModSupport.BundleFiles && File.Exists(source))
+            if (modPaths.Support == ModSupport.BundleFiles && File.Exists(source))
             {
                 try
                 {
                     bool match = File.Exists(dest) &&
-                        (await Task.Run(() => FastHash.FromFile(source)) == await Task.Run(() => FastHash.FromFile(dest)));
+                        FastHash.FromFile(source) == FastHash.FromFile(dest);
                     if (!match)
                     {
                         Directory.CreateDirectory(Path.GetDirectoryName(dest)!);

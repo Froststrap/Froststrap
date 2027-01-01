@@ -36,7 +36,7 @@ namespace Froststrap.Utility
                 var json = await App.HttpClient.PostFromJsonWithRetriesAsync<ThumbnailBatchResponse>(apiUrl, payload, 3, token)
                            ?? throw new InvalidHTTPResponseException("Deserialised ThumbnailBatchResponse is null");
 
-                List<int> completedIndices = [];
+                HashSet<int> completedIndices = [];
 
                 foreach (var item in json.Data)
                 {

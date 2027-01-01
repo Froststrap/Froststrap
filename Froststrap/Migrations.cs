@@ -181,7 +181,6 @@ internal sealed class Migrations
         string ext = Path.GetExtension(name);
         return ext.Equals(".exe", StringComparison.OrdinalIgnoreCase)
             || ext.Equals(".dll", StringComparison.OrdinalIgnoreCase)
-            || ext.Equals(".pdb", StringComparison.OrdinalIgnoreCase)
             || ext.Equals(".nupkg", StringComparison.OrdinalIgnoreCase)
             || ext.Equals(".version", StringComparison.OrdinalIgnoreCase)
             || name.StartsWith('.', StringComparison.Ordinal)

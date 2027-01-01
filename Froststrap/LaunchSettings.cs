@@ -42,17 +42,11 @@ namespace Froststrap
         private static readonly HashSet<string> StudioFileExtensions = new(
             [".rbxl", ".rbxlx", ".rbxm", ".rbxmx"],
             StringComparer.OrdinalIgnoreCase);
-
-        private static bool IsRobloxStudioFile(string path)
-        {
-            if (string.IsNullOrEmpty(path)) return false;
-            try
+            
+            private static bool IsRobloxStudioFile(string path)
             {
-                var ext = Path.GetExtension(path);
-                return StudioFileExtensions.Contains(ext);
+                return !string.IsNullOrEmpty(path) && StudioFileExtensions.Contains(Path.GetExtension(path));
             }
-            catch { return false; }
-        }
 
         private (LaunchMode Mode, string Args)? _resolvedRoblox;
 
@@ -201,12 +195,6 @@ namespace Froststrap
         private void ParseGameShortcut(string data)
         {
             var parts = data.Split(';');
-
-            if (parts.Length < 1)
-            {
-                Logger.Error("Insufficient data for game shortcut");
-                return;
-            }
 
             string placeId = parts[0];
             string jobId = parts.Length > 1 ? parts[1] : "";

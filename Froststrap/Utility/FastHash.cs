@@ -11,10 +11,10 @@ namespace Froststrap.Utility
         Justification = "MD5 is only used to match checksums defined by external servers, not for security.")]
     internal static class FastHash
     {
+
         public static string FromBytes(byte[] data)
         {
-            byte[] hashBytes = MD5.HashData(data);
-            return Stringify(hashBytes);
+            return FromBytes(data.AsSpan());
         }
 
         public static string FromBytes(ReadOnlySpan<byte> data)
