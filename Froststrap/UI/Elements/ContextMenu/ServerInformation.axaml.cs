@@ -11,6 +11,7 @@ namespace Froststrap.UI.Elements.ContextMenu;
 internal sealed partial class ServerInformation : Base.AvaloniaWindow
 {
     private readonly ServerInformationViewModel _viewModel;
+    private bool _closed;
 
     public ServerInformation()
     {
@@ -30,7 +31,7 @@ internal sealed partial class ServerInformation : Base.AvaloniaWindow
 
             if (aw.InGame)
             {
-                UpdateViewModel(aw);
+                _viewModel.UpdateData(aw.Data);
                 _viewModel.RefreshLocation();
                 _viewModel.RefreshUptime();
             }
@@ -39,36 +40,40 @@ internal sealed partial class ServerInformation : Base.AvaloniaWindow
 
     private void OnGameJoin(object? sender, EventArgs e)
     {
-        if (sender is Integrations.ActivityWatcher.Watcher aw)
-            Dispatcher.UIThread.Invoke(() =>
-            {
-                UpdateViewModel(aw);
-                _viewModel.RefreshLocation();
-                _viewModel.RefreshUptime();
-            });
+        if (sender is not Integrations.ActivityWatcher.Watcher aw)
+            return;
+
+        ActivityData data = aw.Data;
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_closed)
+                return;
+
+            _viewModel.UpdateData(data);
+            _viewModel.RefreshLocation();
+            _viewModel.RefreshUptime();
+        });
     }
 
     private void OnGameLeave(object? sender, EventArgs e)
     {
-        Dispatcher.UIThread.Invoke(() => _viewModel.ClearData());
+        Dispatcher.UIThread.Post(() => _viewModel.ClearData());
     }
 
     private void OnShowNotif(object? sender, EventArgs e)
     {
-        Dispatcher.UIThread.Invoke(() =>
+        Dispatcher.UIThread.Post(() =>
         {
             _viewModel.RefreshUptime();
             _viewModel.RefreshLocation();
         });
     }
 
-    private void UpdateViewModel(Integrations.ActivityWatcher.Watcher aw)
-    {
-        _viewModel.UpdateData(aw.Data);
-    }
-
     protected override void OnClosed(EventArgs e)
     {
+        _closed = true;
+
         Integrations.ActivityWatcher.Events.OnGameJoin -= OnGameJoin;
         Integrations.ActivityWatcher.Events.OnGameLeave -= OnGameLeave;
         Integrations.ActivityWatcher.Events.ShowNotif -= OnShowNotif;

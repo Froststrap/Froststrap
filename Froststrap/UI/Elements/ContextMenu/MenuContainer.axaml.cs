@@ -182,17 +182,21 @@ namespace Froststrap.UI.Elements.ContextMenu
             else _serverInformationWindow.Activate();
         }
 
-        private void ActivityWatcher_OnGameJoin(object? sender, EventArgs e) =>
-            Dispatcher.UIThread.Invoke(() =>
+        private void ActivityWatcher_OnGameJoin(object? sender, EventArgs e)
+        {
+            bool canInvite = ActivityWatcher?.Data.ServerType != ServerType.Reserved;
+
+            Dispatcher.UIThread.Post(() =>
             {
-                if (ActivityWatcher?.Data.ServerType != ServerType.Reserved && InviteDeeplinkMenuItem != null)
+                if (canInvite)
                     InviteDeeplinkMenuItem?.SetValue(MenuItem.IsVisibleProperty, true);
                 ServerDetailsMenuItem?.SetValue(MenuItem.IsVisibleProperty, true);
                 AutoJoinRegionMenuItem?.SetValue(MenuItem.IsVisibleProperty, true);
             });
+        }
 
         private void ActivityWatcher_OnGameLeave(object? sender, EventArgs e) =>
-            Dispatcher.UIThread.Invoke(() =>
+            Dispatcher.UIThread.Post(() =>
             {
                 InviteDeeplinkMenuItem?.SetValue(MenuItem.IsVisibleProperty, false);
                 ServerDetailsMenuItem?.SetValue(MenuItem.IsVisibleProperty, false);
