@@ -73,7 +73,7 @@ internal static class CloudAccountStatuses
         {
             if (TryMapApiErrorCode(apiError.ErrorCode, out _, out CloudAccountStatus mapped))
                 return mapped;
-            return apiError.StatusCode == HttpStatusCode.Unauthorized
+            return apiError is { IsFromApi: true, StatusCode: HttpStatusCode.Unauthorized }
                 ? CloudAccountStatus.SessionExpired
                 : CloudAccountStatus.Unavailable;
         }
@@ -88,7 +88,7 @@ internal static class CloudAccountStatuses
         if (exception is CloudApiException apiError && TryMapApiErrorCode(apiError.ErrorCode, out status, out _))
             return true;
 
-        if (exception is CloudApiException { StatusCode: HttpStatusCode.Unauthorized }
+        if (exception is CloudApiException { IsFromApi: true, StatusCode: HttpStatusCode.Unauthorized }
             || exception is CloudAuthenticationException)
         {
             status = ReauthenticationRequired;

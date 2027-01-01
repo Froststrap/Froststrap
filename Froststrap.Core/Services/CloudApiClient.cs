@@ -19,9 +19,20 @@ internal sealed class CloudApiException(
     CloudRateLimitInfo rateLimit)
     : HttpRequestException(message, null, statusCode)
 {
+    public const string UnknownErrorCode = "http_error";
+
     public string ErrorCode { get; } = errorCode;
     public string? RequestId { get; } = requestId;
     public CloudRateLimitInfo RateLimit { get; } = rateLimit;
+
+    /// <summary>
+    /// False when the response had no Cloud API error body, such as a Cloudflare
+    /// block page. Those say nothing about the account or its login.
+    /// </summary>
+    public bool IsFromApi => !string.Equals(ErrorCode, UnknownErrorCode, StringComparison.Ordinal);
+
+    public bool IsAuthenticationFailure
+        => IsFromApi && StatusCode is (HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden);
 }
 
 /// <summary>
@@ -190,7 +201,7 @@ internal sealed class CloudApiClient
         catch (JsonException) { }
         catch (NotSupportedException) { }
 
-        return new CloudApiException(response.StatusCode, "http_error", "Cloud API request failed.", fallbackRequestId, rateLimit);
+        return new CloudApiException(response.StatusCode, CloudApiException.UnknownErrorCode, "Cloud API request failed.", fallbackRequestId, rateLimit);
     }
 
     private static CloudRateLimitInfo ReadRateLimit(HttpResponseMessage response)

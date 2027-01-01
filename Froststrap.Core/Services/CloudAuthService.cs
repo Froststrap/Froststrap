@@ -19,9 +19,19 @@ internal sealed class CloudAuthenticationException(string message) : Exception(m
 
 internal sealed class CloudAuthService
 {
+    // The server repeats its answer to a refresh for 30 seconds, in case the first
+    // response was lost. After that, the old token ends the login. These limits keep
+    // every attempt inside that window.
+    private const int MaxRefreshAttempts = 3;
+    private static readonly TimeSpan RefreshAttemptTimeout = TimeSpan.FromSeconds(8);
+    private static readonly TimeSpan RefreshRetryDelay = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan RefreshCancelGrace = TimeSpan.FromSeconds(2);
+
     private readonly PlaytimeDb _db;
     private readonly CloudApiClient _api;
     private readonly ICloudCredentialStore _credentials;
+    private readonly TimeSpan _refreshAttemptTimeout;
+    private readonly TimeSpan _refreshRetryDelay;
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _refreshLocks = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, byte> _credentialFailures = new(StringComparer.Ordinal);
 
@@ -29,8 +39,15 @@ internal sealed class CloudAuthService
     // Keyed by state parameter; values disposed on completion/failure/cancellation.
     private readonly ConcurrentDictionary<string, CloudStartRobloxOAuthResponse> _oauthTransactions = new(StringComparer.Ordinal);
 
-    public CloudAuthService(PlaytimeDb db, CloudApiClient api, ICloudCredentialStore credentials)
+    public CloudAuthService(
+        PlaytimeDb db,
+        CloudApiClient api,
+        ICloudCredentialStore credentials,
+        TimeSpan? refreshAttemptTimeout = null,
+        TimeSpan? refreshRetryDelay = null)
     {
+        _refreshAttemptTimeout = refreshAttemptTimeout ?? RefreshAttemptTimeout;
+        _refreshRetryDelay = refreshRetryDelay ?? RefreshRetryDelay;
         _db = db;
         _api = api;
         _credentials = credentials;
@@ -254,24 +271,22 @@ internal sealed class CloudAuthService
             CloudApiResult<CloudRefreshResponse> result;
             try
             {
-                result = await _api.RefreshAsync(current.RefreshToken, ct);
+                result = await RefreshWithRetryAsync(current.RefreshToken, ct);
             }
             catch (CloudApiException ex) when (CloudAccountStatuses.TryMapApiErrorCode(ex.ErrorCode, out string syncStatus, out _))
             {
                 await MarkSyncStateAsync(account, syncStatus, ex.ErrorCode, ct);
                 throw;
             }
-            catch (Exception ex) when (IsTransientRefreshFailure(ex, ct))
+            catch (CloudApiException ex) when (IsRefreshRejected(ex))
             {
-                throw;
+                await InvalidateCredentialsAfterRefreshFailureAsync(account, ex.ErrorCode, ct);
+                throw new CloudAuthenticationException($"Cloud refresh failed ({ex.ErrorCode}). Link this device again.");
             }
-            catch (Exception ex)
-            {
-                // A failed refresh response may hide a successful server-side rotation. Never reuse that token.
-                string errorCode = ex is CloudApiException apiError ? apiError.ErrorCode : "refresh_result_unknown";
-                await InvalidateCredentialsAfterRefreshFailureAsync(account, errorCode, ct);
-                throw new CloudAuthenticationException($"Cloud refresh failed ({errorCode}). Link this device again.");
-            }
+
+            // The old token is already replaced on the server, so the new one must be
+            // saved even if the caller has given up.
+            ct = CancellationToken.None;
 
             var response = result.Value ?? throw new JsonException("Cloud refresh response was empty.");
             if (!string.Equals(response.AccountId, account.AccountId, StringComparison.Ordinal)
@@ -279,7 +294,7 @@ internal sealed class CloudAuthService
                 throw new JsonException("Cloud refresh response identity did not match the stored account and device.");
             ValidateTokenResponse(response.Tokens);
             var rotated = ToTokenSet(response.Tokens);
-            // Persist rotated pair before retrying. Never retry a refresh token after an uncertain rotation.
+            // Persist the rotated pair before it is used.
             try
             {
                 await _credentials.StoreAsync(account.Environment, account.AccountId, account.DeviceId, rotated, ct);
@@ -299,13 +314,45 @@ internal sealed class CloudAuthService
         }
     }
 
-    private static bool IsTransientRefreshFailure(Exception ex, CancellationToken ct) => ex switch
+    private async Task<CloudApiResult<CloudRefreshResponse>> RefreshWithRetryAsync(string refreshToken, CancellationToken ct)
     {
-        OperationCanceledException => true,
-        CloudApiException api => api.StatusCode is null or HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests || (int)api.StatusCode >= 500,
-        HttpRequestException => true,
+        for (int attempt = 1; ; attempt++)
+        {
+            ct.ThrowIfCancellationRequested();
+            using var timeout = new CancellationTokenSource(_refreshAttemptTimeout);
+            // Give a request that is already on its way a moment to finish, because
+            // dropping its response can lose the login.
+            using var onCancel = ct.Register(() => timeout.CancelAfter(RefreshCancelGrace));
+            try
+            {
+                return await _api.RefreshAsync(refreshToken, timeout.Token);
+            }
+            catch (Exception ex) when (attempt < MaxRefreshAttempts && MayHaveLostRefreshResponse(ex))
+            {
+                await Task.Delay(_refreshRetryDelay * attempt, ct);
+            }
+            catch (Exception ex) when (ex is OperationCanceledException or JsonException or IOException)
+            {
+                ct.ThrowIfCancellationRequested();
+                throw new HttpRequestException("Cloud refresh response was not received.", ex);
+            }
+        }
+    }
+
+    private static bool MayHaveLostRefreshResponse(Exception ex) => ex switch
+    {
+        CloudApiException api => (int?)api.StatusCode >= 500 || api.StatusCode == HttpStatusCode.RequestTimeout,
+        // The request never reached the server.
+        HttpRequestException { HttpRequestError: HttpRequestError.ConnectionError or HttpRequestError.NameResolutionError } => false,
+        HttpRequestException or OperationCanceledException or JsonException or IOException => true,
         _ => false
     };
+
+    // Only the API itself can say that a login is over.
+    private static bool IsRefreshRejected(CloudApiException ex)
+        => ex.IsFromApi
+            && (int?)ex.StatusCode is >= 400 and < 500
+            && ex.StatusCode is not (HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests);
 
     private Task MarkReauthenticationRequiredAsync(CloudAccountRecord account, string errorCode, CancellationToken ct)
         => MarkSyncStateAsync(account, CloudAccountStatuses.ReauthenticationRequired, errorCode, ct);
@@ -350,8 +397,9 @@ internal sealed class CloudAuthService
         if (!string.Equals(tokens.TokenType, "Bearer", StringComparison.OrdinalIgnoreCase)
             || string.IsNullOrWhiteSpace(tokens.AccessToken)
             || string.IsNullOrWhiteSpace(tokens.RefreshToken)
-            || tokens.AccessTokenExpiresAt <= DateTimeOffset.UtcNow
-            || tokens.RefreshTokenExpiresAt <= DateTimeOffset.UtcNow)
+            // Not compared with the local clock, which may be wrong.
+            || tokens.AccessTokenExpiresAt == default
+            || tokens.RefreshTokenExpiresAt == default)
             throw new JsonException("Cloud API returned invalid token metadata.");
     }
 

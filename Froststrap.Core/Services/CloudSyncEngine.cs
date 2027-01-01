@@ -15,6 +15,7 @@ internal sealed class CloudSyncEngine : IDisposable
     private static readonly TimeSpan BaseRetryDelay = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan MaxRetryDelay = TimeSpan.FromHours(6);
     private static readonly TimeSpan EventAgeLimit = TimeSpan.FromDays(90);
+    private static readonly TimeSpan FutureTolerance = TimeSpan.FromMinutes(5);
     private readonly PlaytimeDb _db;
     private readonly Func<CloudEnvironment, CloudAuthService> _authFactory;
     private readonly Action<Exception>? _errorHandler;
@@ -195,6 +196,15 @@ internal sealed class CloudSyncEngine : IDisposable
         if (expired.Count > 0)
             events = events.Except(expired).ToList();
 
+        // The API client refuses events from the future, which happens after the
+        // computer's clock is corrected. Hold them back so they don't stop the rest.
+        long latestAccepted = now + (long)FutureTolerance.TotalSeconds;
+        var early = events.Where(item => item.EndedAt > latestAccepted).ToList();
+        foreach (var item in early)
+            await _db.RecordCloudEventFailureAsync(item.EventId, item.AttemptCount, item.EndedAt, "event_in_future", blocked: false, ct);
+        if (early.Count > 0)
+            events = events.Except(early).ToList();
+
         if (events.Count > 0)
         {
             var batch = await UploadBatchAsync(account, auth, events, now, lastSuccess, ct);
@@ -233,7 +243,7 @@ internal sealed class CloudSyncEngine : IDisposable
         {
             await SetStateAsync(environment, accountId, syncStatus, lastSuccess, ex.ErrorCode, ct);
         }
-        catch (CloudApiException ex) when (ex.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+        catch (CloudApiException ex) when (ex.IsAuthenticationFailure)
         {
             await SetStateAsync(environment, accountId, CloudAccountStatuses.ReauthenticationRequired, lastSuccess, ex.ErrorCode, ct);
         }
@@ -289,7 +299,7 @@ internal sealed class CloudSyncEngine : IDisposable
             await SetStateAsync(environment, accountId, syncStatus, lastSuccess, ex.ErrorCode, ct);
             return new UploadResult(UploadOutcome.Stopped, 0, 0, 0);
         }
-        catch (CloudApiException ex) when (ex.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+        catch (CloudApiException ex) when (ex.IsAuthenticationFailure)
         {
             await SetStateAsync(environment, accountId, CloudAccountStatuses.ReauthenticationRequired, lastSuccess, ex.ErrorCode, ct);
             throw new CloudAuthenticationException($"Cloud device authentication failed ({ex.ErrorCode}).");
@@ -483,6 +493,9 @@ internal sealed class CloudSyncEngine : IDisposable
             {
                 return true;
             }
+            // For example a Cloudflare block page.
+            if (!api.IsFromApi && api.StatusCode is (HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden))
+                return true;
             // Budget/contention failures are transient: the batch can succeed
             // once other observations are credited.
             return api.ErrorCode is CloudPlaytimeApiError.ReconciliationLimit
