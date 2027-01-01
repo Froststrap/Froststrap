@@ -4,7 +4,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
 using DiscordRPC;
-using DiscordRPC.IO;
 using DiscordRPC.Logging;
 using RichPresence = DiscordRPC.RichPresence;
 using Froststrap.Integrations.Discord;
@@ -27,16 +26,7 @@ namespace Froststrap.Integrations.Discord
 
         public StudioDiscordRichPresence(ActivityWatcher.Watcher activityWatcher)
         {
-            INamedPipeClient? pipeClient = DiscordIpcPipeClient.Create();
-            try
-            {
-                _rpcClient = new DiscordRpcClient("1454451301130960896", -1, new NullLogger(), true, pipeClient);
-                pipeClient = null;
-            }
-            finally
-            {
-                pipeClient?.Dispose();
-            }
+            _rpcClient = new DiscordRpcClient("1454451301130960896", -1, new NullLogger());
 
             ActivityWatcher.Events.OnStudioRPCMessage += OnStudioRPCMessage;
             ActivityWatcher.Events.OnStudioPlaceOpened += OnStudioPlaceOpened;

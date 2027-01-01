@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
 using DiscordRPC;
-using DiscordRPC.IO;
 using DiscordRPC.Logging;
 using DiscordRPC.Message;
 using RichPresence = DiscordRPC.RichPresence;
@@ -34,16 +33,7 @@ namespace Froststrap.Integrations.Discord
 
         public PlayerDiscordRichPresence(ActivityWatcher.Watcher activityWatcher)
         {
-            INamedPipeClient? pipeClient = DiscordIpcPipeClient.Create();
-            try
-            {
-                _rpcClient = new DiscordRpcClient(ApplicationId, -1, new NullLogger(), true, pipeClient);
-                pipeClient = null;
-            }
-            finally
-            {
-                pipeClient?.Dispose();
-            }
+            _rpcClient = new DiscordRpcClient(ApplicationId, -1, new DiscordRpcLogger("Player RPC"));
 
             _activityWatcher = activityWatcher;
 
@@ -104,8 +94,9 @@ namespace Froststrap.Integrations.Discord
             }
         }
 
-        private static bool CanHost(ActivityData? activity) =>
-            activity is not null && DiscordInvites.CanHost(activity);
+        // the RPC client rejects the whole presence if it has a join secret without a registered URI scheme
+        private bool CanHost(ActivityData? activity) =>
+            _rpcClient?.HasRegisteredUriScheme == true && activity is not null && DiscordInvites.CanHost(activity);
 
         private void RespondToJoinRequest(JoinRequestMessage request)
         {

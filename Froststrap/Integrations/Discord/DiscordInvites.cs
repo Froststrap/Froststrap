@@ -6,7 +6,6 @@ using System.Security.Cryptography;
 using System.Web;
 using Avalonia.Threading;
 using DiscordRPC;
-using DiscordRPC.IO;
 using DiscordRPC.Logging;
 using DiscordRPC.Message;
 using Froststrap.UI;
@@ -167,20 +166,7 @@ namespace Froststrap.Integrations.Discord
             TaskCompletionSource<string> received = new(TaskCreationOptions.RunContinuationsAsynchronously);
             TaskCompletionSource subscribed = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-            INamedPipeClient? pipeClient = DiscordIpcPipeClient.Create();
-            DiscordRpcClient client;
-
-            try
-            {
-                client = new DiscordRpcClient(PlayerDiscordRichPresence.ApplicationId, -1, new NullLogger(), true, pipeClient);
-                pipeClient = null;
-            }
-            finally
-            {
-                pipeClient?.Dispose();
-            }
-
-            using (client)
+            using (DiscordRpcClient client = new(PlayerDiscordRichPresence.ApplicationId, -1, new NullLogger()))
             {
                 client.OnJoin += (_, e) => received.TrySetResult(e.Secret);
                 client.OnSubscribe += (_, e) =>

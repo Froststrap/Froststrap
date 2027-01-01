@@ -4,7 +4,6 @@
 
 using System.Net.Sockets;
 using DiscordRPC;
-using DiscordRPC.IO;
 using DiscordRPC.Logging;
 using RichPresence = DiscordRPC.RichPresence;
 using DiscordRPC.Message;
@@ -26,20 +25,11 @@ namespace Froststrap.Integrations.Discord
 
         public FroststrapRichPresence()
         {
-            INamedPipeClient? pipeClient = DiscordIpcPipeClient.Create();
-            try
+            _rpcClient = new DiscordRpcClient("1399535282713399418", -1, new NullLogger())
             {
-                _rpcClient = new DiscordRpcClient("1399535282713399418", -1, new NullLogger(), true, pipeClient)
-                {
-                    SkipIdenticalPresence = true,
-                    ShutdownOnly = true
-                };
-                pipeClient = null;
-            }
-            finally
-            {
-                pipeClient?.Dispose();
-            }
+                SkipIdenticalPresence = true,
+                ShutdownOnly = true
+            };
 
             _rpcClient.OnReady += OnReady;
 
