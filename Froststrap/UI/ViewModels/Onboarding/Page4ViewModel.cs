@@ -7,6 +7,7 @@ namespace Froststrap.UI.ViewModels.Onboarding
     internal sealed class Page4ViewModel : NotifyPropertyChangedViewModel
     {
         private List<string> _availableRegions = [];
+        private string? _selectedRegion;
         private bool _isLoadingRegions;
 
         public Page4ViewModel()
@@ -25,10 +26,18 @@ namespace Froststrap.UI.ViewModels.Onboarding
             }
         }
 
-        public static string SelectedRegion
+        // separate from the saved setting, as the dropdown can clear its selection when the region list changes
+        public string? SelectedRegion
         {
-            get => App.Settings.Prop.SelectedRegion;
-            set => App.Settings.Prop.SelectedRegion = value;
+            get => _selectedRegion;
+            set
+            {
+                _selectedRegion = value;
+                OnPropertyChanged(nameof(SelectedRegion));
+
+                if (!string.IsNullOrEmpty(value))
+                    App.Settings.Prop.SelectedRegion = value;
+            }
         }
 
         public List<string> AvailableRegions
@@ -52,7 +61,7 @@ namespace Froststrap.UI.ViewModels.Onboarding
             {
                 baseRegions = cacheResult.Value.regions;
                 AvailableRegions = BuildAvailableRegionsWithCurrent(baseRegions);
-                await SyncSelectedRegionAfterLoad();
+                SelectSavedRegion();
                 return;
             }
 
@@ -104,7 +113,7 @@ namespace Froststrap.UI.ViewModels.Onboarding
             }
 
             AvailableRegions = BuildAvailableRegionsWithCurrent(baseRegions);
-            await SyncSelectedRegionAfterLoad();
+            SelectSavedRegion();
         }
 
         private static List<string> BuildAvailableRegionsWithCurrent(IEnumerable<string> baseRegions)
@@ -120,7 +129,7 @@ namespace Froststrap.UI.ViewModels.Onboarding
                     list.Add(region);
             }
 
-            string current = SelectedRegion;
+            string current = App.Settings.Prop.SelectedRegion;
             if (!string.IsNullOrEmpty(current) &&
                 !string.Equals(current, "Auto", StringComparison.OrdinalIgnoreCase))
             {
@@ -135,32 +144,12 @@ namespace Froststrap.UI.ViewModels.Onboarding
             return list;
         }
 
-        private async Task SyncSelectedRegionAfterLoad()
+        private void SelectSavedRegion()
         {
-            await Task.Delay(50);
+            string? current = App.Settings.Prop.SelectedRegion?.Trim();
 
-            string current = SelectedRegion;
-
-            if (!AvailableRegions.Any(r => string.Equals(r?.Trim(), current?.Trim(), StringComparison.OrdinalIgnoreCase)))
-            {
-                SelectedRegion = AvailableRegions.FirstOrDefault() ?? string.Empty;
-            }
-            else
-            {
-                var match = AvailableRegions.FirstOrDefault(r =>
-                    string.Equals(r?.Trim(), current?.Trim(), StringComparison.OrdinalIgnoreCase));
-                if (match != null && match != current)
-                {
-                    SelectedRegion = match;
-                }
-                else
-                {
-                    var original = SelectedRegion;
-                    SelectedRegion = null!;
-                    await Task.Delay(10);
-                    SelectedRegion = original;
-                }
-            }
+            SelectedRegion = AvailableRegions.FirstOrDefault(r => string.Equals(r.Trim(), current, StringComparison.OrdinalIgnoreCase))
+                ?? AvailableRegions.FirstOrDefault();
         }
 
         private static string GetCachePath() => Path.Combine(Paths.Cache, "DataCentersCache.json");
