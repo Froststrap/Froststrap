@@ -170,6 +170,7 @@ pub fn main() -> (PathBuf, PathBuf) {
         "libvirtualdisplay.dylib",
         "libmobileappreg.dylib",
         "libnotify.dylib",
+        "libaudioplayer.dylib",
         "libmodgenerator.dylib",
     ] {
         let dylib = find_dylib(lib);

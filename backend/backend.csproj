@@ -40,12 +40,13 @@ SPDX-License-Identifier: MPL-2.0
     <NativeLibExt Condition="$([MSBuild]::IsOSPlatform('OSX'))">dylib</NativeLibExt>
     <NativeLibExt Condition="$([MSBuild]::IsOSPlatform('Linux')) or $([MSBuild]::IsOSPlatform('FreeBSD'))">so</NativeLibExt>
 
-    <PackageFlags>--lib --no-default-features --features modgenerator/ffi -p notify -p modgenerator</PackageFlags>
-    <PackageFlags Condition="$([MSBuild]::IsOSPlatform('OSX'))">--lib --no-default-features --features modgenerator/ffi -p notify -p modgenerator -p mobileappreg -p virtualdisplay</PackageFlags>
+    <PackageFlags>--lib --no-default-features --features modgenerator/ffi -p notify -p modgenerator -p audioplayer</PackageFlags>
+    <PackageFlags Condition="$([MSBuild]::IsOSPlatform('OSX'))">--lib --no-default-features --features modgenerator/ffi -p notify -p modgenerator -p audioplayer -p mobileappreg -p virtualdisplay</PackageFlags>
   </PropertyGroup>
 
   <ItemGroup>
     <NativeLib Include="$(RustTargetDir)/$(NativeLibPrefix)notify.$(NativeLibExt)" />
+    <NativeLib Include="$(RustTargetDir)/$(NativeLibPrefix)audioplayer.$(NativeLibExt)" />
     <NativeLib Include="$(RustTargetDir)/$(NativeLibPrefix)modgenerator.$(NativeLibExt)" />
     <NativeLib Include="$(RustTargetDir)/libvirtualdisplay.dylib"
                Condition="$([MSBuild]::IsOSPlatform('OSX'))" />
