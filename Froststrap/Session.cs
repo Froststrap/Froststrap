@@ -41,7 +41,7 @@ internal sealed class Session : IDisposable
 #pragma warning disable CA2213 // borrowed from CloseRobloxAsync, which disposes it
     private CancellationTokenSource? _closeCancel;
 #pragma warning restore CA2213
-    private int _gameModeHandle = -1;
+    private int _gameModePid; // registered with GameMode, 0 if none
     private int _fallbackPid;
 
     private static readonly TimeSpan CrashHandlerCheckInterval = TimeSpan.FromSeconds(20);
@@ -80,7 +80,16 @@ internal sealed class Session : IDisposable
             _ = Task.Run(async () =>
             {
                 await Task.Delay(1000, sessionEnded);
-                _gameModeHandle = await RegisterGameModeWithDbusSendAsync(sessionData.ProcessId, sessionEnded);
+
+                int pid = sessionData.ProcessId;
+                if (!await RegisterGameModeWithDbusSendAsync(pid, sessionEnded))
+                    return;
+
+                Volatile.Write(ref _gameModePid, pid);
+
+                // the session can end while registering, after it has already tried to unregister
+                if (sessionEnded.IsCancellationRequested)
+                    await UnregisterGameModeAsync();
             });
         }
 
@@ -153,7 +162,7 @@ internal sealed class Session : IDisposable
         }
     }
 
-    private static async Task<int> RegisterGameModeWithDbusSendAsync(int pid, CancellationToken cancellationToken)
+    private static async Task<bool> RegisterGameModeWithDbusSendAsync(int pid, CancellationToken cancellationToken)
     {
         const string GameModePortalService = "org.freedesktop.portal.Desktop";
         const string GameModePortalPath = "/org/freedesktop/portal/desktop";
@@ -162,7 +171,7 @@ internal sealed class Session : IDisposable
         if (pid <= 0)
         {
             App.Logger.Error($"Invalid PID: {pid}");
-            return -1;
+            return false;
         }
 
         try
@@ -180,7 +189,7 @@ internal sealed class Session : IDisposable
             if (whichProcess == null)
             {
                 App.Logger.Info("Failed to start 'which' command, GameMode registration skipped");
-                return -1;
+                return false;
             }
 
             var exitTask = whichProcess.WaitForExitAsync(cancellationToken);
@@ -190,13 +199,13 @@ internal sealed class Session : IDisposable
             if (completedTask == timeoutTask)
             {
                 App.Logger.Info("'which' command timed out, GameMode registration skipped");
-                return -1;
+                return false;
             }
 
             if (whichProcess.ExitCode != 0)
             {
                 App.Logger.Info("dbus-send not found, GameMode registration skipped");
-                return -1;
+                return false;
             }
 
             var psi = new ProcessStartInfo
@@ -213,61 +222,67 @@ internal sealed class Session : IDisposable
             if (process == null)
             {
                 App.Logger.Info("Failed to start dbus-send");
-                return -1;
+                return false;
             }
 
-#pragma warning disable CA2016 // ReadToEndAsync doesn't support cancellation tokens
+#pragma warning disable CA2016 // not cancelled, as the request has already been sent and its result decides whether to unregister
             string output = await process.StandardOutput.ReadToEndAsync();
             string error = await process.StandardError.ReadToEndAsync();
+            await process.WaitForExitAsync();
 #pragma warning restore CA2016
-            await process.WaitForExitAsync(cancellationToken);
 
             if (process.ExitCode != 0)
             {
                 App.Logger.Error($"dbus-send failed: {error}");
-                return -1;
+                return false;
             }
 
-            var match = Regex.Match(output, @"int32\s+(\d+)");
+            var match = Regex.Match(output, @"int32\s+(-?\d+)");
             if (!match.Success)
             {
                 App.Logger.Error($"Failed to parse GameMode response: {output}");
-                return -1;
+                return false;
             }
 
-            int handle = int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
+            // the reply is a status, not a handle: 0 for success, -1 if rejected
+            int status = int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
 
-            if (handle < 0)
+            if (status != 0)
             {
-                App.Logger.Error($"GameMode registration rejected with handle {handle}");
-                return -1;
+                App.Logger.Error($"GameMode registration for PID {pid} rejected with status {status}");
+                return false;
             }
 
-            App.Logger.Info($"Registered with GameMode via dbus-send, handle: {handle}");
-            return handle;
+            App.Logger.Info($"Registered PID {pid} with GameMode via dbus-send");
+            return true;
         }
         catch (Exception ex)
         {
             App.Logger.Error($"Failed to register with GameMode: {ex.Message}");
-            return -1;
+            return false;
         }
     }
 
-    private static async Task UnregisterGameModeWithDbusSendAsync(int handle)
+    private async Task UnregisterGameModeAsync()
+    {
+        int pid = Interlocked.Exchange(ref _gameModePid, 0);
+
+        if (pid > 0)
+            await UnregisterGameModeWithDbusSendAsync(pid);
+    }
+
+    private static async Task UnregisterGameModeWithDbusSendAsync(int pid)
     {
         const string GameModePortalService = "org.freedesktop.portal.Desktop";
         const string GameModePortalPath = "/org/freedesktop/portal/desktop";
         const string GameModePortalInterface = "org.freedesktop.portal.GameMode";
-
-        if (handle <= 0)
-            return;
 
         try
         {
             var psi = new ProcessStartInfo
             {
                 FileName = "dbus-send",
-                Arguments = $"--session --print-reply --dest={GameModePortalService} {GameModePortalPath} {GameModePortalInterface}.UnregisterGame int32:{handle}",
+                Arguments = $"--session --print-reply --dest={GameModePortalService} {GameModePortalPath} {GameModePortalInterface}.UnregisterGame int32:{pid}",
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
                 UseShellExecute = false,
@@ -280,7 +295,7 @@ internal sealed class Session : IDisposable
                 await process.WaitForExitAsync();
                 if (process.ExitCode == 0)
                 {
-                    App.Logger.Info($"Unregistered from GameMode, handle: {handle}");
+                    App.Logger.Info($"Unregistered PID {pid} from GameMode");
                 }
             }
         }
@@ -400,10 +415,7 @@ internal sealed class Session : IDisposable
         }
         catch (OperationCanceledException) { return; }
 
-        if (_gameModeHandle > 0)
-        {
-            await UnregisterGameModeWithDbusSendAsync(_gameModeHandle);
-        }
+        await UnregisterGameModeAsync();
 
         AppStorageManager.Apply();
 
@@ -488,11 +500,7 @@ internal sealed class Session : IDisposable
 
         _cancellationTokenSource.Cancel();
 
-        if (_gameModeHandle > 0)
-        {
-            _ = UnregisterGameModeWithDbusSendAsync(_gameModeHandle);
-            _gameModeHandle = -1;
-        }
+        _ = UnregisterGameModeAsync();
 
 #if OVERLAY
         Overlay?.Dispose();
