@@ -761,39 +761,27 @@ internal sealed partial class App : Application
 
         desktop.Exit += (_, _) =>
         {
+            var stopwatch = Stopwatch.StartNew();
+
             FrostRPC = null;
-            
-            // Stop polling without closing sessions. The next Presence poll will confirm whether Roblox exited.
-            if (PlaytimePoller != null)
+
+            // This runs on the UI thread, so nothing here may block on a task that resumes on it.
+            // Stops polling without closing sessions. The next Presence poll will confirm whether Roblox exited.
+            try
             {
-                try
-                {
-                    PlaytimePoller.StopAsync().Wait(2000);
-                    Logger.Info("Playtime poller stopped on app exit; open sessions remain recoverable");
-                }
-                catch (Exception ex)
-                {
-                    Logger.Error(ex, "Failed to stop playtime poller on exit");
-                }
+                PlaytimePoller?.Dispose();
+                PlaytimeGameMetadataFetcher?.Dispose();
+                CloudServices?.Dispose();
+                PlaytimeDatabase?.Dispose();
+            }
+            catch (Exception ex)
+            {
+                Logger.Error(ex, "Failed to clean up on exit");
             }
 
-            // Stop game metadata fetcher
-            if (PlaytimeGameMetadataFetcher != null)
-            {
-                try
-                {
-                    PlaytimeGameMetadataFetcher.StopAsync().Wait(2000);
-                    Logger.Info("Playtime game metadata fetcher stopped");
-                }
-                catch (Exception ex)
-                {
-                    Logger.Error(ex, "Failed to stop playtime game metadata fetcher");
-                }
-            }
+            Logger.Info($"Exit cleanup took {stopwatch.ElapsedMilliseconds}ms; open playtime sessions remain recoverable");
 
-            CloudServices?.Dispose();
             CloudServices = null;
-            PlaytimeDatabase?.Dispose();
             PlaytimeDatabase = null;
         };
 

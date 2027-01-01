@@ -43,8 +43,8 @@ internal sealed class CloudSyncEngine : IDisposable
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         if (_loop != null) return;
-        // run on the thread pool so the loop's continuations never need the caller's (UI) context, which Dispose may be blocking
-        _loop = Task.Run(() => RunLoopAsync(_stop.Token));
+        // stays on the caller's (UI) context: it shares the playtime database connection with other UI thread code
+        _loop = RunLoopAsync(_stop.Token);
     }
 
     public async Task<CloudSyncResult> SyncNowAsync(CloudAccountRecord? selectedAccount = null, CancellationToken ct = default)
@@ -545,15 +545,10 @@ internal sealed class CloudSyncEngine : IDisposable
     public void Dispose()
     {
         if (_disposed) return;
-        // Dispose runs from the app's Exit handler on the UI thread: block only for a bounded time, and off that thread,
-        // otherwise a continuation waiting for the UI thread deadlocks shutdown (and everything else that then needs the main thread)
-        try { Task.Run(StopAsync).Wait(TimeSpan.FromSeconds(2)); }
-        catch (AggregateException) { }
-        finally
-        {
-            _disposed = true;
-            _stop.Dispose();
-            _syncLock.Dispose();
-        }
+        _disposed = true;
+
+        // don't wait for the loop: it resumes on the UI thread, which is what's running this on exit.
+        // it may still release the lock after this, so that isn't disposed (neither needs to be, once cancelled)
+        _stop.Cancel();
     }
 }

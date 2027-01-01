@@ -183,8 +183,8 @@ internal sealed class PlaytimeGameMetadataFetcher : IDisposable
         if (_disposed) return;
         _disposed = true;
 
+        // don't wait for the loop: it resumes on the UI thread, which is what's running this on exit
         _cts.Cancel();
-        try { _processorTask?.Wait(2000); } catch { }
         _cts.Dispose();
         _batchSemaphore.Dispose();
     }
