@@ -67,6 +67,10 @@ internal sealed class CloudApiClient
 
     public CloudEnvironment Environment { get; }
 
+    /// <summary>Whether a URL has the same scheme, host and port as this API.</summary>
+    public bool IsApiUrl(Uri uri)
+        => string.Equals(uri.GetLeftPart(UriPartial.Authority), _baseUri.GetLeftPart(UriPartial.Authority), StringComparison.OrdinalIgnoreCase);
+
     public Task<CloudApiResult<CloudRegisterResponse>> RegisterDeviceAsync(CloudRegisterRequest request, CancellationToken ct = default)
         => SendAsync<CloudRegisterResponse>(HttpMethod.Post, "/v1/auth/register", request, null, ct, HttpStatusCode.Created, 8 * 1024);
 
@@ -76,18 +80,18 @@ internal sealed class CloudApiClient
     public Task<CloudApiResult<CloudLinkCodeResponse>> CreateLinkCodeAsync(string accessToken, CancellationToken ct = default)
         => SendAsync<CloudLinkCodeResponse>(HttpMethod.Post, "/v1/auth/link-code", new CloudLinkCodeRequest(), accessToken, ct, HttpStatusCode.Created);
 
-    public Task<CloudApiResult<CloudStartRobloxOAuthResponse>> StartRobloxOAuthAsync(CancellationToken ct = default)
-        => SendAsync<CloudStartRobloxOAuthResponse>(HttpMethod.Post, "/v1/auth/roblox/start", null, null, ct);
+    public Task<CloudApiResult<CloudStartRobloxOAuthResponse>> StartRobloxOAuthAsync(string accessToken, CancellationToken ct = default)
+        => SendAsync<CloudStartRobloxOAuthResponse>(HttpMethod.Post, "/v1/auth/roblox/start", null, accessToken, ct);
 
-    public Task<CloudApiResult<CloudCompleteRobloxOAuthResponse>> CompleteRobloxOAuthAsync(string state, CancellationToken ct = default)
-        => SendAsync<CloudCompleteRobloxOAuthResponse>(HttpMethod.Get, $"/v1/auth/roblox/completion?state={Uri.EscapeDataString(state)}", null, null, ct);
+    public Task<CloudApiResult<CloudCompleteRobloxOAuthResponse>> CompleteRobloxOAuthAsync(string accessToken, string state, CancellationToken ct = default)
+        => SendAsync<CloudCompleteRobloxOAuthResponse>(HttpMethod.Get, $"/v1/auth/roblox/completion?state={Uri.EscapeDataString(state)}", null, accessToken, ct);
 
-    public Task<CloudApiResult<CloudRobloxOAuthStatusResponse>> GetRobloxOAuthStatusAsync(CancellationToken ct = default)
-        => SendAsync<CloudRobloxOAuthStatusResponse>(HttpMethod.Get, "/v1/auth/roblox/status", null, null, ct);
+    public Task<CloudApiResult<CloudRobloxOAuthStatusResponse>> GetRobloxOAuthStatusAsync(string accessToken, CancellationToken ct = default)
+        => SendAsync<CloudRobloxOAuthStatusResponse>(HttpMethod.Get, "/v1/auth/roblox/status", null, accessToken, ct);
 
-    public async Task<CloudApiResult<bool>> DeleteRobloxOAuthAsync(CancellationToken ct = default)
+    public async Task<CloudApiResult<bool>> DeleteRobloxOAuthAsync(string accessToken, CancellationToken ct = default)
     {
-        var result = await SendAsync<JsonElement>(HttpMethod.Delete, "/v1/auth/roblox", null, null, ct, HttpStatusCode.NoContent);
+        var result = await SendAsync<JsonElement>(HttpMethod.Delete, "/v1/auth/roblox", null, accessToken, ct, HttpStatusCode.NoContent);
         return new CloudApiResult<bool>(true, result.RequestId, result.RateLimit);
     }
 

@@ -130,6 +130,14 @@ public sealed class CloudAccountStatusTests
             .Should().Be(Strings.Menu_Integrations_Cloud_Error_Deleted);
         CloudErrorMessages.Describe(Api(HttpStatusCode.TooManyRequests, "rate_limited"))
             .Should().Be(Strings.Menu_Integrations_Cloud_Error_RateLimited);
+        CloudErrorMessages.Describe(Api(HttpStatusCode.Conflict, "roblox_already_linked"))
+            .Should().Be(Strings.Menu_Integrations_Cloud_OAuthAlreadyLinked);
+        CloudErrorMessages.Describe(Api(HttpStatusCode.BadRequest, "state_expired"))
+            .Should().Be(Strings.Menu_Integrations_Cloud_OAuthStateExpired);
+        CloudErrorMessages.Describe(new CloudRobloxLinkException("roblox_identity_linked"))
+            .Should().Be(Strings.Menu_Integrations_Cloud_OAuthIdentityLinked);
+        CloudErrorMessages.Describe(new CloudRobloxLinkException("roblox_token_exchange_failed"))
+            .Should().Contain("roblox_token_exchange_failed");
         CloudErrorMessages.Describe(new HttpRequestException("offline"))
             .Should().Be(Strings.Menu_Integrations_Cloud_Error_Network);
     }

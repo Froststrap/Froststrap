@@ -66,9 +66,12 @@ internal static class CloudErrorMessages
 {
     public static string Describe(Exception exception)
     {
+        if (exception is CloudRobloxLinkException link)
+            return DescribeRobloxError(link.ErrorCode) ?? RobloxLinkFailed(link.ErrorCode);
+
         if (exception is CloudApiException api)
         {
-            return api.ErrorCode switch
+            return DescribeRobloxError(api.ErrorCode) ?? api.ErrorCode switch
             {
                 "device_not_found" => Strings.Menu_Integrations_Cloud_Error_DeviceNotFound,
                 "account_suspended" => Strings.Menu_Integrations_Cloud_Error_Suspended,
@@ -88,4 +91,19 @@ internal static class CloudErrorMessages
             ? Strings.Menu_Integrations_Cloud_RevokeFailed
             : exception.Message;
     }
+
+    private static string? DescribeRobloxError(string errorCode)
+        => errorCode switch
+        {
+            CloudRobloxApiError.StateExpired => Strings.Menu_Integrations_Cloud_OAuthStateExpired,
+            CloudRobloxApiError.InvalidState => Strings.Menu_Integrations_Cloud_OAuthInvalidState,
+            CloudRobloxApiError.AccessDenied => Strings.Menu_Integrations_Cloud_OAuthCancelled,
+            CloudRobloxApiError.AlreadyLinked => Strings.Menu_Integrations_Cloud_OAuthAlreadyLinked,
+            CloudRobloxApiError.IdentityLinked => Strings.Menu_Integrations_Cloud_OAuthIdentityLinked,
+            CloudRobloxApiError.LoginRevoked => Strings.Menu_Integrations_Cloud_ReauthRequired,
+            _ => null
+        };
+
+    private static string RobloxLinkFailed(string errorCode)
+        => string.Format(CultureInfo.CurrentCulture, Strings.Menu_Integrations_Cloud_OAuthError, errorCode);
 }
