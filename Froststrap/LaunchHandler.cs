@@ -127,7 +127,7 @@ internal static class LaunchHandler
 
         try
         {
-            var window = new UI.Elements.Settings.MainWindow(false);
+            var window = new UI.Elements.Settings.MainWindow();
 
             window.Loaded += (s, e) =>
             {

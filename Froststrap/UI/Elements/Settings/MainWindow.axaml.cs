@@ -102,32 +102,7 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
         Instance = this;
         InitializeComponent();
         LanguageObservers.Track(this);
-#if DEBUG
-        AddHandler(KeyDownEvent, OnPreviewKeyDown, Avalonia.Interactivity.RoutingStrategies.Tunnel);
-    }
 
-    private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (e.Key != Key.F3 || e.KeyModifiers != KeyModifiers.None)
-            return;
-
-        if (this.FindControl<Grid>("RootGrid") is { } rootGrid)
-            PerformanceOverlay.Toggle(this, rootGrid);
-
-        e.Handled = true;
-#endif
-    }
-
-    public void OnLanguageChanged()
-    {
-        _indexedPageTags.Clear();
-        _searchIndexBuilder.Clear();
-        _viewModel?.SearchBar.SetSearchIndex([]);
-        _isIndexingAllPagesStarted = false;
-    }
-
-    public MainWindow(bool showAlreadyRunningWarning) : this()
-    {
         _viewModel = new MainWindowViewModel();
         DataContext = _viewModel;
 
@@ -136,9 +111,6 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
         _viewModel.SearchBar.SearchResultSelected += (_, item) => OnSearchResultSelected(item);
 
         App.Logger.Debug("Initializing settings window");
-
-        if (showAlreadyRunningWarning)
-            ShowAlreadyRunningNotification();
 
         App.GlobalSettings.LoadedChanged += OnGlobalSettingsLoadedChanged;
         UpdateGbsEnabled();
@@ -161,6 +133,29 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
 
             _ = PrewarmPagesAsync();
         }, DispatcherPriority.Loaded);
+
+#if DEBUG
+        AddHandler(KeyDownEvent, OnPreviewKeyDown, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+    }
+
+    private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.F3 || e.KeyModifiers != KeyModifiers.None)
+            return;
+
+        if (this.FindControl<Grid>("RootGrid") is { } rootGrid)
+            PerformanceOverlay.Toggle(this, rootGrid);
+
+        e.Handled = true;
+#endif
+    }
+
+    public void OnLanguageChanged()
+    {
+        _indexedPageTags.Clear();
+        _searchIndexBuilder.Clear();
+        _viewModel?.SearchBar.SetSearchIndex([]);
+        _isIndexingAllPagesStarted = false;
     }
 
     private void OnGlobalSettingsLoadedChanged(object? sender, EventArgs e)
@@ -664,16 +659,6 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
             Strings.Menu_SettingsSaved_Message,
             FAInfoBarSeverity.Success,
             3000);
-    }
-
-    private async void ShowAlreadyRunningNotification()
-    {
-        await Task.Delay(500);
-        ShowNotification(
-            Strings.Menu_AlreadyRunning_Title,
-            Strings.Menu_AlreadyRunning_Caption,
-            FAInfoBarSeverity.Warning,
-            5000);
     }
 
     public static void ShowGlobalNotification(string title, string subtitle, FAInfoBarSeverity type, int timeout = 3000, LucideIconNames? icon = null)

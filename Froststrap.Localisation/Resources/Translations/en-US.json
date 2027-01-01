@@ -437,8 +437,6 @@
   "Menu_AccountSelector_ReauthenticatePrompt": "This account's session has expired. Choose a sign-in method to re-authenticate.",
   "Menu_AccountSelector_RemoveConfirm": "Remove account '@{0}'? This cannot be undone.",
   "Menu_AccountSelector_ImportExport_ComingSoon": "Import / Export accounts (coming soon)",
-  "Menu_AlreadyRunning_Caption": "Please note that some changes won't apply until you close all currently open Roblox instances.",
-  "Menu_AlreadyRunning_Title": "Froststrap is already running",
   "Menu_Appearance_AccentColor_Custom": "Custom accent color",
   "Menu_Appearance_AccentColor_Description": "Choose the accent color used across the Froststrap UI.",
   "Menu_Appearance_AccentColor_Title": "Accent Color",
