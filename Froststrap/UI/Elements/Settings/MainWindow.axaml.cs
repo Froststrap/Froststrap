@@ -73,6 +73,11 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
     private static Models.Persistable.WindowState State => App.State.Prop.SettingsWindow;
     private readonly MainWindowViewModel? _viewModel;
 
+    // Size and position of the window when it is not maximized.
+    // A maximized window reports the full screen size, so it must not be saved as the normal size.
+    private Size _normalSize;
+    private PixelPoint _normalPosition;
+
     public NextAction CloseAction => _viewModel?.CloseAction ?? NextAction.Terminate;
     private readonly HashSet<string> _indexedPageTags = [];
     private readonly Dictionary<string, WeakReference<Control>> _indexedViews = [];
@@ -116,6 +121,7 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
         UpdateGbsEnabled();
 
         LoadState();
+        TrackNormalBounds();
 
         _remoteDataHandler = OnRemoteDataLoaded;
         App.RemoteData.Subscribe(_remoteDataHandler);
@@ -301,6 +307,10 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
     protected override async void OnOpened(EventArgs e)
     {
         base.OnOpened(e);
+
+        // Maximize only after the window is open, so that it uses the correct screen and work area
+        if (State.Maximized)
+            this.WindowState = Avalonia.Controls.WindowState.Maximized;
 
         NotificationManager = new WindowNotificationManager(TopLevel.GetTopLevel(this))
         {
@@ -650,6 +660,31 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
             this.WindowStartupLocation = WindowStartupLocation.Manual;
             this.Position = new PixelPoint((int)left, (int)top);
         }
+
+        _normalSize = new Size(this.Width, this.Height);
+        _normalPosition = this.Position;
+    }
+
+    private void TrackNormalBounds()
+    {
+        // Check the state after the event is done. While the window is being maximized,
+        // the new position or size can arrive before WindowState changes.
+        void Update() => Dispatcher.UIThread.Post(() =>
+        {
+            if (this.WindowState != Avalonia.Controls.WindowState.Normal)
+                return;
+
+            _normalPosition = this.Position;
+            _normalSize = new Size(this.Width, this.Height);
+        });
+
+        this.PositionChanged += (_, _) => Update();
+
+        this.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == ClientSizeProperty)
+                Update();
+        };
     }
 
     private void ShowSaveNotification()
@@ -1010,6 +1045,21 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
         }
     }
 
+    private void SaveWindowState()
+    {
+        bool isNormal = this.WindowState == Avalonia.Controls.WindowState.Normal;
+        var size = isNormal ? new Size(this.Width, this.Height) : _normalSize;
+        var position = isNormal ? this.Position : _normalPosition;
+
+        State.Maximized = this.WindowState == Avalonia.Controls.WindowState.Maximized;
+        State.Width = size.Width;
+        State.Height = size.Height;
+        State.Left = position.X;
+        State.Top = position.Y;
+
+        App.State.SaveSetting(nameof(App.State.Prop.SettingsWindow));
+    }
+
     private void SaveCurrentPage()
     {
         if (_viewModel?.CurrentPage != null)
@@ -1054,16 +1104,14 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
             else if (result == MessageBoxResult.Cancel)
                 return;
 
+            SaveWindowState();
+
             this.Closing -= MainWindow_Closing;
             this.Close();
             return;
         }
 
-        State.Width = this.Width;
-        State.Height = this.Height;
-        State.Left = this.Position.X;
-        State.Top = this.Position.Y;
-
+        SaveWindowState();
         SaveCurrentPage();
     }
 

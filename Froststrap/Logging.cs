@@ -429,7 +429,17 @@ namespace Froststrap
             AddPathRule(Environment.GetEnvironmentVariable("HOME"), "~");
             AddPathRule(Environment.GetEnvironmentVariable("USERPROFILE"), "~");
 
+            // users post their logs publicly, so hide login tickets and private server codes
+            AddSecretRule(@"(gameinfo:)[^+\s""']+");
+            AddSecretRule(@"((?:accessCode|linkCode|authTicket|[?&]code|[?&]secret)=)[^&+\s""']+");
+            AddSecretRule(@"((?:accessCode|linkCode|authTicket|(?:%3F|%26)code)%3D)(?:[^&%+\s""']|%(?!26))+");
+            AddSecretRule(@"((?:access|link) code(?: from [^\r\n]+?)?: )(?!null\b)[\w-]+");
+            AddSecretRule(@"(share link [^\r\n]*\(code: )[^)\s]+");
+
             return rules;
+
+            void AddSecretRule(string pattern) =>
+                rules.Add((new Regex(pattern, RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase), "$1[hidden]"));
 
             void AddPathRule(string? path, string replacement)
             {

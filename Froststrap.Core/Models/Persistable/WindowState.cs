@@ -13,5 +13,7 @@ namespace Froststrap.Models.Persistable
         public double Left { get; set; }
 
         public double Top { get; set; }
+
+        public bool Maximized { get; set; }
     }
 }
