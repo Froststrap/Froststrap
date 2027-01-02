@@ -107,7 +107,7 @@ internal sealed class ActivityData : IDisposable
     {
         string baseUrl = type switch
         {
-            DeeplinkType.Froststrap => "http://froststrap.xyz/invite",
+            DeeplinkType.Froststrap => "https://froststrap.xyz/invite",
             DeeplinkType.RobloxWeb => "https://www.roblox.com/games/start",
             _ => "roblox://experiences/start"
         };

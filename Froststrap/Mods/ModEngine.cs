@@ -300,12 +300,15 @@ internal sealed class ModEngine(
                             targetInfo.LastWriteTime == sourceInfo.LastWriteTime)
                         {
                             needsCopy = false;
-                            }
-                            
+                        }
                         else if (targetInfo.Length == sourceInfo.Length)
                         {
+                            // The same size doesn't mean the same content, so compare the files before skipping the copy.
                             var sourceHashTask = Task.Run(() => FastHash.FromFile(sourceFile));
+                            var targetHashTask = Task.Run(() => FastHash.FromFile(fileVersionFolder));
+                            await Task.WhenAll(sourceHashTask, targetHashTask);
 
+                            if (await sourceHashTask == await targetHashTask)
                             {
                                 needsCopy = false;
 

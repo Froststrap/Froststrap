@@ -45,7 +45,7 @@ internal sealed class DeploymentPackages(
 
                 if (knownState.Prop.PackageHashes.TryGetValue(package.Name, out string? knownHash))
                 {
-                    if (calculatedFastHash != knownHash)
+                    if (!string.Equals(calculatedFastHash, knownHash, StringComparison.OrdinalIgnoreCase))
                     {
                         App.Logger.Warn($"Cached package is corrupted ({calculatedFastHash} != {knownHash})! Deleting and re-downloading...");
                         File.Delete(package.DownloadPath);
@@ -74,7 +74,7 @@ internal sealed class DeploymentPackages(
                     return;
                 }
             }
-            else if (calculatedFastHash != package.Signature)
+            else if (!string.Equals(calculatedFastHash, package.Signature, StringComparison.OrdinalIgnoreCase))
             {
                 App.Logger.Warn($"Package is corrupted ({calculatedFastHash} != {package.Signature})! Deleting and re-downloading...");
                 File.Delete(package.DownloadPath);
