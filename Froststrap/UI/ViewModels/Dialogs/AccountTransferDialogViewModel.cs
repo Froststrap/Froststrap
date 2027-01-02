@@ -193,7 +193,7 @@ namespace Froststrap.UI.ViewModels.Dialogs
             }
             catch (Exception ex)
             {
-                App.Logger.Error("Account transfer failed: ", ex);
+                App.Logger.Error(ex, "Account transfer failed");
                 Error = Strings.Menu_AccountTransfer_Error_Internal;
             }
             finally

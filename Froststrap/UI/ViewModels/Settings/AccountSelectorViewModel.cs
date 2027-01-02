@@ -494,7 +494,7 @@ namespace Froststrap.UI.ViewModels.Settings
             }
             catch (Exception ex)
             {
-                App.Logger.Error("Couldn't save the account export: ", ex);
+                App.Logger.Error(ex, "Couldn't save the account export");
                 await Frontend.ShowMessageBox(Strings.Menu_AccountTransfer_Error_Save, MessageBoxImage.Error);
             }
         }
@@ -537,7 +537,7 @@ namespace Froststrap.UI.ViewModels.Settings
             }
             catch (Exception ex)
             {
-                App.Logger.Error("Couldn't read the account export: ", ex);
+                App.Logger.Error(ex, "Couldn't read the account export");
                 await Frontend.ShowMessageBox(Strings.Menu_AccountTransfer_Error_Read, MessageBoxImage.Error);
                 return;
             }
@@ -555,7 +555,7 @@ namespace Froststrap.UI.ViewModels.Settings
             }
             catch (Exception ex)
             {
-                App.Logger.Error("Account import failed: ", ex);
+                App.Logger.Error(ex, "Account import failed");
                 await LoadDataAsync();
                 await Frontend.ShowMessageBox(Strings.Menu_AccountTransfer_Error_Internal, MessageBoxImage.Error);
             }
