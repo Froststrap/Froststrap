@@ -8,6 +8,7 @@ members = [
   "notify",
   "logger",
   "mobileappreg",
+  "overlay_layer",
   "virtualdisplay",
   "modgenerator",
 ]

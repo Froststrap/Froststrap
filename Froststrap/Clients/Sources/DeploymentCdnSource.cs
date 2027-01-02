@@ -60,13 +60,13 @@ internal sealed class DeploymentCdnSource(IClientLayout layout)
             return new PackageManifest($"v0\n{archive}\n{versionGuid}\n0\n0");
         }
 
-        string manifestUrl = Deployment.GetLocation($"/{versionGuid}-rbxPkgManifest.txt");
+        string manifestUrl = Deployment.GetLocation($"{layout.CdnPath}/{versionGuid}-rbxPkgManifest.txt");
         return new PackageManifest(await App.HttpClient.GetStringAsync(new Uri(manifestUrl)));
     }
 
     public string GetPackageUrl(string versionGuid, string packageName) => IsBundle
-        ? Deployment.GetLocation($"{MacArchitecturePath}/{versionGuid}-{packageName}")
-        : Deployment.GetLocation($"/{versionGuid}-{packageName}");
+        ? Deployment.GetLocation($"{MacArchitecturePath}{layout.CdnPath}/{versionGuid}-{packageName}")
+        : Deployment.GetLocation($"{layout.CdnPath}/{versionGuid}-{packageName}");
 
     private static string MacArchitecturePath =>
         RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "/mac/arm64" : "/mac";

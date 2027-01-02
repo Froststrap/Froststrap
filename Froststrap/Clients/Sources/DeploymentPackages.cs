@@ -33,7 +33,7 @@ internal sealed class DeploymentPackages(
 
         bool signedPackages = _source.HasPackageSignatures;
         string packageUrl = _source.GetPackageUrl(versionGuid, package.Name);
-        string robloxPackageLocation = Path.Combine(Paths.LocalAppData, "Roblox", "Downloads", package.Signature);
+        string robloxPackageLocation = Path.Combine(client.Install.SupportRoot ?? Path.Combine(Paths.LocalAppData, "Roblox"), "Downloads", package.Signature);
 
         if (File.Exists(package.DownloadPath))
         {
@@ -45,7 +45,7 @@ internal sealed class DeploymentPackages(
 
                 if (knownState.Prop.PackageHashes.TryGetValue(package.Name, out string? knownHash))
                 {
-                    if (calculatedFastHash != knownHash)
+                    if (!string.Equals(calculatedFastHash, knownHash, StringComparison.OrdinalIgnoreCase))
                     {
                         App.Logger.Warn($"Cached package is corrupted ({calculatedFastHash} != {knownHash})! Deleting and re-downloading...");
                         File.Delete(package.DownloadPath);
@@ -74,7 +74,7 @@ internal sealed class DeploymentPackages(
                     return;
                 }
             }
-            else if (calculatedFastHash != package.Signature)
+            else if (!string.Equals(calculatedFastHash, package.Signature, StringComparison.OrdinalIgnoreCase))
             {
                 App.Logger.Warn($"Package is corrupted ({calculatedFastHash} != {package.Signature})! Deleting and re-downloading...");
                 File.Delete(package.DownloadPath);
@@ -191,11 +191,15 @@ internal sealed class DeploymentPackages(
         }
     }
 
+    private static readonly RegexOptions FilterOptions = OperatingSystem.IsWindows()
+        ? RegexOptions.IgnoreCase | RegexOptions.CultureInvariant
+        : RegexOptions.None;
+
     private void ExtractZipBcl(string zipPath, string targetFolder, string? fileFilter)
     {
         Regex[]? compiledFilters = null;
         if (!string.IsNullOrEmpty(fileFilter))
-            compiledFilters = [.. fileFilter.Split(';').Select(p => new Regex(p))];
+            compiledFilters = [.. fileFilter.Split(';').Select(p => new Regex(p, FilterOptions))];
 
         string fullTargetFolder = Path.GetFullPath(targetFolder);
         if (!fullTargetFolder.EndsWith(Path.DirectorySeparatorChar, StringComparison.Ordinal))
@@ -311,7 +315,7 @@ internal sealed class DeploymentPackages(
                 {
                     var regexList = new List<string>();
                     foreach (string file in files)
-                        regexList.Add("^" + Regex.Escape(file) + "$");
+                        regexList.Add("^" + Regex.Escape(file.Replace('\\', '/')) + "$");
                     fileFilter = string.Join(';', regexList);
                 }
 
@@ -382,7 +386,7 @@ internal sealed class DeploymentPackages(
     {
         Regex[]? compiledFilters = null;
         if (!string.IsNullOrEmpty(fileFilter))
-            compiledFilters = [.. fileFilter.Split(';').Select(p => new Regex(p))];
+            compiledFilters = [.. fileFilter.Split(';').Select(p => new Regex(p, FilterOptions))];
 
         await Task.Run(async () =>
         {

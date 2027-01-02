@@ -11,6 +11,8 @@ internal sealed record ModContext
 {
     public required ModPaths ModPaths { get; init; }
 
+    public required string ClientId { get; init; }
+
     public required string VersionDirectory { get; init; }
 
     public required string VersionGuid { get; init; }

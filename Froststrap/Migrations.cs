@@ -120,12 +120,21 @@ internal sealed class Migrations
     {
         const string regionSelectorPage = "Froststrap.UI.ViewModels.Settings.RegionSelectorViewModel";
         const string quickPlayPage = "Froststrap.UI.ViewModels.Settings.QuickPlayViewModel";
+        const string deploymentPage = "Froststrap.UI.ViewModels.Settings.ChannelViewModel";
+        const string froststrapPage = "Froststrap.UI.ViewModels.Settings.FroststrapSettingsViewModel";
 
         if (string.Equals(App.State.Prop.LastPage, regionSelectorPage, StringComparison.Ordinal))
         {
             App.State.Prop.LastPage = quickPlayPage;
             App.State.SaveSetting("LastPage");
             App.Logger.Info("Migrated last page from the removed Region Selector to QuickPlay.");
+        }
+
+        if (string.Equals(App.State.Prop.LastPage, deploymentPage, StringComparison.Ordinal))
+        {
+            App.State.Prop.LastPage = froststrapPage;
+            App.State.SaveSetting("LastPage");
+            App.Logger.Info("Migrated last page from Deployment to Froststrap.");
         }
     }
 

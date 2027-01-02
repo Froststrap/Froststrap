@@ -21,7 +21,7 @@ SPDX-License-Identifier: MPL-2.0
     <Grid RowDefinitions="Auto, *, Auto">
         <controls:TitleBar Grid.Row="0"
                            Icon="{Binding Icon}"
-                           Title="Froststrap"
+                           Title="{x:Static vm:BootstrapperDialogViewModel.Title}"
                            ShowMinimize="False"
                            ShowMaximize="False"
                            ShowClose="False"/>

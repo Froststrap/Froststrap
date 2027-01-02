@@ -1,0 +1,76 @@
+<!--
+SPDX-FileCopyrightText: 2026 Froststrap
+
+SPDX-License-Identifier: MPL-2.0
+-->
+
+<base:AvaloniaWindow
+    x:Class="Froststrap.UI.Elements.Dialogs.RosemaryVersionDialog"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:base="using:Froststrap.UI.Elements.Base"
+    xmlns:controls="using:Froststrap.UI.Elements.Controls"
+    xmlns:vm="using:Froststrap.UI.ViewModels.Dialogs"
+    xmlns:l="using:Froststrap.UI.Localisation"
+    xmlns:converters="using:Froststrap.UI.Converters"
+    x:DataType="vm:RosemaryVersionDialogViewModel"
+    Title="{l:Tr Menu_RosemarySettings_VersionManagement_Title}"
+    Width="740"
+    Height="520"
+    WindowStartupLocation="CenterScreen"
+>
+    <Grid RowDefinitions="*,Auto">
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
+            <ItemsControl Margin="16" ItemsSource="{Binding Versions}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:RosemaryVersionRow">
+                        <controls:Card Margin="0,6" Padding="12,10">
+                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                <StackPanel
+                                    Grid.Column="0"
+                                    Orientation="Horizontal"
+                                    Spacing="8"
+                                    VerticalAlignment="Center">
+                                    <TextBlock
+                                        Text="{Binding DisplayName}"
+                                        VerticalAlignment="Center"
+                                        FontWeight="SemiBold" />
+                                    <TextBlock
+                                        Text="{Binding StateText}"
+                                        VerticalAlignment="Center"
+                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+
+                                <controls:IconButton
+                                    Grid.Column="1"
+                                    Icon="{Binding ActionIcon}"
+                                    Command="{Binding ActionCommand}"
+                                    IsEnabled="{Binding ActionIsEnabled}"
+                                    VerticalAlignment="Center"
+                                    MinHeight="32"
+                                    Background="{Binding IsSelected, Converter={StaticResource RosemarySelectedBrushConverter}}"
+                                    Opacity="{Binding IsSelected, Converter={StaticResource RosemarySelectedOpacityConverter}}"
+                                    ToolTip.Tip="{Binding ActionText}" />
+
+                                <controls:IconButton
+                                    Grid.Column="2"
+                                    Icon="Trash"
+                                    Command="{Binding DeleteCommand}"
+                                    IsVisible="{Binding CanDelete}"
+                                    VerticalAlignment="Center"
+                                    ToolTip.Tip="{l:Tr Common_Delete}"
+                                    Classes="Danger" />
+                            </Grid>
+                        </controls:Card>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <Border Grid.Row="1" Padding="15" Background="{DynamicResource ControlFillColorDefaultBrush}">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6">
+                <Button Content="{l:Tr Common_Close}" Click="OnCloseClicked" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</base:AvaloniaWindow>

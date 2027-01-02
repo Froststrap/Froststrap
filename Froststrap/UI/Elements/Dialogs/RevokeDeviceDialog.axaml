@@ -1,0 +1,96 @@
+<!--
+SPDX-FileCopyrightText: 2026 Froststrap
+
+SPDX-License-Identifier: MPL-2.0
+-->
+
+<base:AvaloniaWindow
+    x:Class="Froststrap.UI.Elements.Dialogs.RevokeDeviceDialog"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:base="using:Froststrap.UI.Elements.Base"
+    xmlns:controls="using:Froststrap.UI.Elements.Controls"
+    xmlns:dialogsVm="using:Froststrap.UI.ViewModels.Dialogs"
+    xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
+    xmlns:l="using:Froststrap.UI.Localisation"
+    x:DataType="dialogsVm:RevokeDeviceDialogViewModel"
+    Title="{l:Tr Menu_Integrations_Cloud_RevokeDialog_Title}"
+    Width="480"
+    SizeToContent="Height"
+    CanResize="False"
+    ShowInTaskbar="False"
+    WindowStartupLocation="CenterOwner">
+
+    <Grid RowDefinitions="Auto,Auto">
+        <StackPanel Grid.Row="0" Margin="20,16" Spacing="12">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                <ic:Lucide
+                    Grid.Column="0"
+                    Width="24"
+                    Height="24"
+                    Icon="TriangleAlert"
+                    StrokeBrush="{DynamicResource SystemFillColorCautionBrush}"
+                    VerticalAlignment="Top" />
+                <StackPanel Grid.Column="1" Spacing="4">
+                    <TextBlock
+                        Text="{Binding Heading}"
+                        FontSize="18"
+                        FontWeight="SemiBold"
+                        TextWrapping="Wrap" />
+                    <TextBlock
+                        Text="{Binding DeviceMeta}"
+                        FontSize="12"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </Grid>
+
+            <Border
+                Padding="12"
+                Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
+                CornerRadius="6">
+                <StackPanel Spacing="8">
+                    <TextBlock
+                        Text="{l:Tr Menu_Integrations_Cloud_RevokeDialog_SignOut}"
+                        TextWrapping="Wrap" />
+                    <TextBlock
+                        Text="{l:Tr Menu_Integrations_Cloud_RevokeDialog_LocalData}"
+                        TextWrapping="Wrap"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+            </Border>
+
+            <Border
+                IsVisible="{Binding HasError}"
+                Padding="12"
+                Background="{DynamicResource SystemFillColorCriticalBackgroundBrush}"
+                CornerRadius="6">
+                <TextBlock
+                    Text="{Binding ErrorMessage}"
+                    Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                    TextWrapping="Wrap" />
+            </Border>
+        </StackPanel>
+
+        <Border
+            Grid.Row="1"
+            Padding="15"
+            Background="{DynamicResource ControlFillColorDefaultBrush}"
+            BorderBrush="{DynamicResource ControlElevationBorderBrush}"
+            BorderThickness="0,1,0,0">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="12">
+                <Button
+                    MinWidth="100"
+                    Content="{l:Tr Common_Cancel}"
+                    IsEnabled="{Binding !IsProcessing}"
+                    Click="OnCancelClicked" />
+                <controls:IconButton
+                    Classes="Danger"
+                    MinWidth="130"
+                    Content="{Binding RevokeButtonText}"
+                    IsEnabled="{Binding !IsProcessing}"
+                    Click="OnRevokeClicked" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</base:AvaloniaWindow>

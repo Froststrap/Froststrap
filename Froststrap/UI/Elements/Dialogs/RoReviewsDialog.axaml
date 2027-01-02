@@ -1,0 +1,81 @@
+﻿<base:AvaloniaWindow x:Class="Froststrap.UI.Elements.Dialogs.RoReviewsDialog"
+                      xmlns="https://github.com/avaloniaui"
+                      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                      xmlns:base="clr-namespace:Froststrap.UI.Elements.Base"
+                      xmlns:controls="using:Froststrap.UI.Elements.Controls"
+                      xmlns:vm="clr-namespace:Froststrap.UI.ViewModels.Dialogs"
+                      xmlns:resources="using:Froststrap.Localisation"
+                      xmlns:utility="using:Froststrap.UI.Utility"
+                      xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
+                      xmlns:ui="using:FluentAvalonia.UI.Controls"
+                      x:Name="RootDialog"
+                      x:DataType="vm:RoReviewsViewModel"
+                      Title="{Binding GameName}"
+                      Width="760"
+                      Height="700"
+                      MinWidth="560"
+                      MinHeight="480"
+                      WindowDecorations="None"
+                      CanResize="True"
+                      WindowStartupLocation="CenterOwner"
+                      ShowInTaskbar="False">
+
+    <base:AvaloniaWindow.Styles>
+        <Style Selector="TextBlock.meta">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Opacity" Value="0.55" />
+        </Style>
+    </base:AvaloniaWindow.Styles>
+
+    <Border BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+            Background="Transparent"
+            BorderThickness="1"
+            ClipToBounds="True">
+        <Grid RowDefinitions="Auto,*,Auto">
+
+            <!-- Header -->
+            <Border Grid.Row="0" Background="#33000000" Padding="16"
+                    PointerPressed="OnHeaderPointerPressed">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <Border CornerRadius="8" ClipToBounds="True" Width="40" Height="40">
+                        <Image utility:RemoteImage.SourceUrl="{Binding GameThumbnailUrl}"
+                               Stretch="UniformToFill"
+                               RenderOptions.BitmapInterpolationMode="LowQuality" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding GameName}" FontWeight="Bold" FontSize="16"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{x:Static resources:Strings.Menu_QuickPlay_Reviews}"
+                                   FontSize="12" Opacity="0.6" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4"
+                                VerticalAlignment="Center">
+                        <Button Content="{x:Static resources:Strings.RoReviews_SignOut}"
+                                Command="{Binding SignOutCommand}"
+                                IsVisible="{Binding IsAuthenticated}"
+                                Padding="10,5" />
+                        <Button Click="CloseClicked" Background="Transparent" BorderThickness="0">
+                            <ic:Lucide Icon="X" Width="16" Height="16" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <controls:ReviewsView Grid.Row="1" />
+
+            <!-- Footer -->
+            <Border Grid.Row="2" Padding="10" Background="#11000000"
+                    BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}"
+                    BorderThickness="0,1,0,0">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="4">
+                    <TextBlock Classes="meta" VerticalAlignment="Center"
+                               Text="{x:Static resources:Strings.RoReviews_PoweredBy}" />
+                    <Button Content="{x:Static resources:Strings.RoReviews_Name}"
+                            Click="RoReviewLinkClicked"
+                            FontSize="11" Padding="0"
+                            Background="Transparent" BorderThickness="0" />
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Border>
+</base:AvaloniaWindow>

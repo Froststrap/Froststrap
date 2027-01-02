@@ -27,13 +27,6 @@ namespace Froststrap.Localisation
 
         public static event EventHandler? StringsChanged;
 
-        public static IReadOnlyList<string> AvailableLocales { get; } = ResourceAssembly
-            .GetManifestResourceNames()
-            .Where(x => x.StartsWith(ResourcePrefix, StringComparison.Ordinal) && x.EndsWith(ResourceSuffix, StringComparison.Ordinal))
-            .Select(x => x[ResourcePrefix.Length..^ResourceSuffix.Length])
-            .Order(StringComparer.Ordinal)
-            .ToList();
-
         public static IReadOnlyCollection<string> Keys => Source.Keys;
 
         public static void SetCulture(string cultureName)

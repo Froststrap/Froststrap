@@ -6,6 +6,8 @@ using System.Runtime.Versioning;
 using System.Windows.Input;
 using Avalonia;
 using CommunityToolkit.Mvvm.Input;
+using Froststrap.Clients.Model;
+using Froststrap.Clients.Runtime;
 
 namespace Froststrap.UI.ViewModels;
 
@@ -22,7 +24,14 @@ internal static class GlobalViewModel
     public static bool IsLinux { get; } = OperatingSystem.IsLinux();
 
     public static bool IsWindowsOrLinux => IsWindows || IsLinux;
+
+    /// <summary>Hosts that use the Linux client setup (FreeBSD is detected as <see cref="HostPlatform.Linux"/>).</summary>
+    public static bool IsLinuxOrFreeBSD { get; } = OperatingSystem.IsLinux() || OperatingSystem.IsFreeBSD();
     public static bool IsWindowsOrMacOS => IsWindows || IsMacOS;
+
+    public static bool PlayerUsesDeploymentApi => App.Clients.Player.Capabilities.RequiresDeploymentApi;
+
+    public static bool PlayerIsExternallyManaged => App.Clients.Player.Layout.Shape == ExecutableShape.ExternalManaged;
 
     /// <summary>Height of the custom titlebar; macOS is taller to fit the inset traffic lights.</summary>
     public static double TitlebarHeight { get; } = IsMacOS ? 52 : 40;
@@ -62,8 +71,6 @@ internal static class GlobalViewModel
             _ => true
         };
     }
-
-    public static bool HasClientSettingsPage => App.Clients.Player.SettingsSync is not null || App.Clients.Studio.RuntimeEnvironment is not null;
 
     public static ICommand OpenWebpageCommand => new RelayCommand<string>(OpenWebpage);
 

@@ -43,7 +43,7 @@ internal sealed class SoberClient(
 
     public const string FlatpakId = "org.vinegarhq.Sober";
 
-    public override IClientLauncher Launcher => _soberLauncher ??= new SoberLauncher(Layout, (FlatpakProcessService)Processes, SettingsSync!);
+    public override IClientLauncher Launcher => _soberLauncher ??= new SoberLauncher(Layout, (FlatpakProcessService)Processes, SoberSettingsSync.Shared);
 
     public override IProcessService Processes => _soberProcesses ??= new FlatpakProcessService(Layout, FlatpakId);
 
@@ -51,9 +51,7 @@ internal sealed class SoberClient(
 
     private SoberLauncher? _soberLauncher;
 
-    public override ISettingsSync? SettingsSync { get; } = new SoberSettingsSync();
-
-    public override string LaunchLabel => Strings.Common_Sober;
+    public override ISettingsSync? SettingsSync { get; } = SoberSettingsSync.Shared;
 
     private static FlatpakSource Source => new(FlatpakId);
 
@@ -142,8 +140,6 @@ internal sealed class SoberClient(
             ? string.Format(CultureInfo.InvariantCulture, Strings.Bootstrapper_Status_UpdatingSoberProgress, progress.Step, progress.StepCount, progress.StepPercent)
             : string.Format(CultureInfo.InvariantCulture, Strings.Bootstrapper_Status_UpdatingSoberBasic, progress.Step, progress.StepCount));
     }
-
-    public override string StartingStatus => Strings.Bootstrapper_Status_StartingSober;
 
     public override string DescribeLaunchFailure(string details) =>
         string.Format(CultureInfo.InvariantCulture, Strings.Sober_LaunchFailed, FlatpakId, details);

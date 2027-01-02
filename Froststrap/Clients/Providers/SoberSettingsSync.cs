@@ -2,54 +2,112 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
+using System.Text.Json.Nodes;
+
 using Froststrap.Clients.Contracts;
 
 namespace Froststrap.Clients.Providers;
 
 internal sealed class SoberSettingsSync : ISettingsSync
 {
+    public static SoberSettingsSync Shared { get; } = new();
+
     private readonly SoberSettingsManager _settings = new();
+    private readonly Lock _gate = new();
 
-    public bool Loaded => _settings.Loaded;
+    private SoberSettingsSync() { }
 
-    public string? GetPreset(string name) => _settings.GetPreset(name);
+    public bool IsConfigured
+    {
+        get
+        {
+            lock (_gate)
+                return _settings.IsConfigured;
+        }
+    }
 
-    public void SetPreset(string name, object? value) => _settings.SetPreset(name, value);
+    public bool HasUnsavedChanges
+    {
+        get
+        {
+            lock (_gate)
+                return _settings.HasUnsavedChanges;
+        }
+    }
 
-    public bool HasUnsavedChanges => _settings.Loaded && _settings.HasUnsavedChanges;
+    public string DescribeChanges()
+    {
+        lock (_gate)
+            return _settings.DescribeChanges();
+    }
 
-    public void Load() => _settings.Load(alertFailure: false);
+    public TValue Read<TValue>(Func<SoberConfig, TValue> read)
+    {
+        lock (_gate)
+            return read(_settings.Prop);
+    }
 
-    public void Save() => _settings.Save();
+    public void Edit(Action<SoberConfig> edit)
+    {
+        lock (_gate)
+            edit(_settings.Prop);
+    }
+
+    public void Load()
+    {
+        lock (_gate)
+            _settings.Load(alertFailure: false);
+    }
+
+    /// <summary>Loads the config if it isn't loaded yet, or tries again if Sober hadn't written it last time.</summary>
+    public void EnsureLoaded()
+    {
+        lock (_gate)
+        {
+            if (!_settings.IsConfigured)
+                _settings.Load(alertFailure: false);
+        }
+    }
+
+    public bool Save()
+    {
+        lock (_gate)
+            return _settings.Save();
+    }
+
+    public bool TrySave(out Exception? error)
+    {
+        lock (_gate)
+            return _settings.TrySave(out error);
+    }
 
     public void SyncFastFlags(IReadOnlyDictionary<string, object> flags)
     {
-        try
+        lock (_gate)
         {
-            if (!_settings.Loaded)
+            if (!_settings.IsConfigured)
                 _settings.Load(alertFailure: false);
 
-            var fflagsDict = _settings.GetOrCreateFFlagsContainer();
+            if (!_settings.IsConfigured)
+                return;
+
+            var fflags = new JsonObject();
 
             foreach (var kvp in flags)
             {
                 string val = kvp.Value?.ToString() ?? "";
-                if (bool.TryParse(val, out bool boolResult))
-                    fflagsDict[kvp.Key] = boolResult;
-                else if (long.TryParse(val, out long longResult))
-                    fflagsDict[kvp.Key] = longResult;
-                else if (double.TryParse(val, NumberStyles.Float, CultureInfo.InvariantCulture, out double doubleResult))
-                    fflagsDict[kvp.Key] = doubleResult;
-                else
-                    fflagsDict[kvp.Key] = val;
+
+                fflags[kvp.Key] =
+                    bool.TryParse(val, out bool boolResult) ? JsonValue.Create(boolResult)
+                    : long.TryParse(val, NumberStyles.Integer, CultureInfo.InvariantCulture, out long longResult) ? JsonValue.Create(longResult)
+                    : double.TryParse(val, NumberStyles.Float, CultureInfo.InvariantCulture, out double doubleResult) ? JsonValue.Create(doubleResult)
+                    : JsonValue.Create(val);
             }
 
-            _settings.Save();
-            App.Logger.Info($"Successfully synced {fflagsDict.Count} flags.");
-        }
-        catch (Exception ex)
-        {
-            App.Logger.Error($"Failed to sync flags: {ex}");
+            _settings.Prop.FFlags = fflags;
+
+            if (_settings.TrySave(out Exception? error) || error is null)
+                App.Logger.Info($"Synced {fflags.Count} flags to Sober.");
         }
     }
 }

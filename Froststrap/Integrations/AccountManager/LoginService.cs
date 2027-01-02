@@ -51,7 +51,7 @@ namespace Froststrap.Integrations.AccountManager
             """;
 
         // https://devforum.roblox.com/t/how-to-generate-a-roblosecurity-token-from-quick-login/3147931
-        public static async Task<AccountManagerAccount?> AddAccountByQuickSignInAsync(QuickSignCodeDialog dialog, CancellationToken cancellationToken)
+        public static async Task<AccountManagerAccount?> AddAccountByQuickSignInAsync(IQuickSignInListener dialog, CancellationToken cancellationToken)
         {
             try
             {
@@ -118,7 +118,7 @@ namespace Froststrap.Integrations.AccountManager
             }
         }
 
-        private static async Task<string?> ProcessStatusBody(HttpResponseMessage response, QuickSignCodeDialog dialog)
+        private static async Task<string?> ProcessStatusBody(HttpResponseMessage response, IQuickSignInListener dialog)
         {
             string body = await response.Content.ReadAsStringAsync();
             if (response.StatusCode == HttpStatusCode.BadRequest)
@@ -135,7 +135,7 @@ namespace Froststrap.Integrations.AccountManager
             return status;
         }
 
-        private static async Task<AccountManagerAccount?> PerformFinalLoginAsync(string code, string privateKey, QuickSignCodeDialog dialog, CancellationToken token)
+        private static async Task<AccountManagerAccount?> PerformFinalLoginAsync(string code, string privateKey, IQuickSignInListener dialog, CancellationToken token)
         {
             var loginUrl = UrlBuilder.BuildApiUrl("auth", "v2/login", secure: true);
             var loginData = new LoginTokenRequest { Ctype = "AuthToken", Cvalue = code, Password = privateKey };

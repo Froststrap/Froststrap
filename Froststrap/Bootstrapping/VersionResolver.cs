@@ -12,7 +12,7 @@ internal sealed record VersionResolution(string VersionGuid, Version? Version, s
 
 internal static class VersionResolver
 {
-    public static async Task<VersionResolution> ResolveAsync(ClientTarget target, IAppData appData, string launchCommandLine, string versionGuid, Version? version)
+    public static async Task<VersionResolution> ResolveAsync(ClientTarget target, bool customChannels, IAppData appData, string launchCommandLine, string versionGuid, Version? version)
     {
         // before we do anything, we need to query our channel
         // if it's set in the launch uri, we need to use it and set the registry key for it
@@ -95,7 +95,7 @@ internal static class VersionResolver
 
                     if (!match.Success || match.Groups.Count != 2 || string.Equals(match.Groups[1].Value, Deployment.Channel, StringComparison.OrdinalIgnoreCase))
                     {
-                        App.Logger.Warn("Channel is either equal or incorrectly formatted");
+                        App.Logger.Debug("No channel change was requested");
                         break;
                     }
 
@@ -176,7 +176,7 @@ internal static class VersionResolver
 
             try
             {
-                clientVersion = await Deployment.GetInfo(Deployment.Channel, behindProductionCheck, false, appData.BinaryType);
+                clientVersion = await Deployment.GetInfo(customChannels ? Deployment.Channel : Deployment.DefaultChannel, behindProductionCheck, false, appData.BinaryType);
             }
             catch (InvalidChannelException ex)
             {

@@ -7,6 +7,7 @@ using Avalonia.Threading;
 using System.Diagnostics.CodeAnalysis;
 using Froststrap.Clients.Model;
 using Froststrap.Integrations;
+using Froststrap.Integrations.Discord;
 using Avalonia.Controls.ApplicationLifetimes;
 using Froststrap.UI.Elements.Dialogs;
 using Froststrap.UI.Elements.Onboarding;
@@ -16,6 +17,8 @@ namespace Froststrap;
 
 internal static class LaunchHandler
 {
+    private static int _launchStarted;
+
     public static void ProcessNextAction(NextAction action)
     {
         switch (action)
@@ -27,16 +30,18 @@ internal static class LaunchHandler
 
             case NextAction.LaunchRoblox:
                 App.Logger.Info("Opening Roblox");
+                Interlocked.Exchange(ref _launchStarted, 1);
                 _ = LaunchRoblox(LaunchMode.Player);
                 break;
 
             case NextAction.LaunchRobloxStudio:
                 App.Logger.Info("Opening Roblox Studio");
+                Interlocked.Exchange(ref _launchStarted, 1);
                 _ = LaunchRoblox(LaunchMode.Studio);
                 break;
 
             default:
-                if (App.Bootstrapper is not null || Volatile.Read(ref activeSession) is not null)
+                if (Volatile.Read(ref _launchStarted) == 1 || App.Bootstrapper is not null || Volatile.Read(ref activeSession) is not null)
                 {
                     App.Logger.Info("Not closing, Roblox is still being launched or watched");
                     break;
@@ -68,6 +73,11 @@ internal static class LaunchHandler
         {
             App.Logger.Info("Opening settings");
             LaunchSettings(quitIfAlreadyRunning: true);
+        }
+        else if (App.LaunchSettings.DiscordJoinFlag.Active)
+        {
+            App.Logger.Info("Joining from Discord");
+            await LaunchDiscordJoin();
         }
         else if (App.LaunchSettings.RobloxLaunchMode != LaunchMode.None)
         {
@@ -117,7 +127,7 @@ internal static class LaunchHandler
 
         try
         {
-            var window = new UI.Elements.Settings.MainWindow(false);
+            var window = new UI.Elements.Settings.MainWindow();
 
             window.Loaded += (s, e) =>
             {
@@ -130,6 +140,8 @@ internal static class LaunchHandler
                 {
                     App.FrostRPC = new FroststrapRichPresence();
                 }
+
+                RobloxServerFetcher.WarmUp();
             };
 
             activationCts = new CancellationTokenSource();
@@ -293,8 +305,16 @@ internal static class LaunchHandler
 
     public static void LaunchOnboarding()
     {
+        if (MainWindow.Instance is { } existing)
+        {
+            existing.Activate();
+            return;
+        }
+
         var mainWindow = new MainWindow();
-        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop2)
+
+        // it can also be restarted from the settings window, which stays the main one
+        if (!App.SettingsOpen && Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop2)
             desktop2.MainWindow = mainWindow;
 
         mainWindow.Loaded += (s, e) =>
@@ -312,7 +332,14 @@ internal static class LaunchHandler
         {
             App.State.Prop.IsFirstLaunch = false;
             App.State.Save();
-            App.Settings.Save();
+
+            if (App.SettingsOpen && mainWindow.CloseAction is NextAction.Terminate or NextAction.LaunchSettings
+                && UI.Elements.Settings.MainWindow.Instance is { } settingsWindow)
+            {
+                settingsWindow.Activate();
+                return;
+            }
+
             ProcessNextAction(mainWindow.CloseAction);
         };
     }
@@ -337,6 +364,7 @@ internal static class LaunchHandler
         catch
         {
             Volatile.Write(ref launchInProgress, 0);
+            Volatile.Write(ref _launchStarted, 0);
             throw;
         }
     }
@@ -448,6 +476,13 @@ internal static class LaunchHandler
 
             App.Logger.Info("Handing off to the session");
 
+            _ = Task.Run(() =>
+            {
+                GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+                GC.WaitForPendingFinalizers();
+                GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+            }, CancellationToken.None);
+
             // the session owns this process from here on, so only bail out of it if it refused to start
             bool handedOff = await Dispatcher.UIThread.InvokeAsync(() => LaunchSession(sessionData));
 
@@ -503,7 +538,14 @@ internal static class LaunchHandler
         {
             App.Logger.Info("Session task has finished");
 
-            session.Dispose();
+            try
+            {
+                session.Dispose();
+            }
+            catch (Exception ex)
+            {
+                App.Logger.Error($"Failed to dispose the session: {ex}");
+            }
 
             Interlocked.CompareExchange(ref activeSession, null, session);
 
@@ -525,8 +567,36 @@ internal static class LaunchHandler
         return true;
     }
 
+    public static async Task LaunchDiscordJoin()
+    {
+        try
+        {
+            // On Linux, the secret is already parsed from the URI in ClassifyTargets
+            // On Windows/macOS, we wait for the IPC event via WaitForJoinSecret
+            string? secret = OperatingSystem.IsLinux()
+                ? App.LaunchSettings.DiscordJoinFlag.Data
+                : await DiscordInvites.WaitForJoinSecret();
+
+            if (secret is null || !DiscordInvites.Join(secret))
+            {
+                App.Logger.Info("No invite to join, opening Roblox");
+                Process.Start(Paths.Process, "--player");
+            }
+        }
+        catch (Exception ex)
+        {
+            App.Logger.Error(ex, "Failed to handle the Discord invite");
+        }
+        finally
+        {
+            App.Terminate();
+        }
+    }
+
     private static void EndLaunch()
     {
+        Volatile.Write(ref _launchStarted, 0);
+
         if (App.SettingsOpen)
         {
             App.Logger.Info("Settings window is open, keeping the app running");
@@ -540,6 +610,31 @@ internal static class LaunchHandler
 
     public static void HandleActivationUri(string uri)
     {
+        // Check for Discord join URI first (Linux uses URI activation for Discord invites)
+        if (OperatingSystem.IsLinux() && DiscordInvites.ParseJoinSecretFromUri(uri) is { } secret)
+        {
+            App.Logger.Info("Handling Discord join URI activation");
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    if (DiscordInvites.Join(secret))
+                    {
+                        App.Logger.Info("Successfully launched game from Discord join URI");
+                    }
+                    else
+                    {
+                        App.Logger.Warn("Failed to launch game from Discord join URI");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.Error(ex, "Error handling Discord join URI");
+                }
+            });
+            return;
+        }
+
         if (!App.LaunchSettings.TryResolveRobloxUri([uri]))
         {
             App.Logger.Info($"Ignoring unrecognized activation URI: {uri}");

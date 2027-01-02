@@ -16,8 +16,6 @@ internal interface IRobloxClient
 
     string DisplayName { get; }
 
-    string LaunchLabel { get; }
-
     string StartingStatus { get; }
 
     ClientTarget Target { get; }

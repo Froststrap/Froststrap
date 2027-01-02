@@ -6,47 +6,22 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Media;
-using LucideAvalonia.Enum;
 
 namespace Froststrap.UI.Elements.Controls
 {
-    internal sealed class CardAction : Button
+    internal sealed partial class CardAction : Button
     {
-        public static readonly StyledProperty<string> HeaderProperty =
-            AvaloniaProperty.Register<CardAction, string>(nameof(Header));
+        [GeneratedStyledProperty]
+        public partial string Header { get; set; }
 
-        public static readonly StyledProperty<string> DescriptionProperty =
-            AvaloniaProperty.Register<CardAction, string>(nameof(Description));
+        [GeneratedStyledProperty]
+        public partial string Description { get; set; }
 
-        public static readonly StyledProperty<LucideIconNames> IconProperty =
-            AvaloniaProperty.Register<CardAction, LucideIconNames>(nameof(Icon));
+        [GeneratedStyledProperty]
+        public partial object? Icon { get; set; }
 
-        public static readonly StyledProperty<double> IconSizeProperty =
-            AvaloniaProperty.Register<CardAction, double>(nameof(IconSize), 24);
-
-        public string Header
-        {
-            get => GetValue(HeaderProperty);
-            set => SetValue(HeaderProperty, value);
-        }
-
-        public string Description
-        {
-            get => GetValue(DescriptionProperty);
-            set => SetValue(DescriptionProperty, value);
-        }
-
-        public LucideIconNames Icon
-        {
-            get => GetValue(IconProperty);
-            set => SetValue(IconProperty, value);
-        }
-
-        public double IconSize
-        {
-            get => GetValue(IconSizeProperty);
-            set => SetValue(IconSizeProperty, value);
-        }
+        [GeneratedStyledProperty(DefaultValue = 24d)]
+        public partial double IconSize { get; set; }
 
         private Grid? _layout;
         private Control? _icon;

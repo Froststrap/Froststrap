@@ -15,45 +15,24 @@ using Avalonia.Layout;
 
 namespace Froststrap.UI.Elements.Controls
 {
-    internal sealed class CardExpander : ContentControl
+    internal sealed partial class CardExpander : ContentControl
     {
-        public static readonly StyledProperty<object?> HeaderProperty =
-            AvaloniaProperty.Register<CardExpander, object?>(nameof(Header));
-
-        public static readonly StyledProperty<string?> DescriptionProperty =
-            AvaloniaProperty.Register<CardExpander, string?>(nameof(Description));
-
-        public static readonly StyledProperty<object?> HeaderContentProperty =
-            AvaloniaProperty.Register<CardExpander, object?>(nameof(HeaderContent));
-
-        public static readonly StyledProperty<bool> IsExpandedProperty =
-            AvaloniaProperty.Register<CardExpander, bool>(nameof(IsExpanded), defaultValue: false);
-
         private static readonly TimeSpan ExpandDuration = TimeSpan.FromMilliseconds(150);
 
-        public object? Header
-        {
-            get => GetValue(HeaderProperty);
-            set => SetValue(HeaderProperty, value);
-        }
+        [GeneratedStyledProperty]
+        public partial object? Header { get; set; }
 
-        public string? Description
-        {
-            get => GetValue(DescriptionProperty);
-            set => SetValue(DescriptionProperty, value);
-        }
+        [GeneratedStyledProperty]
+        public partial string? Description { get; set; }
 
-        public object? HeaderContent
-        {
-            get => GetValue(HeaderContentProperty);
-            set => SetValue(HeaderContentProperty, value);
-        }
+        [GeneratedStyledProperty]
+        public partial object? Icon { get; set; }
 
-        public bool IsExpanded
-        {
-            get => GetValue(IsExpandedProperty);
-            set => SetValue(IsExpandedProperty, value);
-        }
+        [GeneratedStyledProperty]
+        public partial object? HeaderContent { get; set; }
+
+        [GeneratedStyledProperty]
+        public partial bool IsExpanded { get; set; }
 
         private Border? _container;
         private ContentPresenter? _presenter;
@@ -233,7 +212,7 @@ namespace Froststrap.UI.Elements.Controls
         }
     }
 
-    internal sealed class ExpanderContentPanel : Panel
+    internal sealed partial class ExpanderContentPanel : Panel
     {
         protected override Size MeasureOverride(Size availableSize)
         {

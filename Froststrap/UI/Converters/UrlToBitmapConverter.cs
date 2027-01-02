@@ -77,18 +77,19 @@ namespace Froststrap.UI.Converters
         {
             try
             {
-                using var response = await App.HttpClient.GetAsync(
-                    new Uri(url),
-                    HttpCompletionOption.ResponseHeadersRead
-                );
+                byte[]? bytes = await ImageDiskCache.GetAsync(url, async () =>
+                {
+                    using var response = await App.HttpClient.GetAsync(new Uri(url));
 
-                if (!response.IsSuccessStatusCode)
+                    return response.IsSuccessStatusCode
+                        ? await response.Content.ReadAsByteArrayAsync()
+                        : null;
+                });
+
+                if (bytes is null)
                     return null;
 
-                await using var stream = await response.Content.ReadAsStreamAsync();
-                using var memoryStream = new MemoryStream();
-                await stream.CopyToAsync(memoryStream);
-                memoryStream.Position = 0;
+                using var memoryStream = new MemoryStream(bytes);
 
                 var bitmap = new Bitmap(memoryStream);
                 AddToCache(url, bitmap);
@@ -97,6 +98,7 @@ namespace Froststrap.UI.Converters
             catch (Exception ex)
             {
                 App.Logger.Error($"Failed to load image from {url}: {ex.Message}");
+                ImageDiskCache.Forget(url);
                 return null;
             }
         }

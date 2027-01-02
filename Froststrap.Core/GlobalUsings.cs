@@ -37,6 +37,5 @@ global using Froststrap.Models.BloxstrapRPC;
 global using Froststrap.Models.FroststrapStudioRPC;
 global using Froststrap.Models.Manifest;
 global using Froststrap.Models.Persistable;
-global using Froststrap.Models.RobloxApi;
 global using Froststrap.Utility;
 global using Froststrap.Localisation;

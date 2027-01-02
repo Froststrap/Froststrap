@@ -145,6 +145,25 @@ fn strip_bin(path: PathBuf) -> PathBuf {
     path
 }
 
+fn published_dylibs(publish_dir: &std::path::Path, exclude: &[&str]) -> Vec<PathBuf> {
+    let Ok(entries) = fs::read_dir(publish_dir) else {
+        return Vec::new();
+    };
+
+    let mut dylibs: Vec<PathBuf> = entries
+        .filter_map(|entry| entry.ok().map(|entry| entry.path()))
+        .filter(|path| path.is_file() && path.extension().is_some_and(|ext| ext == "dylib"))
+        .filter(|path| {
+            path.file_name()
+                .and_then(|name| name.to_str())
+                .is_none_or(|name| !exclude.contains(&name))
+        })
+        .collect();
+
+    dylibs.sort();
+    dylibs
+}
+
 pub fn main() -> (PathBuf, PathBuf) {
     let version = super::version();
 
@@ -166,22 +185,43 @@ pub fn main() -> (PathBuf, PathBuf) {
         .app_icon(icon_path)
         .binary(&main_executable);
 
-    for lib in [
+    const BACKEND_DYLIBS: [&str; 4] = [
         "libvirtualdisplay.dylib",
         "libmobileappreg.dylib",
         "libnotify.dylib",
         "libmodgenerator.dylib",
-    ] {
+    ];
+
+    const REQUIRED_PUBLISHED_DYLIBS: [&str; 4] = [
+        "libAvaloniaNative.dylib",
+        "libSkiaSharp.dylib",
+        "libHarfBuzzSharp.dylib",
+        "libe_sqlite3.dylib",
+    ];
+
+    for lib in BACKEND_DYLIBS {
         let dylib = find_dylib(lib);
         builder = builder.framework(dylib);
     }
 
-    for lib in [
-        "libAvaloniaNative.dylib",
-        "libSkiaSharp.dylib",
-        "libHarfBuzzSharp.dylib",
-    ] {
-        let dylib = strip_bin(thin_bin(publish_dir.join(lib)));
+    let published = published_dylibs(&publish_dir, &BACKEND_DYLIBS);
+
+    for required in REQUIRED_PUBLISHED_DYLIBS {
+        if !published
+            .iter()
+            .any(|p| p.file_name().is_some_and(|n| n == required))
+        {
+            log::error!(
+                "{} not found in {}",
+                required,
+                publish_dir.display()
+            );
+            std::process::exit(1);
+        }
+    }
+
+    for lib in published {
+        let dylib = strip_bin(thin_bin(lib));
         builder = builder.framework(dylib);
     }
 

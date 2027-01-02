@@ -27,28 +27,45 @@ internal static class ClientCatalog
         switch (environment.Host)
         {
         case HostPlatform.Windows:
-            Register(registry, environment, states, new WindowsPlayerLayout(), PlayerCapabilities(), "PlayerState", "Roblox");
+            Register(registry, environment, states, environment.Distributor == DistributorType.VNGGames ? new WindowsVngPlayerLayout() : new WindowsPlayerLayout(), PlayerCapabilities(), "PlayerState", "Roblox");
             Register(registry, environment, states, new WindowsStudioLayout(), StudioCapabilities(), "StudioState", "Roblox Studio");
             break;
 
         case HostPlatform.MacOS:
-            Register(registry, environment, states, new MacBundlePlayerLayout(), MacPlayerCapabilities(), "PlayerState", "Roblox");
+            Register(registry, environment, states, environment.Distributor == DistributorType.VNGGames ? new MacBundleVngPlayerLayout() : new MacBundlePlayerLayout(), MacPlayerCapabilities(), "PlayerState", "Roblox");
             Register(registry, environment, states, new MacBundleStudioLayout(), MacStudioCapabilities(), "StudioState", "Roblox Studio");
             break;
 
         case HostPlatform.Linux:
-            Register(registry, environment, states, new SoberLayout(), SoberCapabilities(), "PlayerState", "Sober");
-            Register(registry, environment, states, new WineStudioLayout(), WineStudioCapabilities(), "StudioState", "Roblox Studio (Wine)", layout => new WineLauncher(layout), () => new WineEnvironment());
+            if (environment.LinuxPlayerRuntime == LinuxPlayerRuntime.Rosemary)
+                Register(registry, environment, states, new RosemaryPlayerLayout(), MacPlayerCapabilities(), "PlayerState", "Rosemary");
+            else
+                Register(registry, environment, states, new SoberLayout(), SoberCapabilities(), "PlayerState", "Sober");
+
+            if (environment.LinuxStudioRuntime == LinuxStudioRuntime.Rosemary)
+                Register(registry, environment, states, new RosemaryStudioLayout(), MacStudioCapabilities(), "StudioState", "Roblox Studio (Rosemary)");
+            else
+                Register(registry, environment, states, new WineStudioLayout(), WineStudioCapabilities(), "StudioState", "Roblox Studio (Wine)", layout => new WineLauncher(layout), () => new WineEnvironment());
             break;
         }
 
         return registry;
     }
 
+    public static RosemaryClient CreateStandaloneRosemaryClient() => new(
+        new RosemaryPlayerLayout(),
+        MacPlayerCapabilities(),
+        "Rosemary",
+        ClientEnvironment.FromHost(),
+        new AppClientStateStore(),
+        "PlayerState");
+
     public static IReadOnlyList<string> StaticDirectoryNames { get; } =
         new IClientLayout[] { new WindowsPlayerLayout(), new WindowsStudioLayout(), new MacBundlePlayerLayout(), new MacBundleStudioLayout() }
             .Select(layout => layout.BinaryType!)
             .ToArray();
+
+    public static IReadOnlyList<string> ProtectedDirectoryNames { get; } = [SoberLayout.DirectoryName];
 
     public static IClientLayout DeploymentLayout(HostPlatform host, ClientTarget target) => (host, target) switch
     {
@@ -77,9 +94,12 @@ internal static class ClientCatalog
             Target = layout.Target,
             HostPlatforms = [environment.Host],
             StateFileName = stateFileName,
-            Factory = () => layout is SoberLayout
-                ? new SoberClient(layout, capabilities, displayName, environment, states, stateFileName)
-                : new RobloxClient(layout, capabilities, displayName, environment, states, stateFileName, launcher?.Invoke(layout), runtimeEnvironment?.Invoke())
+            Factory = () => layout switch
+            {
+                SoberLayout => new SoberClient(layout, capabilities, displayName, environment, states, stateFileName),
+                RosemaryPlayerLayout or RosemaryStudioLayout => new RosemaryClient(layout, capabilities, displayName, environment, states, stateFileName),
+                _ => new RobloxClient(layout, capabilities, displayName, environment, states, stateFileName, launcher?.Invoke(layout), runtimeEnvironment?.Invoke())
+            }
         });
     }
 

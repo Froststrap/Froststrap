@@ -1,0 +1,324 @@
+<!--
+SPDX-FileCopyrightText: 2026 Froststrap
+
+SPDX-License-Identifier: MPL-2.0
+-->
+
+<UserControl x:Class="Froststrap.UI.Elements.Overlay.Controls.UserCard"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:resources="using:Froststrap.Localisation"
+             xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
+             xmlns:control="clr-namespace:Froststrap.UI.Elements.Overlay.Controls"
+             xmlns:vm="clr-namespace:Froststrap.UI.ViewModels.Overlay"
+             xmlns:vmc="clr-namespace:Froststrap.UI.ViewModels.Overlay.Controls"
+             x:DataType="vm:GameOverlayViewModel"
+             mc:Ignorable="d"
+             d:DesignHeight="56" d:DesignWidth="700"
+             Background="Transparent">
+
+	<UserControl.Resources>
+		<DataTemplate x:Key="VisibilityMenu" x:DataType="vmc:VisibilityViewModel">
+			<Border Width="300"
+                    Margin="12"
+                    Padding="10,12,10,10"
+                    CornerRadius="10"
+                    Background="{DynamicResource SolidBackgroundFillColorTertiaryBrush}"
+                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1">
+				<StackPanel>
+					<TextBlock Text="{Binding Title}"
+                               FontSize="14"
+                               FontWeight="SemiBold"
+                               Margin="8,0,8,0"
+                               Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+					<TextBlock Text="{Binding Hint}"
+                               FontSize="12"
+                               TextWrapping="Wrap"
+                               Margin="8,3,8,8"
+                               Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+
+					<ItemsControl Classes="privacyOptions"
+                                  ItemsSource="{Binding Options}"
+                                  IsEnabled="{Binding CanChange}">
+						<ItemsControl.ItemTemplate>
+							<DataTemplate x:DataType="vmc:VisibilityOption">
+								<Button Classes="optionRow"
+                                        IsEnabled="{Binding IsAllowed}"
+                                        Command="{Binding $parent[ItemsControl].((vmc:VisibilityViewModel)DataContext).SetCommand}"
+                                        CommandParameter="{Binding Value}">
+									<Grid ColumnDefinitions="*,Auto">
+
+										<TextBlock Grid.Column="0"
+                                                   Text="{Binding Label}"
+                                                   FontSize="13"
+                                                   VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+
+										<ic:Lucide Grid.Column="1"
+                                                   Icon="Check"
+                                                   Width="14" Height="14"
+                                                   VerticalAlignment="Center"
+                                                   HorizontalAlignment="Right"
+                                                   StrokeBrush="{DynamicResource AccentFillColorDefaultBrush}"
+                                                   IsVisible="{Binding IsCurrent}" />
+									</Grid>
+								</Button>
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+
+					<TextBlock Text="{Binding StatusText}"
+                               FontSize="12"
+                               TextWrapping="Wrap"
+                               Margin="8,8,8,0"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                               IsVisible="{Binding HasStatus}" />
+				</StackPanel>
+			</Border>
+		</DataTemplate>
+	</UserControl.Resources>
+
+	<UserControl.Styles>
+		<Style Selector="Button.accountButton">
+			<Setter Property="Cursor" Value="Hand" />
+			<Setter Property="Padding" Value="4,4,12,4" />
+			<Setter Property="control:DockHintLayer.Text" Value="{Binding AccountTooltip}" />
+			<Setter Property="IsHitTestVisible" Value="{Binding !OnlineStatus.IsOpen}" />
+			<Setter Property="Template">
+				<ControlTemplate>
+					<Border Name="PART_Bd"
+                            Background="Transparent"
+                            CornerRadius="24"
+                            Padding="{TemplateBinding Padding}">
+						<ContentPresenter Content="{TemplateBinding Content}" />
+					</Border>
+				</ControlTemplate>
+			</Setter>
+		</Style>
+		<Style Selector="Button.accountButton:pointerover /template/ Border#PART_Bd">
+			<Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+		</Style>
+
+		<Style Selector="Button.gameButton">
+			<Setter Property="Cursor" Value="Hand" />
+			<Setter Property="Padding" Value="4,4,12,4" />
+			<Setter Property="control:DockHintLayer.Text" Value="{Binding GameTooltip}" />
+			<Setter Property="IsHitTestVisible" Value="{Binding !GameStatus.IsOpen}" />
+			<Setter Property="Template">
+				<ControlTemplate>
+					<Border Name="PART_Bd"
+                            Background="Transparent"
+                            CornerRadius="10"
+                            Padding="{TemplateBinding Padding}">
+						<ContentPresenter Content="{TemplateBinding Content}" />
+					</Border>
+				</ControlTemplate>
+			</Setter>
+		</Style>
+		<Style Selector="Button.gameButton:pointerover /template/ Border#PART_Bd">
+			<Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+		</Style>
+
+		<Style Selector="Button.optionRow">
+			<Setter Property="Cursor" Value="Hand" />
+			<Setter Property="HorizontalAlignment" Value="Stretch" />
+			<Setter Property="HorizontalContentAlignment" Value="Stretch" />
+			<Setter Property="Template">
+				<ControlTemplate>
+					<Border Name="PART_Bd"
+                            Background="Transparent"
+                            CornerRadius="6"
+                            Padding="8,7">
+						<ContentPresenter Content="{TemplateBinding Content}"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}" />
+					</Border>
+				</ControlTemplate>
+			</Setter>
+		</Style>
+		<Style Selector="Button.optionRow:pointerover /template/ Border#PART_Bd">
+			<Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+		</Style>
+		<Style Selector="Button.optionRow:disabled /template/ Border#PART_Bd">
+			<Setter Property="Opacity" Value="0.5" />
+		</Style>
+
+		<Style Selector="ItemsControl.privacyOptions > ContentPresenter">
+			<Setter Property="HorizontalAlignment" Value="Stretch" />
+		</Style>
+	</UserControl.Styles>
+
+	<StackPanel x:Name="CardRoot" Orientation="Horizontal" VerticalAlignment="Center">
+
+		<Button Name="AccountButton"
+                Classes="accountButton"
+                Command="{Binding OnlineStatus.OpenCommand}">
+			<StackPanel x:Name="AccountContent" Orientation="Horizontal">
+				<Border Width="40" Height="40"
+                        CornerRadius="20"
+                        Background="{DynamicResource ControlFillColorDefaultBrush}"
+                        ClipToBounds="True">
+					<Image Source="{Binding ProfileBitmap}"
+                           Stretch="UniformToFill"
+                           Width="40" Height="40"
+                           RenderOptions.BitmapInterpolationMode="LowQuality" />
+				</Border>
+
+				<StackPanel x:Name="AccountLabels" Margin="12,0,0,0" VerticalAlignment="Center">
+					<TextBlock Text="{Binding DisplayName}"
+                               FontSize="14"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                               TextTrimming="CharacterEllipsis" />
+					<TextBlock Text="{Binding Username}"
+                               FontSize="12"
+                               Margin="0,1,0,0"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                               TextTrimming="CharacterEllipsis" />
+				</StackPanel>
+
+				<ic:Lucide x:Name="AccountChevron"
+                           Icon="ChevronUp"
+                           Width="12" Height="12"
+                           Margin="10,0,0,0"
+                           VerticalAlignment="Center"
+                           StrokeBrush="{DynamicResource TextFillColorTertiaryBrush}" />
+			</StackPanel>
+		</Button>
+
+		<Popup Name="PrivacyPopup"
+               IsOpen="{Binding OnlineStatus.IsOpen, Mode=TwoWay}"
+               PlacementTarget="{Binding #AccountButton}"
+               Placement="Top"
+               VerticalOffset="-6"
+               HorizontalOffset="0"
+               IsLightDismissEnabled="True">
+			<ContentControl Content="{Binding OnlineStatus}"
+                            ContentTemplate="{StaticResource VisibilityMenu}" />
+		</Popup>
+
+		<StackPanel x:Name="GameGroup"
+                    Orientation="Horizontal"
+                    VerticalAlignment="Center"
+                    IsVisible="{Binding IsInGame}">
+
+			<Rectangle x:Name="GameDivider"
+                       Width="1"
+                       Height="28"
+                       Margin="20,0,16,0"
+                       Fill="{DynamicResource DividerStrokeColorDefaultBrush}" />
+
+			<Button Name="GameButton"
+	                    Classes="gameButton"
+	                    Command="{Binding GameStatus.OpenCommand}">
+				<StackPanel x:Name="GameContent" Orientation="Horizontal">
+					<StackPanel x:Name="GameThumb" VerticalAlignment="Center">
+						<Border Width="36" Height="36"
+                                CornerRadius="6"
+                                Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                ClipToBounds="True">
+							<Image Source="{Binding GameBitmap}"
+                                   Stretch="UniformToFill"
+                                   Width="36" Height="36"
+                                   RenderOptions.BitmapInterpolationMode="LowQuality" />
+						</Border>
+
+						<Border x:Name="GameFlagBelow"
+                                Width="15"
+                                Height="0"
+                                Opacity="0"
+                                HorizontalAlignment="Center"
+                                ClipToBounds="True"
+                                CornerRadius="2">
+							<Image Source="{Binding RegionFlagBitmap}"
+                                   Stretch="UniformToFill"
+                                   RenderOptions.BitmapInterpolationMode="HighQuality"
+                                   IsVisible="{Binding HasRegionFlag}" />
+						</Border>
+					</StackPanel>
+
+					<StackPanel x:Name="GameLabels" Margin="12,0,0,0" VerticalAlignment="Center">
+						<TextBlock x:Name="GameNameText"
+                                   Text="{Binding Game}"
+                                   FontSize="14"
+                                   FontWeight="SemiBold"
+                                   MaxWidth="260"
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                   TextTrimming="CharacterEllipsis" />
+
+						<Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto"
+                              Margin="0,1,0,0">
+
+							<TextBlock Grid.Column="0"
+                                       Text="{x:Static resources:Strings.Menu_Overlay_Session}"
+                                       FontSize="12"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+
+							<TextBlock Grid.Column="1"
+                                       Text="{Binding TimePlayed}"
+                                       FontSize="12"
+                                       Margin="6,0,0,0"
+                                       VerticalAlignment="Center"
+                                       FontFamily="{StaticResource CascadiaCode}"
+                                       Foreground="Lime" />
+
+							<TextBlock Grid.Column="2"
+                                       Text="·"
+                                       FontSize="12"
+                                       Margin="8,0,0,0"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                       IsVisible="{Binding HasCurrentRegion}" />
+
+							<Border Grid.Column="3"
+                                    Width="15" Height="9"
+                                    Margin="6,0,0,0"
+                                    VerticalAlignment="Center"
+                                    ClipToBounds="True"
+                                    CornerRadius="2"
+                                    IsVisible="{Binding HasRegionFlag}">
+								<Image Source="{Binding RegionFlagBitmap}"
+                                       Stretch="Fill"
+                                       RenderOptions.BitmapInterpolationMode="HighQuality" />
+							</Border>
+
+							<TextBlock Grid.Column="4"
+                                       Text="{Binding CurrentRegion}"
+                                       FontSize="12"
+                                       MinWidth="75"
+                                       MaxWidth="75"
+                                       Margin="4,0,0,0"
+                                       VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis"
+                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                       IsVisible="{Binding HasCurrentRegion}"
+                                       ToolTip.Tip="{Binding CurrentRegion}" />
+						</Grid>
+					</StackPanel>
+
+					<ic:Lucide x:Name="GameChevron"
+                               Icon="ChevronUp"
+                               Width="10" Height="10"
+                               Margin="10,0,0,0"
+                               VerticalAlignment="Center"
+                               StrokeBrush="{DynamicResource TextFillColorTertiaryBrush}" />
+				</StackPanel>
+			</Button>
+
+			<Popup Name="GamePopup"
+                   IsOpen="{Binding GameStatus.IsOpen, Mode=TwoWay}"
+                   PlacementTarget="{Binding #GameButton}"
+                   Placement="Top"
+                   VerticalOffset="-6"
+                   HorizontalOffset="0"
+                   IsLightDismissEnabled="True">
+				<ContentControl Content="{Binding GameStatus}"
+                                ContentTemplate="{StaticResource VisibilityMenu}" />
+			</Popup>
+		</StackPanel>
+	</StackPanel>
+</UserControl>

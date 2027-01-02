@@ -4,6 +4,7 @@
 
 using System.Runtime.Versioning;
 using System.Security.Cryptography;
+using Froststrap.Clients.Contracts;
 using Froststrap.Clients.Model;
 using Froststrap.RobloxInterfaces;
 
@@ -12,7 +13,7 @@ namespace Froststrap.Clients.Providers.Cookies;
 [SupportedOSPlatform("windows")]
 internal sealed class ProtectedCookieStore(Func<ClientInstall> install) : CookieStore(install)
 {
-    private const string AuthCookieName = ".ROBLOSECURITY";
+    private const string TrackerPattern = $@"\t{TrackerCookieName}\t(.+?)(;|$)";
     private const string AuthPattern = $@"\t{AuthCookieName}\t(.+?)(;|$)";
 
     private static readonly JsonSerializerOptions _jsonOptions = new() { WriteIndented = true };
@@ -21,13 +22,13 @@ internal sealed class ProtectedCookieStore(Func<ClientInstall> install) : Cookie
         Install.CookiesDirectory!,
         Deployment.IsDefaultRobloxDomain ? "RobloxCookies.dat" : $"{Deployment.RobloxDomain}_RobloxCookies.dat");
 
-    public override Task<string> ReadAuthCookieAsync() => LoadWindowsCookies(CookiesPath!);
+    public override Task<StoredCookies> ReadAsync() => LoadWindowsCookies(CookiesPath!);
 
     public override bool WriteAuthCookie(string plainCookie) => WriteWindowsCookieFile(plainCookie, CookiesPath!);
 
-    private static async Task<string> LoadWindowsCookies(string cookiesPath)
+    private static async Task<StoredCookies> LoadWindowsCookies(string cookiesPath)
     {
-        string content = await File.ReadAllTextAsync(cookiesPath);
+        string content = await ReadTextShared(cookiesPath);
         var cookies = JsonHelper.Deserialize<RobloxCookies>(content)!;
 
         byte[] encryptedData = Convert.FromBase64String(cookies.Cookies);
@@ -35,8 +36,11 @@ internal sealed class ProtectedCookieStore(Func<ClientInstall> install) : Cookie
 
         string rawCookies = Encoding.UTF8.GetString(unencryptedData);
         Match authCookieMatch = Regex.Match(rawCookies, AuthPattern);
+        Match trackerMatch = Regex.Match(rawCookies, TrackerPattern);
 
-        return authCookieMatch.Success ? authCookieMatch.Groups[1].Value : string.Empty;
+        return new StoredCookies(
+            authCookieMatch.Success ? authCookieMatch.Groups[1].Value : string.Empty,
+            trackerMatch.Success ? trackerMatch.Groups[1].Value : string.Empty);
     }
 
     private static bool WriteWindowsCookieFile(string plainCookie, string filePath)

@@ -10,197 +10,96 @@ SPDX-License-Identifier: MPL-2.0
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Froststrap.UI.Elements.Controls"
     xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
+    xmlns:l="using:Froststrap.UI.Localisation"
+    xmlns:model="using:Froststrap.Models"
     xmlns:ui="using:FluentAvalonia.UI.Controls"
     xmlns:vm="using:Froststrap.UI.ViewModels"
     x:DataType="vm:SearchBarViewModel"
     IsVisible="False"
     Focusable="True">
 
-    <Panel>
-        <Border Background="#99000000" PointerPressed="Overlay_PointerPressed" />
+    <Border x:Name="Scrim"
+            Background="#99000000"
+            PointerPressed="ScrimPressed">
 
-        <controls:Surface CornerRadius="12"
-                          Width="640"
-                          MaxHeight="600"
-                          HorizontalAlignment="Center"
-                          VerticalAlignment="Center"
-                          BorderBrush="{DynamicResource ControlElevationBorderBrush}"
-                          BorderThickness="1"
-                          ClipToBounds="True"
-                          PointerPressed="Header_PointerPressed">
-            <Grid RowDefinitions="Auto,1,*">
+        <controls:SearchPanel x:Name="Search"
+                              MaxWidth="720"
+                              MaxHeight="600"
+                              Margin="24"
+                              VerticalAlignment="Center"
+                              PlaceholderText="{l:Tr Menu_Settings_Search_Placeholder}"
+                              ActionText="{l:Tr Menu_Overlay_SearchBar_Open}"
+                              Query="{Binding SearchQuery, Mode=TwoWay}">
+            <Panel>
+                <ListBox Classes="searchResults"
+                         Margin="0,8,0,0"
+                         ItemsSource="{Binding Results}"
+                         SelectedIndex="{Binding SelectedIndex, Mode=TwoWay}"
+                         IsVisible="{Binding ShowResults}"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         ScrollViewer.VerticalScrollBarVisibility="Hidden"
+                         Tapped="ResultTapped">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="model:SearchBarItem">
+                            <Grid ColumnDefinitions="Auto,*,Auto"
+                                  Margin="7">
 
-                <Border Grid.Row="0" Padding="20,20,20,16">
-                    <Border Background="{DynamicResource ControlFillColorDefaultBrush}"
-                            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-                            BorderThickness="1"
-                            CornerRadius="8"
-                            Height="48">
-                        <Panel>
-                            <ic:Lucide Icon="Search"
-                                       Width="18"
-                                       Height="18"
-                                       HorizontalAlignment="Left"
-                                       VerticalAlignment="Center"
-                                       Margin="16,0,0,0"
-                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                       IsHitTestVisible="False" />
+                                <Border Grid.Column="0"
+                                        Width="40" Height="40"
+                                        CornerRadius="6"
+                                        Background="{DynamicResource ControlFillColorDefaultBrush}">
+                                    <ic:Lucide Icon="{Binding PageIcon}"
+                                               Width="18" Height="18"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center"
+                                               StrokeBrush="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </Border>
 
-                            <TextBox x:Name="SearchBox"
-                                     Text="{Binding SearchQuery, Mode=TwoWay}"
-                                     PlaceholderText="Search across all settings..."
-                                     BorderThickness="0"
-                                     Background="Transparent"
-                                     FontSize="15"
-                                     Padding="44,0,44,0"
-                                     VerticalContentAlignment="Center" />
+                                <StackPanel Grid.Column="1"
+                                            Margin="12,0,12,0"
+                                            VerticalAlignment="Center"
+                                            Spacing="3">
+                                    <TextBlock Text="{Binding DisplayName}"
+                                               FontSize="14"
+                                               FontWeight="SemiBold"
+                                               TextTrimming="CharacterEllipsis"
+                                               Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
 
-                            <controls:IconButton Icon="X"
-                                                 Command="{Binding ClearSearchCommand}"
-                                                 IsVisible="{Binding SearchQuery, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                                 Width="32"
-                                                 Height="32"
-                                                 Padding="0"
-                                                 HorizontalAlignment="Right"
-                                                 VerticalAlignment="Center"
-                                                 Margin="0,0,8,0"
-                                                 Background="Transparent"
-                                                 BorderThickness="0"
-                                                 IconSize="14" />
-                        </Panel>
-                    </Border>
-                </Border>
+                                    <controls:MarkdownTextBlock MarkdownText="{Binding Description}"
+                                                                FontSize="11"
+                                                                MaxLines="1"
+                                                                TextTrimming="CharacterEllipsis"
+                                                                Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                                                IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                </StackPanel>
 
-                <Border Grid.Row="1" Background="{DynamicResource DividerStrokeColorDefaultBrush}" />
+                                <TextBlock Grid.Column="2"
+                                           Text="{Binding PageName}"
+                                           FontSize="11"
+                                           VerticalAlignment="Center"
+                                           Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
 
-                <Panel Grid.Row="2" MinHeight="320">
+                <ui:FAProgressRing Width="28" Height="28"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"
+                                   IsIndeterminate="True"
+                                   IsActive="{Binding IsIndexing}"
+                                   IsVisible="{Binding IsIndexing}" />
 
-                    <ScrollViewer Padding="12,8,12,16"
-                                  IsVisible="{Binding ShowResults}"
-                                  HorizontalScrollBarVisibility="Disabled"
-                                  VerticalScrollBarVisibility="Auto">
-                        <StackPanel Spacing="12">
-                            <TextBlock Text="{Binding ResultsCountText}"
-                                       Margin="8,4,0,0"
-                                       FontSize="12"
-                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-
-                            <ItemsControl ItemsSource="{Binding GroupedSearchResults}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate DataType="vm:SearchResultGroup">
-                                        <Border Background="{DynamicResource LayerFillColorDefaultBrush}"
-                                                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-                                                BorderThickness="1"
-                                                CornerRadius="8"
-                                                Margin="0,0,0,8"
-                                                ClipToBounds="True">
-                                            <StackPanel>
-                                                <Border Background="{DynamicResource ControlFillColorDefaultBrush}"
-                                                        Padding="14,10">
-                                                    <StackPanel Orientation="Horizontal" Spacing="10">
-                                                        <ic:Lucide Icon="{Binding IconSymbol}"
-                                                                   Width="18" Height="18"
-                                                                   VerticalAlignment="Center" />
-                                                        <TextBlock Text="{Binding PageName}"
-                                                                   FontWeight="SemiBold"
-                                                                   FontSize="14"
-                                                                   VerticalAlignment="Center" />
-                                                    </StackPanel>
-                                                </Border>
-
-                                                <ItemsControl ItemsSource="{Binding Items}">
-                                                    <ItemsControl.ItemTemplate>
-                                                        <DataTemplate DataType="vm:SearchResultEntry">
-                                                            <Button Classes="SearchItem"
-                                                                    HorizontalAlignment="Stretch"
-                                                                    HorizontalContentAlignment="Stretch"
-                                                                    Padding="0"
-                                                                    Background="Transparent"
-                                                                    BorderThickness="0"
-                                                                    Command="{Binding $parent[UserControl].((vm:SearchBarViewModel)DataContext).SearchResultSelectedCommand}"
-                                                                    CommandParameter="{Binding Item}">
-                                                                <Grid ColumnDefinitions="28,*" MinHeight="52">
-
-                                                                    <Grid Grid.Column="0" Width="28" ClipToBounds="True">
-                                                                        <Border Width="1"
-                                                                                HorizontalAlignment="Right"
-                                                                                Margin="0,0,14,0"
-                                                                                Background="{DynamicResource DividerStrokeColorDefaultBrush}"
-                                                                                VerticalAlignment="Stretch"
-                                                                                IsVisible="{Binding !IsLastInGroup}" />
-
-                                                                        <Border Width="1"
-                                                                                HorizontalAlignment="Right"
-                                                                                Margin="0,0,14,0"
-                                                                                Background="{DynamicResource DividerStrokeColorDefaultBrush}"
-                                                                                VerticalAlignment="Top"
-                                                                                Height="26"
-                                                                                IsVisible="{Binding IsLastInGroup}" />
-
-                                                                        <Border Height="1"
-                                                                                Width="14"
-                                                                                HorizontalAlignment="Right"
-                                                                                VerticalAlignment="Top"
-                                                                                Margin="0,26,0,0"
-                                                                                Background="{DynamicResource DividerStrokeColorDefaultBrush}" />
-                                                                    </Grid>
-
-                                                                    <StackPanel Grid.Column="1" Margin="4,10,14,10" Spacing="2">
-                                                                        <TextBlock Text="{Binding DisplayName}"
-                                                                                   FontWeight="SemiBold"
-                                                                                   FontSize="13"
-                                                                                   TextTrimming="CharacterEllipsis" />
-                                                                        <controls:MarkdownTextBlock MarkdownText="{Binding Description}"
-                                                                                   FontSize="12"
-                                                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                                                   TextTrimming="CharacterEllipsis"
-                                                                                   IsVisible="{Binding HasDescription}" />
-                                                                    </StackPanel>
-                                                                </Grid>
-                                                            </Button>
-                                                        </DataTemplate>
-                                                    </ItemsControl.ItemTemplate>
-                                                </ItemsControl>
-                                            </StackPanel>
-                                        </Border>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
-                    </ScrollViewer>
-
-                    <StackPanel VerticalAlignment="Center"
-                                HorizontalAlignment="Center"
-                                Spacing="12"
-                                IsVisible="{Binding ShowEmptyState}">
-                        <ic:Lucide Icon="Search" Width="32" Height="32" Opacity="0.4" />
-                        <TextBlock Text="Start typing to search across all settings"
-                                   FontSize="14"
-                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                    </StackPanel>
-
-                    <StackPanel VerticalAlignment="Center"
-                                HorizontalAlignment="Center"
-                                Spacing="12"
-                                IsVisible="{Binding IsIndexing}">
-                        <ui:FAProgressRing IsIndeterminate="True" Width="32" Height="32" />
-                        <TextBlock Text="Indexing pages..."
-                                   FontSize="14"
-                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                    </StackPanel>
-
-                    <StackPanel VerticalAlignment="Center"
-                                HorizontalAlignment="Center"
-                                Spacing="12"
-                                IsVisible="{Binding ShowNoResults}">
-                        <ic:Lucide Icon="SearchX" Width="32" Height="32" Opacity="0.4" />
-                        <TextBlock Text="No results found"
-                                   FontSize="14"
-                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                    </StackPanel>
-
-                </Panel>
-            </Grid>
-        </controls:Surface>
-    </Panel>
+                <TextBlock Text="{Binding EmptyText}"
+                           FontSize="13"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           Margin="24"
+                           TextAlignment="Center"
+                           TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                           IsVisible="{Binding ShowEmpty}" />
+            </Panel>
+        </controls:SearchPanel>
+    </Border>
 </UserControl>

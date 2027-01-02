@@ -7,21 +7,11 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using LucideAvalonia;
-using LucideAvalonia.Enum;
 
 namespace Froststrap.UI.Elements.Controls
 {
-    internal sealed class IconButton : Button
+    internal sealed partial class IconButton : Button
     {
-        public static readonly StyledProperty<double> IconSizeProperty =
-            AvaloniaProperty.Register<IconButton, double>(nameof(IconSize), 12);
-
-        public static readonly StyledProperty<LucideIconNames?> IconProperty =
-            AvaloniaProperty.Register<IconButton, LucideIconNames?>(nameof(Icon), null);
-
-        public static readonly StyledProperty<bool> IsFilledProperty =
-            AvaloniaProperty.Register<IconButton, bool>(nameof(IsFilled), false);
-
         public static new readonly StyledProperty<FlyoutBase?> FlyoutProperty =
             AvaloniaProperty.Register<IconButton, FlyoutBase?>(nameof(Flyout), null);
 
@@ -31,23 +21,14 @@ namespace Froststrap.UI.Elements.Controls
         private TextBlock? _label;
         private StackPanel? _pair;
 
-        public double IconSize
-        {
-            get => GetValue(IconSizeProperty);
-            set => SetValue(IconSizeProperty, value);
-        }
+        [GeneratedStyledProperty(DefaultValue = 12d)]
+        public partial double IconSize { get; set; }
 
-        public LucideIconNames? Icon
-        {
-            get => GetValue(IconProperty);
-            set => SetValue(IconProperty, value);
-        }
+        [GeneratedStyledProperty]
+        public partial object? Icon { get; set; }
 
-        public bool IsFilled
-        {
-            get => GetValue(IsFilledProperty);
-            set => SetValue(IsFilledProperty, value);
-        }
+        [GeneratedStyledProperty]
+        public partial bool IsFilled { get; set; }
 
         public new FlyoutBase? Flyout
         {
@@ -58,6 +39,9 @@ namespace Froststrap.UI.Elements.Controls
         protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
         {
             base.OnApplyTemplate(e);
+
+            PseudoClasses.Set(":has-content", Content is not null);
+            UpdateIconOnlyPadding();
 
             _secondaryButton?.Click -= OnSecondaryButtonClick;
 
@@ -152,6 +136,19 @@ namespace Froststrap.UI.Elements.Controls
             Flyout?.Closed -= OnFlyoutClosed;
         }
 
+        private void UpdateIconOnlyPadding()
+        {
+            if (Content is null)
+            {
+                var p = IconSize / 2;
+                Padding = new Thickness(p);
+            }
+            else
+            {
+                ClearValue(PaddingProperty);
+            }
+        }
+
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnPropertyChanged(change);
@@ -163,6 +160,15 @@ namespace Froststrap.UI.Elements.Controls
             {
                 if (change.OldValue is FlyoutBase oldFlyout)
                     oldFlyout.Closed -= OnFlyoutClosed;
+            }
+            else if (change.Property == ContentProperty)
+            {
+                PseudoClasses.Set(":has-content", change.NewValue is not null);
+                UpdateIconOnlyPadding();
+            }
+            else if (change.Property == IconSizeProperty)
+            {
+                UpdateIconOnlyPadding();
             }
         }
     }

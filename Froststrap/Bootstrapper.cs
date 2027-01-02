@@ -59,6 +59,9 @@ internal sealed class Bootstrapper : IDisposable
             if (string.IsNullOrEmpty(AppData.DistributionState.VersionGuid))
                 return InstallReason.FirstInstall;
 
+            if (AppData.DistributionState.DistributorType != TargetClient.Layout.Distributor)
+                return InstallReason.Forced;
+
             bool executableExists = AppData.IsBundle
                 ? Directory.Exists(AppData.ExecutablePath)
                 : File.Exists(AppData.ExecutablePath);
@@ -126,7 +129,8 @@ internal sealed class Bootstrapper : IDisposable
                 contentRoot,
                 clientSettingsRoot,
                 TargetClient.Capabilities.ModSupport,
-                TargetClient.Capabilities.RestoreStrategy);
+                TargetClient.Capabilities.RestoreStrategy,
+                () => TargetClient.Layout.ContentEntries(contentRoot));
         }
     }
 
@@ -494,6 +498,11 @@ internal sealed class Bootstrapper : IDisposable
     private async Task PrepareWatcherIfNeededAsync(List<int> autoclosePids, string? logFileName = null)
     {
         if (!(App.Settings.Prop.EnableActivityTracking
+            || App.Settings.Prop.EnableWindowManipulation
+            || App.Settings.Prop.FullscreenMode == FullscreenMode.Borderless
+#if OVERLAY
+            || App.Settings.Prop.EnableOverlay
+#endif
             || App.LaunchSettings.TestModeFlag.Active
             || autoclosePids.Count > 0))
             return;
@@ -594,6 +603,7 @@ internal sealed class Bootstrapper : IDisposable
         new ModContext
         {
             ModPaths = CurrentModPaths,
+            ClientId = TargetClient.Layout.ClientId,
             VersionDirectory = _latestVersionDirectory,
             VersionGuid = _latestVersionGuid,
             Target = TargetClient.Target,
@@ -700,7 +710,7 @@ internal sealed class Bootstrapper : IDisposable
     /// <returns></returns>
     private async Task GetLatestVersionInfo()
     {
-        VersionResolution resolution = await VersionResolver.ResolveAsync(TargetClient.Target, AppData, _launchCommandLine, _latestVersionGuid, _latestVersion);
+        VersionResolution resolution = await VersionResolver.ResolveAsync(TargetClient.Target, TargetClient.Layout.SupportsCustomChannels, AppData, _launchCommandLine, _latestVersionGuid, _latestVersion);
 
         _launchCommandLine = resolution.LaunchCommandLine;
         _latestVersionGuid = resolution.VersionGuid;

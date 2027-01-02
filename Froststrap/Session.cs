@@ -4,6 +4,10 @@
 
 using Froststrap.Clients.Contracts;
 using Froststrap.Integrations;
+using Froststrap.Integrations.Discord;
+#if OVERLAY
+using Froststrap.Integrations.Overlay;
+#endif
 
 namespace Froststrap;
 
@@ -21,6 +25,10 @@ internal sealed class Session : IDisposable
 
     public readonly WindowManipulation? WindowManipulation;
 
+#if OVERLAY
+    public readonly IOverlayHost? Overlay;
+#endif
+
     public readonly Softkey? Softkey;
 
     public readonly PlayerDiscordRichPresence? PlayerRichPresence;
@@ -33,8 +41,14 @@ internal sealed class Session : IDisposable
 #pragma warning disable CA2213 // borrowed from CloseRobloxAsync, which disposes it
     private CancellationTokenSource? _closeCancel;
 #pragma warning restore CA2213
-    private int _gameModeHandle = -1;
+    private int _gameModePid; // registered with GameMode, 0 if none
     private int _fallbackPid;
+
+    private static readonly TimeSpan CrashHandlerCheckInterval = TimeSpan.FromSeconds(20);
+
+    private const string ShutdownEntry = "[FLog::SingleSurfaceApp] setStage: (stage:None)";
+
+    private readonly TaskCompletionSource _robloxShuttingDown = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     public static int? ProcessId { get; private set; }
 
@@ -56,21 +70,32 @@ internal sealed class Session : IDisposable
 
         ProcessId = sessionData.ProcessId;
 
-        if (OperatingSystem.IsWindowsVersionAtLeast(5, 0) && App.Settings.Prop.EnableWindowManipulation && App.Settings.Prop.EnableActivityTracking)
+        if (OperatingSystem.IsWindowsVersionAtLeast(5, 0) && (App.Settings.Prop.EnableWindowManipulation || App.Settings.Prop.FullscreenMode == FullscreenMode.Borderless))
             WindowManipulation = new(sessionData.ProcessId);
 
         if (_client.RuntimeEnvironment is not null && App.Settings.Prop.StudioGameMode && (sessionData.LaunchMode == LaunchMode.Studio || sessionData.LaunchMode == LaunchMode.StudioAuth))
         {
+            // read before the task starts, as the source is disposed with the session
+            CancellationToken sessionEnded = _cancellationTokenSource.Token;
             _ = Task.Run(async () =>
             {
-                await Task.Delay(1000);
-                _gameModeHandle = await RegisterGameModeWithDbusSendAsync(sessionData.ProcessId, _cancellationTokenSource.Token);
+                await Task.Delay(1000, sessionEnded);
+
+                int pid = sessionData.ProcessId;
+                if (!await RegisterGameModeWithDbusSendAsync(pid, sessionEnded))
+                    return;
+
+                Volatile.Write(ref _gameModePid, pid);
+
+                // the session can end while registering, after it has already tried to unregister
+                if (sessionEnded.IsCancellationRequested)
+                    await UnregisterGameModeAsync();
             });
         }
 
         if (App.Settings.Prop.EnableActivityTracking)
         {
-            ActivityWatcher = new(_client, sessionData.LogFile, sessionData.LaunchMode, sessionData.ProcessId);
+            ActivityWatcher = new(_client, sessionData.LogFile, sessionData.LaunchMode);
 
             if (!string.IsNullOrEmpty(sessionData.AccessCode))
             {
@@ -78,6 +103,9 @@ internal sealed class Session : IDisposable
                 ActivityWatcher.Data.ServerType = ServerType.Private;
                 App.Logger.Info($"Set access code from launch data: {sessionData.AccessCode}");
             }
+
+            if (sessionData.LaunchMode == LaunchMode.Player && !OperatingSystem.IsWindows())
+                Integrations.ActivityWatcher.Events.OnLogEntry += OnLogEntry;
 
             if (App.Settings.Prop.UseDisableAppPatch)
             {
@@ -96,29 +124,45 @@ internal sealed class Session : IDisposable
             if (sessionData.LaunchMode == LaunchMode.Player && App.Settings.Prop.SoftKeyEnabled)
                 Softkey = new Softkey(sessionData.ProcessId);
 
+#if OVERLAY
+            if (App.Settings.Prop.EnableOverlay && sessionData.ProcessId > 0)
+                Overlay = OverlayHostFactory.Create(sessionData.ProcessId, ActivityWatcher);
+#endif
+
             _notifyIcon = new(this);
         }
 
         if (sessionData.LaunchMode == LaunchMode.Player)
         {
-            _ = Task.Run(async () =>
-            {
-                await Task.Delay(20000);
-
-                try
-                {
-                    if (App.Settings.Prop.AutoCloseCrashHandler)
-                        await _client.CloseCrashHandlersAsync();
-                }
-                catch (Exception ex)
-                {
-                    App.Logger.Error($"Post-launch task error: {ex.Message}");
-                }
-            });
+            // read before the task starts, as the source is disposed with the session
+            CancellationToken sessionEnded = _cancellationTokenSource.Token;
+            _ = Task.Run(() => CloseCrashHandlersWhileRunningAsync(sessionEnded));
         }
     }
 
-    private static async Task<int> RegisterGameModeWithDbusSendAsync(int pid, CancellationToken cancellationToken)
+    // the crash handler can start at any point, so one check after launching isn't enough
+    private async Task CloseCrashHandlersWhileRunningAsync(CancellationToken sessionEnded)
+    {
+        try
+        {
+            while (true)
+            {
+                await Task.Delay(CrashHandlerCheckInterval, sessionEnded);
+
+                if (App.Settings.Prop.AutoCloseCrashHandler)
+                    await _client.CloseCrashHandlersAsync(sessionEnded);
+            }
+        }
+        catch (OperationCanceledException) when (sessionEnded.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex)
+        {
+            App.Logger.Error(ex, "Stopped checking for crash handlers");
+        }
+    }
+
+    private static async Task<bool> RegisterGameModeWithDbusSendAsync(int pid, CancellationToken cancellationToken)
     {
         const string GameModePortalService = "org.freedesktop.portal.Desktop";
         const string GameModePortalPath = "/org/freedesktop/portal/desktop";
@@ -127,7 +171,7 @@ internal sealed class Session : IDisposable
         if (pid <= 0)
         {
             App.Logger.Error($"Invalid PID: {pid}");
-            return -1;
+            return false;
         }
 
         try
@@ -145,7 +189,7 @@ internal sealed class Session : IDisposable
             if (whichProcess == null)
             {
                 App.Logger.Info("Failed to start 'which' command, GameMode registration skipped");
-                return -1;
+                return false;
             }
 
             var exitTask = whichProcess.WaitForExitAsync(cancellationToken);
@@ -155,13 +199,13 @@ internal sealed class Session : IDisposable
             if (completedTask == timeoutTask)
             {
                 App.Logger.Info("'which' command timed out, GameMode registration skipped");
-                return -1;
+                return false;
             }
 
             if (whichProcess.ExitCode != 0)
             {
                 App.Logger.Info("dbus-send not found, GameMode registration skipped");
-                return -1;
+                return false;
             }
 
             var psi = new ProcessStartInfo
@@ -178,61 +222,67 @@ internal sealed class Session : IDisposable
             if (process == null)
             {
                 App.Logger.Info("Failed to start dbus-send");
-                return -1;
+                return false;
             }
 
-#pragma warning disable CA2016 // ReadToEndAsync doesn't support cancellation tokens
+#pragma warning disable CA2016 // not cancelled, as the request has already been sent and its result decides whether to unregister
             string output = await process.StandardOutput.ReadToEndAsync();
             string error = await process.StandardError.ReadToEndAsync();
+            await process.WaitForExitAsync();
 #pragma warning restore CA2016
-            await process.WaitForExitAsync(cancellationToken);
 
             if (process.ExitCode != 0)
             {
                 App.Logger.Error($"dbus-send failed: {error}");
-                return -1;
+                return false;
             }
 
-            var match = Regex.Match(output, @"int32\s+(\d+)");
+            var match = Regex.Match(output, @"int32\s+(-?\d+)");
             if (!match.Success)
             {
                 App.Logger.Error($"Failed to parse GameMode response: {output}");
-                return -1;
+                return false;
             }
 
-            int handle = int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
+            // the reply is a status, not a handle: 0 for success, -1 if rejected
+            int status = int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
 
-            if (handle < 0)
+            if (status != 0)
             {
-                App.Logger.Error($"GameMode registration rejected with handle {handle}");
-                return -1;
+                App.Logger.Error($"GameMode registration for PID {pid} rejected with status {status}");
+                return false;
             }
 
-            App.Logger.Info($"Registered with GameMode via dbus-send, handle: {handle}");
-            return handle;
+            App.Logger.Info($"Registered PID {pid} with GameMode via dbus-send");
+            return true;
         }
         catch (Exception ex)
         {
             App.Logger.Error($"Failed to register with GameMode: {ex.Message}");
-            return -1;
+            return false;
         }
     }
 
-    private static async Task UnregisterGameModeWithDbusSendAsync(int handle)
+    private async Task UnregisterGameModeAsync()
+    {
+        int pid = Interlocked.Exchange(ref _gameModePid, 0);
+
+        if (pid > 0)
+            await UnregisterGameModeWithDbusSendAsync(pid);
+    }
+
+    private static async Task UnregisterGameModeWithDbusSendAsync(int pid)
     {
         const string GameModePortalService = "org.freedesktop.portal.Desktop";
         const string GameModePortalPath = "/org/freedesktop/portal/desktop";
         const string GameModePortalInterface = "org.freedesktop.portal.GameMode";
-
-        if (handle <= 0)
-            return;
 
         try
         {
             var psi = new ProcessStartInfo
             {
                 FileName = "dbus-send",
-                Arguments = $"--session --print-reply --dest={GameModePortalService} {GameModePortalPath} {GameModePortalInterface}.UnregisterGame int32:{handle}",
+                Arguments = $"--session --print-reply --dest={GameModePortalService} {GameModePortalPath} {GameModePortalInterface}.UnregisterGame int32:{pid}",
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
                 UseShellExecute = false,
@@ -245,7 +295,7 @@ internal sealed class Session : IDisposable
                 await process.WaitForExitAsync();
                 if (process.ExitCode == 0)
                 {
-                    App.Logger.Info($"Unregistered from GameMode, handle: {handle}");
+                    App.Logger.Info($"Unregistered PID {pid} from GameMode");
                 }
             }
         }
@@ -339,6 +389,10 @@ internal sealed class Session : IDisposable
         if (OperatingSystem.IsWindowsVersionAtLeast(5, 0))
             WindowManipulation?.Start();
 
+#if OVERLAY
+        Overlay?.Start();
+#endif
+
         bool isStudio = sessionData.LaunchMode == LaunchMode.Studio || sessionData.LaunchMode == LaunchMode.StudioAuth;
 
         try
@@ -348,15 +402,20 @@ internal sealed class Session : IDisposable
                 if (!IsRobloxRunning(sessionData, isStudio))
                     break;
 
-                await Task.Delay(1000, _cancellationTokenSource.Token);
+                await Task.WhenAny(Task.Delay(1000, _cancellationTokenSource.Token), _robloxShuttingDown.Task);
+
+                _cancellationTokenSource.Token.ThrowIfCancellationRequested();
+
+                if (_robloxShuttingDown.Task.IsCompleted)
+                {
+                    App.Logger.Info("Roblox is shutting down, ending the session without waiting for its process to exit");
+                    break;
+                }
             }
         }
         catch (OperationCanceledException) { return; }
 
-        if (_gameModeHandle > 0)
-        {
-            await UnregisterGameModeWithDbusSendAsync(_gameModeHandle);
-        }
+        await UnregisterGameModeAsync();
 
         AppStorageManager.Apply();
 
@@ -371,6 +430,12 @@ internal sealed class Session : IDisposable
     }
 
     private void OnAppClose(object? sender, EventArgs e) => _ = CloseRobloxAsync(sessionData!.ProcessId);
+
+    private void OnLogEntry(object? sender, string entry)
+    {
+        if (ReferenceEquals(sender, ActivityWatcher) && entry.Contains(ShutdownEntry, StringComparison.Ordinal))
+            _robloxShuttingDown.TrySetResult();
+    }
 
     // joining another game during the wait cancels the force-close (the close request was already sent)
     private void OnGameJoining(object? sender, EventArgs e)
@@ -435,11 +500,11 @@ internal sealed class Session : IDisposable
 
         _cancellationTokenSource.Cancel();
 
-        if (_gameModeHandle > 0)
-        {
-            _ = UnregisterGameModeWithDbusSendAsync(_gameModeHandle);
-            _gameModeHandle = -1;
-        }
+        _ = UnregisterGameModeAsync();
+
+#if OVERLAY
+        Overlay?.Dispose();
+#endif
 
         if (OperatingSystem.IsWindowsVersionAtLeast(5, 0))
         {
@@ -451,6 +516,7 @@ internal sealed class Session : IDisposable
         PlayerRichPresence?.Dispose();
         StudioRichPresence?.Dispose();
         Integrations.ActivityWatcher.Events.OnAppClose -= OnAppClose;
+        Integrations.ActivityWatcher.Events.OnLogEntry -= OnLogEntry;
         Integrations.ActivityWatcher.Events.OnGameJoining -= OnGameJoining;
         ActivityWatcher?.Dispose();
         _cancellationTokenSource.Dispose();

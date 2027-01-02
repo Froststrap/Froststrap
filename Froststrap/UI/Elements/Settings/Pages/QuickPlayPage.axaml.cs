@@ -5,12 +5,16 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.VisualTree;
+using Froststrap.UI.Elements.Overlay.Controls;
 using Froststrap.UI.ViewModels.Settings;
+using System.ComponentModel;
 
 namespace Froststrap.UI.Elements.Settings.Pages
 {
     internal sealed partial class QuickPlayPage : UserControl
     {
+        private QuickPlayViewModel? _viewModel;
+        private GamePageView? _gamePage;
         private Popup? _searchDropDownPopup;
 
         public QuickPlayPage()
@@ -19,9 +23,39 @@ namespace Froststrap.UI.Elements.Settings.Pages
             MainWindow.OnShown(this, () => App.FrostRPC?.SetPage("Quick Play"));
 
             GameSearchAutoCompleteBox.SelectionChanged += OnGameSearchSelectionChanged;
+            DataContextChanged += OnDataContextChanged;
             GameSearchAutoCompleteBox.ItemSelector = (_, item) => item is OmniSearchContent result ? result.Name ?? string.Empty : string.Empty;
             GameSearchAutoCompleteBox.TemplateApplied += OnGameSearchTemplateApplied;
             GameSearchAutoCompleteBox.SizeChanged += OnGameSearchSizeChanged;
+        }
+
+        private void OnDataContextChanged(object? sender, EventArgs e)
+        {
+            if (_viewModel is not null)
+                _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+
+            _viewModel = DataContext as QuickPlayViewModel;
+
+            if (_viewModel is not null)
+                _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        }
+
+        private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName != nameof(QuickPlayViewModel.IsGamePageOpen) || _viewModel is not { } vm)
+                return;
+
+            if (vm.IsGamePageOpen && vm.GamePageItem is { } item)
+            {
+                _gamePage ??= new GamePageView();
+                _gamePage.Load(item, () => vm.CloseGamePageCommand.Execute(null), vm.InvalidateFavorites);
+                GamePageHost.Content = _gamePage;
+            }
+            else
+            {
+                GamePageHost.Content = null;
+                _gamePage?.Unload();
+            }
         }
 
         private void OnGameSearchTemplateApplied(object? sender, TemplateAppliedEventArgs e)

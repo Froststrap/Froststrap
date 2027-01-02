@@ -3,8 +3,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
 using System.Collections.ObjectModel;
-using System.Windows.Input;
-using CommunityToolkit.Mvvm.Input;
 
 namespace Froststrap.UI.ViewModels.Onboarding
 {
@@ -23,18 +21,6 @@ namespace Froststrap.UI.ViewModels.Onboarding
                 _isExpanded = value;
                 OnPropertyChanged(nameof(IsExpanded));
             }
-        }
-
-        public ICommand ToggleCommand { get; }
-
-        public FaqItem()
-        {
-            ToggleCommand = new RelayCommand(ToggleExpanded);
-        }
-
-        private void ToggleExpanded()
-        {
-            IsExpanded = !IsExpanded;
         }
     }
 

@@ -65,11 +65,22 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
 
     public static WindowNotificationManager? NotificationManager { get; private set; }
 
+    public static void NavigateToIntegrations()
+    {
+        Instance?._viewModel?.NavigateToIntegrationsCommand.Execute(null);
+    }
+
     private static Models.Persistable.WindowState State => App.State.Prop.SettingsWindow;
     private readonly MainWindowViewModel? _viewModel;
 
+    // Size and position of the window when it is not maximized.
+    // A maximized window reports the full screen size, so it must not be saved as the normal size.
+    private Size _normalSize;
+    private PixelPoint _normalPosition;
+
     public NextAction CloseAction => _viewModel?.CloseAction ?? NextAction.Terminate;
     private readonly HashSet<string> _indexedPageTags = [];
+    private readonly Dictionary<string, WeakReference<Control>> _indexedViews = [];
     private readonly SearchIndexBuilder _searchIndexBuilder = new();
     private bool _isIndexingAllPagesStarted;
     private SearchDialog? _searchOverlay;
@@ -96,6 +107,39 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
         Instance = this;
         InitializeComponent();
         LanguageObservers.Track(this);
+
+        _viewModel = new MainWindowViewModel();
+        DataContext = _viewModel;
+
+        _viewModel.RequestSaveNoticeEvent += (_, _) => ShowSaveNotification();
+        _viewModel.RequestCloseWindowEvent += (_, _) => Close();
+        _viewModel.SearchBar.SearchResultSelected += (_, item) => OnSearchResultSelected(item);
+
+        App.Logger.Debug("Initializing settings window");
+
+        App.GlobalSettings.LoadedChanged += OnGlobalSettingsLoadedChanged;
+        UpdateGbsEnabled();
+
+        LoadState();
+        TrackNormalBounds();
+
+        _remoteDataHandler = OnRemoteDataLoaded;
+        App.RemoteData.Subscribe(_remoteDataHandler);
+
+        _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+
+        this.Closing += MainWindow_Closing;
+        this.Closed += MainWindow_Closed;
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_viewModel == null) return;
+            UpdatePageView(_viewModel.CurrentPage);
+            UpdateSelectedNavigationViewItem(_viewModel.SelectedPage);
+
+            _ = PrewarmPagesAsync();
+        }, DispatcherPriority.Loaded);
+
 #if DEBUG
         AddHandler(KeyDownEvent, OnPreviewKeyDown, Avalonia.Interactivity.RoutingStrategies.Tunnel);
     }
@@ -120,50 +164,24 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
         _isIndexingAllPagesStarted = false;
     }
 
-    public MainWindow(bool showAlreadyRunningWarning) : this()
+    private void OnGlobalSettingsLoadedChanged(object? sender, EventArgs e)
     {
-        _viewModel = new MainWindowViewModel();
-        DataContext = _viewModel;
+        Dispatcher.UIThread.Post(UpdateGbsEnabled);
+    }
 
-        _viewModel.RequestSaveNoticeEvent += (_, _) => ShowSaveNotification();
-        _viewModel.RequestCloseWindowEvent += (_, _) => Close();
-        _viewModel.SearchBar.SearchResultSelected += (_, item) => OnSearchResultSelected(item);
+    private void UpdateGbsEnabled()
+    {
+        _viewModel?.RefreshGbsEnabled();
 
-        App.Logger.Debug("Initializing settings window");
-
-        if (showAlreadyRunningWarning)
-            ShowAlreadyRunningNotification();
-
-        gbs.Opacity = _viewModel.GBSEnabled ? 1 : 0.5;
-        gbs.IsEnabled = _viewModel.GBSEnabled;
-
-        LoadState();
-
-        _remoteDataHandler = OnRemoteDataLoaded;
-        App.RemoteData.Subscribe(_remoteDataHandler);
-
-        _viewModel.PropertyChanged += OnViewModelPropertyChanged;
-
-        this.Closing += MainWindow_Closing;
-        this.Closed += MainWindow_Closed;
-
-        Dispatcher.UIThread.Post(() =>
-        {
-            if (_viewModel == null) return;
-            UpdatePageView(_viewModel.CurrentPage);
-            UpdateSelectedNavigationViewItem(_viewModel.SelectedPage);
-
-            _ = PrewarmPagesAsync();
-        }, DispatcherPriority.Loaded);
+        bool enabled = _viewModel?.GBSEnabled ?? App.GlobalSettings.Loaded;
+        gbs.Opacity = enabled ? 1 : 0.5;
+        gbs.IsEnabled = enabled;
     }
 
     private static List<string> GetPrewarmPages()
     {
         // the mod generator isn't prewarmed: its glyph previews cost ~30MB and are only built while it's on screen anyway
-        List<string> pages = ["integrations", "appearance", "fastflags", "mods", "shortcuts"];
-
-        if (UI.ViewModels.GlobalViewModel.HasClientSettingsPage)
-            pages.Add("linuxsettings");
+        List<string> pages = ["integrations", "appearance", "fastflags", "mods", "shortcuts", "playersettings", "studiosettings", "froststrapsettings"];
 
         if (BootstrapperViewModel.HasFreshRegionCache())
             pages.Insert(1, "bootstrapper");
@@ -223,6 +241,8 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
                     view.ClearValue(IsHitTestVisibleProperty);
                     view.ClearValue(ZIndexProperty);
                 }
+
+                _indexedViews[pageTag] = new(view);
 
                 if (!_indexedPageTags.Contains(pageTag) && _pageInfo.TryGetValue(pageTag, out var info))
                 {
@@ -287,6 +307,10 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
     protected override async void OnOpened(EventArgs e)
     {
         base.OnOpened(e);
+
+        // Maximize only after the window is open, so that it uses the correct screen and work area
+        if (State.Maximized)
+            this.WindowState = Avalonia.Controls.WindowState.Maximized;
 
         NotificationManager = new WindowNotificationManager(TopLevel.GetTopLevel(this))
         {
@@ -363,31 +387,35 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
     {
         return pageTag switch
         {
+            "home" => () => _viewModel?.NavigateToHomeCommand.Execute(null),
             "integrations" => () => _viewModel?.NavigateToIntegrationsCommand.Execute(null),
             "bootstrapper" => () => _viewModel?.NavigateToBootstrapperCommand.Execute(null),
-            "linuxsettings" => () => _viewModel?.NavigateToLinuxSettingsCommand.Execute(null),
+            "playersettings" => () => _viewModel?.NavigateToPlayerSettingsCommand.Execute(null),
+            "studiosettings" => () => _viewModel?.NavigateToStudioSettingsCommand.Execute(null),
+            "froststrapsettings" => () => _viewModel?.NavigateToFroststrapSettingsCommand.Execute(null),
             "mods" => () => _viewModel?.NavigateToPresetModsCommand.Execute(null),
             "fastflags" => () => _viewModel?.NavigateToFastFlagsCommand.Execute(null),
             "appearance" => () => _viewModel?.NavigateToAppearanceCommand.Execute(null),
             "globalsettings" => () => _viewModel?.NavigateToGlobalSettingsCommand.Execute(null),
             "shortcuts" => () => _viewModel?.NavigateToShortcutsCommand.Execute(null),
             "quickplay" => () => _viewModel?.NavigateToQuickPlayCommand.Execute(null),
-            "channels" => () => _viewModel?.NavigateToChannelsCommand.Execute(null),
             _ => null
         };
     }
 
     private readonly Dictionary<string, (Func<string> Title, LucideIconNames Icon)> _pageInfo = new()
     {
+        ["home"] = (() => Strings.Menu_Home_Title, LucideIconNames.House),
         ["integrations"] = (() => Strings.Menu_Integrations_Title, LucideIconNames.Plus),
         ["bootstrapper"] = (() => Strings.Menu_Bootstrapper_Title, LucideIconNames.Play),
-        ["linuxsettings"] = (() => Strings.Menu_LinuxSettings_Title, LucideIconNames.Settings),
+        ["playersettings"] = (() => Strings.Menu_PlayerSettings_Title, LucideIconNames.Joystick),
+        ["studiosettings"] = (() => Strings.Menu_StudioSettings_Title, LucideIconNames.Hammer),
+        ["froststrapsettings"] = (() => Strings.Menu_FroststrapSettings_Title, LucideIconNames.Settings),
         ["mods"] = (() => Strings.Menu_PresetMods_Title, LucideIconNames.BookOpen),
         ["fastflags"] = (() => Strings.Menu_FastFlags_Title, LucideIconNames.Flag),
         ["appearance"] = (() => Strings.Menu_Appearance_Title, LucideIconNames.Palette),
         ["globalsettings"] = (() => Strings.Menu_GlobalSettings_Title, LucideIconNames.PenLine),
-        ["shortcuts"] = (() => Strings.Common_Shortcuts, LucideIconNames.Link2),
-        ["channels"] = (() => Strings.Common_Deployment, LucideIconNames.HardDriveUpload)
+        ["shortcuts"] = (() => Strings.Common_Shortcuts, LucideIconNames.Link2)
     };
 
     [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "Deliberate: page views are long-lived UI objects owned by the page host")]
@@ -473,6 +501,9 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
 
         Dispatcher.UIThread.Post(() =>
         {
+            if (!string.IsNullOrEmpty(pageTag))
+                _indexedViews[pageTag] = new(view);
+
             if (!string.IsNullOrEmpty(pageTag) && _pageInfo.TryGetValue(pageTag, out var info)
                 && !_indexedPageTags.Contains(pageTag))
             {
@@ -519,6 +550,22 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
     {
         if (e.InvokedItemContainer is FANavigationViewItem navItem && navItem.Tag is string tag)
         {
+            if (tag == "about")
+            {
+                _viewModel?.OpenAboutCommand.Execute(null);
+
+                if (_viewModel != null)
+                {
+                    string page = _viewModel.SelectedPage;
+
+                    Dispatcher.UIThread.Post(
+                        () => UpdateSelectedNavigationViewItem(page),
+                        DispatcherPriority.Loaded);
+                }
+
+                return;
+            }
+
             if (_viewModel != null && _viewModel.SelectedPage == tag)
             {
                 return;
@@ -533,9 +580,28 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
     {
         if (_viewModel == null) return;
 
+        RefreshOpenedPagesInIndex();
         StartIndexingAllPagesIfNeeded();
 
         EnsureSearchOverlay()?.Show();
+    }
+
+    private void RefreshOpenedPagesInIndex()
+    {
+        if (_viewModel == null) return;
+
+        foreach (var (pageTag, reference) in _indexedViews)
+        {
+            if (!_indexedPageTags.Contains(pageTag)
+                || !_pageInfo.TryGetValue(pageTag, out var info)
+                || !reference.TryGetTarget(out var view)
+                || view.DataContext is null)
+                continue;
+
+            _searchIndexBuilder.Remove(pageTag);
+            _viewModel.SearchBar.SetSearchIndex([.. _viewModel.SearchBar.GetSearchIndex().Where(item => item.PageTag != pageTag)]);
+            IndexPage(view, pageTag, info.Title(), info.Icon);
+        }
     }
 
     private void UpdateSelectedNavigationViewItem(string selectedPage)
@@ -557,14 +623,16 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
     {
         IntegrationsViewModel => new IntegrationsPage(),
         BootstrapperViewModel => new BootstrapperPage(),
-        LinuxSettingsViewModel => new LinuxSettingsPage(),
+        PlayerSettingsViewModel => new PlayerSettingsPage(),
+        StudioSettingsViewModel => new StudioSettingsPage(),
+        FroststrapSettingsViewModel => new FroststrapSettingsPage(),
         ModsPresetsViewModel => new ModsPresetsPage(),
         FastFlagsViewModel => new FastFlagsPage(),
         AppearanceViewModel => new AppearancePage(),
         GlobalSettingsViewModel => new GlobalSettingsPage(),
         ShortcutsViewModel => new ShortcutsPage(),
         QuickPlayViewModel => new QuickPlayPage(),
-        ChannelViewModel => new ChannelPage(),
+        HomeViewModel => new HomePage(),
         GlobalSettingsEditorViewModel => new GlobalSettingsEditor(),
         FastFlagEditorViewModel => new FastFlagEditor(),
         CommunityModsViewModel => new CommunityModsPage(),
@@ -592,6 +660,31 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
             this.WindowStartupLocation = WindowStartupLocation.Manual;
             this.Position = new PixelPoint((int)left, (int)top);
         }
+
+        _normalSize = new Size(this.Width, this.Height);
+        _normalPosition = this.Position;
+    }
+
+    private void TrackNormalBounds()
+    {
+        // Check the state after the event is done. While the window is being maximized,
+        // the new position or size can arrive before WindowState changes.
+        void Update() => Dispatcher.UIThread.Post(() =>
+        {
+            if (this.WindowState != Avalonia.Controls.WindowState.Normal)
+                return;
+
+            _normalPosition = this.Position;
+            _normalSize = new Size(this.Width, this.Height);
+        });
+
+        this.PositionChanged += (_, _) => Update();
+
+        this.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == ClientSizeProperty)
+                Update();
+        };
     }
 
     private void ShowSaveNotification()
@@ -601,16 +694,6 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
             Strings.Menu_SettingsSaved_Message,
             FAInfoBarSeverity.Success,
             3000);
-    }
-
-    private async void ShowAlreadyRunningNotification()
-    {
-        await Task.Delay(500);
-        ShowNotification(
-            Strings.Menu_AlreadyRunning_Title,
-            Strings.Menu_AlreadyRunning_Caption,
-            FAInfoBarSeverity.Warning,
-            5000);
     }
 
     public static void ShowGlobalNotification(string title, string subtitle, FAInfoBarSeverity type, int timeout = 3000, LucideIconNames? icon = null)
@@ -767,18 +850,18 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
 
         var allPageTags = new List<string>
         {
+            "home",
             "integrations",
             "bootstrapper",
-            "channels",
+            "playersettings",
+            "studiosettings",
+            "froststrapsettings",
             "mods",
             "appearance",
             "fastflags",
             "globalsettings",
             "shortcuts"
         };
-
-        if (UI.ViewModels.GlobalViewModel.HasClientSettingsPage)
-            allPageTags.Add("linuxsettings");
 
         if (!_viewModel.GBSEnabled)
             allPageTags.Remove("globalsettings");
@@ -808,13 +891,14 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
                     {
                         "integrations" => new IntegrationsViewModel(),
                         "bootstrapper" => new BootstrapperViewModel(),
-                        "linuxsettings" => new LinuxSettingsViewModel(),
+                        "playersettings" => new PlayerSettingsViewModel(),
+                        "studiosettings" => new StudioSettingsViewModel(),
+                        "froststrapsettings" => new FroststrapSettingsViewModel(),
                         "mods" => new ModsPresetsViewModel(),
                         "fastflags" => new FastFlagsViewModel(),
                         "appearance" => new AppearanceViewModel(),
                         "globalsettings" => new GlobalSettingsViewModel(),
                         "shortcuts" => new ShortcutsViewModel(),
-                        "channels" => new ChannelViewModel(),
                         _ => null
                     };
 
@@ -900,29 +984,7 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
                         item.NavigateAction = navAction;
                 }
 
-                var hiddenControlHeaders = pageView.GetLogicalDescendants()
-                    .OfType<Control>()
-                    .Where(c => !c.IsVisible)
-                    .Select(c =>
-                    {
-                        if (c is OptionControl oc) return oc.Header?.ToString();
-                        if (c is CardExpander ce) return ce.Header?.ToString();
-                        if (c is CardAction ca) return ca.Header?.ToString();
-                        if (c is TextBlock tb) return tb.Text;
-                        return null;
-                    })
-                    .Where(name => !string.IsNullOrEmpty(name))
-                    .ToHashSet();
-
-                var filteredItems = addedItems
-                    .Where(item => !hiddenControlHeaders.Contains(item.DisplayName))
-                    .ToList();
-
-                if (filteredItems.Count > 0)
-                {
-                    var currentIndex = _viewModel.SearchBar.GetSearchIndex();
-                    currentIndex.AddRange(filteredItems);
-                }
+                _viewModel.SearchBar.SetSearchIndex([.. _viewModel.SearchBar.GetSearchIndex(), .. addedItems]);
             }
         }
         catch (Exception ex)
@@ -983,6 +1045,21 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
         }
     }
 
+    private void SaveWindowState()
+    {
+        bool isNormal = this.WindowState == Avalonia.Controls.WindowState.Normal;
+        var size = isNormal ? new Size(this.Width, this.Height) : _normalSize;
+        var position = isNormal ? this.Position : _normalPosition;
+
+        State.Maximized = this.WindowState == Avalonia.Controls.WindowState.Maximized;
+        State.Width = size.Width;
+        State.Height = size.Height;
+        State.Left = position.X;
+        State.Top = position.Y;
+
+        App.State.SaveSetting(nameof(App.State.Prop.SettingsWindow));
+    }
+
     private void SaveCurrentPage()
     {
         if (_viewModel?.CurrentPage != null)
@@ -1002,8 +1079,10 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
         pageTransitionCts?.Cancel();
         pageTransitionCts?.Dispose();
         pageTransitionCts = null;
+
+        _viewModel?.Dispose();
     }
-    
+
     #region Event Handlers
 
     private async void MainWindow_Closing(object? sender, CancelEventArgs e)
@@ -1025,21 +1104,20 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
             else if (result == MessageBoxResult.Cancel)
                 return;
 
+            SaveWindowState();
+
             this.Closing -= MainWindow_Closing;
             this.Close();
             return;
         }
 
-        State.Width = this.Width;
-        State.Height = this.Height;
-        State.Left = this.Position.X;
-        State.Top = this.Position.Y;
-
+        SaveWindowState();
         SaveCurrentPage();
     }
 
     private void MainWindow_Closed(object? sender, EventArgs e)
     {
+        App.GlobalSettings.LoadedChanged -= OnGlobalSettingsLoadedChanged;
         Dispose();
 
         if (_remoteDataHandler != null)
@@ -1053,6 +1131,13 @@ internal sealed partial class MainWindow : Base.AvaloniaWindow, ILanguageAware, 
         NotificationManager = null;
         Instance = null;
         App.SettingsOpen = false;
+
+        _ = Task.Run(() =>
+        {
+            GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+            GC.WaitForPendingFinalizers();
+            GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+        }, CancellationToken.None);
 
         App.Logger.Info("Settings window closed");
     }

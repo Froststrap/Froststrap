@@ -4,169 +4,41 @@
 
 namespace Froststrap.Clients.Providers;
 
-internal sealed class SoberSettingsManager : JsonManager<Dictionary<string, object>>
+internal sealed class SoberSettingsManager : JsonManager<SoberConfig>
 {
-    private static readonly JsonSerializerOptions _writeOptions = new() { WriteIndented = true };
-    private static readonly JsonSerializerOptions _readOptions = new() { ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
+    private static readonly JsonSerializerOptions _readOptions = new(JsonHelper.Options) { AllowTrailingCommas = true };
 
     public override string ClassName => nameof(SoberSettingsManager);
     public override string FileName => "config.json";
-    public override string FileLocation => Path.Combine(App.Clients.Player.Install.ConfigDirectory!, FileName);
+    public override string FileLocation => Path.Combine(Paths.Versions, Froststrap.Clients.Layouts.SoberLayout.DirectoryName, "config", "sober", FileName);
 
-    public static readonly IReadOnlyDictionary<string, string> PresetKeys = new Dictionary<string, string>
-    {
-        ["AllowGamepadPermission"] = "allow_gamepad_permission",
-        ["EnableGamemode"] = "enable_gamemode",
-        ["EnableHiDpi"] = "enable_hidpi",
-        ["TouchMode"] = "touch_mode",
-        ["UseConsoleExperience"] = "use_console_experience",
-        ["UseLibsecret"] = "use_libsecret",
-        ["UseOpengl"] = "use_opengl",
-        ["ServerLocationIndicatorEnabled"] = "server_location_indicator_enabled",
-        ["DiscordRpcEnabled"] = "discord_rpc_enabled",
-        ["DiscordRpcShowJoinButton"] = "discord_rpc_show_join_button",
-        ["CloseOnLeave"] = "close_on_leave",
-        ["FFlagsContainer"] = "fflags"
-    };
+    /// <summary>Sober has written its config, so there is something to edit and save.</summary>
+    public bool IsConfigured { get; private set; }
 
-    public void SetPreset(string presetName, object? value)
-    {
-        if (!PresetKeys.TryGetValue(presetName, out string? actualKey))
-        {
-            App.Logger.Warn($"Unknown preset '{presetName}'");
-            return;
-        }
+    protected override bool ResetFileOnLoadFailure => false;
 
-        // Convert string values to appropriate types for Sober config
-        object? convertedValue = value switch
-        {
-            string s when s.Equals("true", StringComparison.OrdinalIgnoreCase) => true,
-            string s when s.Equals("false", StringComparison.OrdinalIgnoreCase) => false,
-            string s when long.TryParse(s, out long l) => l,
-            string s when double.TryParse(s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double d) => d,
-            _ => value
-        };
+    protected override bool CanSave => IsConfigured;
 
-        SetValue(actualKey, convertedValue);
-    }
-
-    public string? GetPreset(string name)
-    {
-        if (PresetKeys.TryGetValue(name, out string? actualKey))
-            return GetValue(actualKey);
-
-        App.Logger.Warn($"Unknown preset '{name}'");
-        return null;
-    }
-
-    public void SetValue(string key, object? value)
-    {
-        if (value is null)
-            Prop.Remove(key);
-        else
-            Prop[key] = value;
-    }
-
-    public string? GetValue(string key)
-    {
-        if (Prop.TryGetValue(key, out object? val) && val is not null)
-        {
-            return val switch
-            {
-                bool b => b ? "true" : "false",
-                int i => i.ToString(CultureInfo.InvariantCulture),
-                long l => l.ToString(CultureInfo.InvariantCulture),
-                double d => d.ToString(CultureInfo.InvariantCulture),
-                string s => s,
-                _ => val.ToString()
-            };
-        }
-        return null;
-    }
+    protected override JsonSerializerOptions ReadOptions => _readOptions;
 
     public override bool Load(bool alertFailure = true)
     {
-        App.Logger.Info($"Loading from {FileLocation}...");
+        IsConfigured = false;
 
         if (!File.Exists(FileLocation))
         {
-            App.Logger.Warn("Config file does not exist. Sober is not configured.");
-            Loaded = false;
-            Prop = [];
-            return false;
-        }
-
-        try
-        {
-            string contents = File.ReadAllText(FileLocation);
-            var settings = JsonHelper.Deserialize<Dictionary<string, object>>(contents, _readOptions)
-                           ?? [];
-            Prop = settings;
+            App.Logger.Warn($"{FileLocation} does not exist yet, Sober has not been run.");
+            Prop = new();
             Loaded = true;
-            _savedHash = ComputeHash(Prop);
-            App.Logger.Info("Loaded successfully!");
-            return true;
-        }
-        catch (Exception ex)
-        {
-            App.Logger.Error($"Failed to load! {ex}");
-            Loaded = false;
-            Prop = [];
-
-            if (alertFailure)
-            {
-                string message = Strings.JsonManager_SettingsLoadFailed;
-                _ = Frontend.ShowMessageBox($"{message}\n\n{ex.Message}", MessageBoxImage.Warning);
-            }
-            return false;
-        }
-    }
-
-    public override bool Save()
-    {
-        if (!HasUnsavedChanges)
-        {
-            App.Logger.Info("No changes, skipping save.");
+            MarkSaved();
             return false;
         }
 
-        if (!Loaded)
-        {
-            App.Logger.Warn("Save skipped – settings not loaded (non‑Linux or file missing/invalid).");
-            return true;
-        }
+        IsConfigured = base.Load(alertFailure);
 
-        App.Logger.Info($"Saving to {FileLocation}...");
+        if (!IsConfigured)
+            Prop = new();
 
-        try
-        {
-            string? directory = Path.GetDirectoryName(FileLocation);
-            if (!string.IsNullOrEmpty(directory))
-                Directory.CreateDirectory(directory);
-
-            string contents = JsonHelper.Serialize(Prop, _writeOptions);
-            File.WriteAllText(FileLocation, contents);
-            _savedHash = ComputeHash(Prop);
-            App.Logger.Info("Save Complete!");
-            return true;
-        }
-        catch (Exception ex)
-        {
-            App.Logger.Error("Failed to save appStorage.json");
-            App.Logger.Error(ex);
-            return false;
-        }
-    }
-
-    public Dictionary<string, object> GetOrCreateFFlagsContainer()
-    {
-        string containerKey = PresetKeys["FFlagsContainer"];
-
-        if (!Prop.TryGetValue(containerKey, out object? obj) || obj is not Dictionary<string, object> dict)
-        {
-            dict = [];
-            Prop[containerKey] = dict;
-        }
-        return dict;
+        return IsConfigured;
     }
 }

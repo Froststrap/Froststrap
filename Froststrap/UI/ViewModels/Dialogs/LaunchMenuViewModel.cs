@@ -58,7 +58,7 @@ internal sealed class LaunchMenuViewModel : NotifyPropertyChangedViewModel
         }
     }
 
-    public static string PlayerMenuItemText => App.Clients.Player.LaunchLabel;
+    public static string PlayerMenuItemText => Strings.Common_Player;
 
     public string LaunchButtonText
     {
@@ -66,7 +66,7 @@ internal sealed class LaunchMenuViewModel : NotifyPropertyChangedViewModel
         {
             if (SelectedLaunchMode == LaunchMode.Player)
             {
-                string modeName = App.Clients.Player.LaunchLabel;
+                string modeName = Strings.Common_Player;
                 return IsPlayerInstalled
                     ? $"{Strings.Common_Launch} {modeName}"
                     : $"{Strings.Common_Install} {modeName}";

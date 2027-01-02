@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Threading;
@@ -43,10 +44,7 @@ internal sealed partial class SearchDialog : UserControl
     {
         IsVisible = true;
 
-        Dispatcher.UIThread.Post(() =>
-        {
-            SearchBox.Focus();
-        }, DispatcherPriority.Input);
+        Dispatcher.UIThread.Post(Search.FocusInput, DispatcherPriority.Input);
     }
 
     public void Hide()
@@ -70,16 +68,40 @@ internal sealed partial class SearchDialog : UserControl
         }
 
         base.OnKeyDown(e);
+
+        if (e.Handled)
+            return;
+
+        switch (e.Key)
+        {
+            case Key.Up:
+                _viewModel?.MoveSelection(-1);
+                e.Handled = true;
+                break;
+
+            case Key.Down:
+                _viewModel?.MoveSelection(1);
+                e.Handled = true;
+                break;
+
+            case Key.Enter:
+                _viewModel?.OpenSelected();
+                e.Handled = true;
+                break;
+        }
     }
 
-    private void Overlay_PointerPressed(object? sender, PointerPressedEventArgs e)
+    private void ScrimPressed(object? sender, PointerPressedEventArgs e)
     {
-        Dismissed?.Invoke(this, EventArgs.Empty);
+        if (ReferenceEquals(e.Source, Scrim))
+            Dismissed?.Invoke(this, EventArgs.Empty);
+
         e.Handled = true;
     }
 
-    private void Header_PointerPressed(object? sender, PointerPressedEventArgs e)
+    private void ResultTapped(object? sender, TappedEventArgs e)
     {
-        e.Handled = true;
+        if ((e.Source as StyledElement)?.DataContext is SearchBarItem item)
+            _viewModel?.Open(item);
     }
 }

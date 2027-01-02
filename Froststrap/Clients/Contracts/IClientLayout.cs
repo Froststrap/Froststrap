@@ -32,9 +32,22 @@ internal interface IClientLayout
     /// </summary>
     bool MatchProcessNamePrefix { get; }
 
+    /// <summary>
+    /// Text a process's command line must contain for it to belong to this client, when more than one client runs
+    /// under the same process name (Rosemary runs both the player and Studio as <c>rosemary</c>). Null when the
+    /// name alone is enough.
+    /// </summary>
+    string? ProcessCommandLineMarker { get; }
+
     string? CrashHandlerProcessName { get; }
 
     string? SigningTeamId { get; }
+
+    DistributorType Distributor { get; }
+
+    string CdnPath { get; }
+
+    bool SupportsCustomChannels { get; }
 
     CookieFormat CookieFormat { get; }
 
@@ -60,6 +73,9 @@ internal interface IClientLayout
 
     /// <summary>Where game content and client settings live inside a version directory.</summary>
     (string ContentRoot, string ClientSettingsRoot) ModRoots(string versionRoot);
+
+    /// <summary>Relative paths of the client's stock content files and folders, used to match mod paths to their real casing.</summary>
+    IEnumerable<string> ContentEntries(string contentRoot);
 
     ClientInstall Resolve(ClientResolveContext context);
 }

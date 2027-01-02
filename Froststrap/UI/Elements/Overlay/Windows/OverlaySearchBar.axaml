@@ -1,0 +1,288 @@
+<!--
+SPDX-FileCopyrightText: 2026 Froststrap
+
+SPDX-License-Identifier: MPL-2.0
+-->
+
+<Window x:Class="Froststrap.UI.Elements.Overlay.OverlaySearchBar"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:resources="using:Froststrap.Localisation"
+        xmlns:ic="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
+        xmlns:controls="clr-namespace:Froststrap.UI.Elements.Controls"
+        xmlns:overlay="clr-namespace:Froststrap.UI.Elements.Overlay.Controls"
+        xmlns:tabs="clr-namespace:Froststrap.UI.Elements.Overlay.SearchTabs"
+        xmlns:ui="using:FluentAvalonia.UI.Controls"
+        xmlns:vm="clr-namespace:Froststrap.UI.ViewModels.Overlay"
+        xmlns:model="clr-namespace:Froststrap.Models.Overlay"
+        x:DataType="vm:OverlaySearchBarViewModel"
+        mc:Ignorable="d"
+        Title="Froststrap Search"
+        Background="Transparent"
+        TransparencyLevelHint="AcrylicBlur,Transparent"
+        WindowDecorations="None"
+        CanResize="False"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        Topmost="True"
+        IsVisible="False"
+        WindowStartupLocation="Manual"
+        d:DesignWidth="1280"
+        d:DesignHeight="720">
+
+    <Border x:Name="Scrim"
+            Background="#59000000"
+            RenderTransformOrigin="50%,50%"
+            PointerPressed="ScrimClicked">
+        <Border.Transitions>
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.18" Easing="CubicEaseOut" />
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="CubicEaseOut" />
+            </Transitions>
+        </Border.Transitions>
+
+        <controls:SearchPanel x:Name="Search"
+                              Width="720"
+                              MaxHeight="600"
+                              HorizontalAlignment="Center"
+                              VerticalAlignment="Center"
+                              Background="Transparent"
+                              PlaceholderText="{x:Static resources:Strings.Menu_Overlay_SearchBar_Placeholder}"
+                              ActionText="{x:Static resources:Strings.Menu_Overlay_SearchBar_Join}"
+                              Query="{Binding Query, Mode=TwoWay}">
+            <Panel>
+
+                <Border IsVisible="{Binding !ShowPrivateServers}">
+                    <TabControl x:Name="Tabs"
+                                Padding="0"
+                                BorderThickness="0"
+                                Background="Transparent"
+                                SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
+
+                        <TabControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Columns="2" />
+                            </ItemsPanelTemplate>
+                        </TabControl.ItemsPanel>
+
+                        <TabControl.Styles>
+                            <Style Selector="TabItem">
+                                <Setter Property="HorizontalAlignment" Value="Stretch" />
+                                <Setter Property="HorizontalContentAlignment" Value="Center" />
+                                <Setter Property="FontSize" Value="13" />
+                                <Setter Property="MinHeight" Value="34" />
+                                <Setter Property="Focusable" Value="False" />
+                            </Style>
+
+                            <Style Selector="TabItem.Square /template/ Border#PART_LayoutRoot">
+                                <Setter Property="CornerRadius" Value="0" />
+                                <Setter Property="BorderThickness" Value="0,0,0,1" />
+                                <Setter Property="BorderBrush" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
+                            </Style>
+
+                            <Style Selector="TabItem.Square /template/ ContentPresenter#PART_IconPresenter">
+                                <Setter Property="Width" Value="14" />
+                                <Setter Property="Height" Value="14" />
+                            </Style>
+                        </TabControl.Styles>
+
+                        <TabItem Classes="Square" Header="{x:Static resources:Strings.Menu_Overlay_SearchBar_Tab_Games}">
+                            <ui:TabItemHelper.Icon>
+                                <ic:Lucide Icon="Gamepad2" />
+                            </ui:TabItemHelper.Icon>
+
+                            <Grid RowDefinitions="Auto,*">
+
+                                <TextBlock Grid.Row="0"
+                                           Margin="16,8,16,0"
+                                           FontSize="12"
+                                           FontWeight="SemiBold"
+                                           Text="{x:Static resources:Strings.Menu_Overlay_SearchBar_Continue}"
+                                           Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                           IsVisible="{Binding ShowContinueHeader}" />
+
+                                <ListBox x:Name="ResultList"
+                                         Grid.Row="1"
+                                         Classes="searchResults"
+                                         Margin="0,8,0,0"
+                                         ItemsSource="{Binding Results}"
+                                         SelectedIndex="{Binding SelectedIndex, Mode=TwoWay}"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                         ScrollViewer.VerticalScrollBarVisibility="Hidden"
+                                         DoubleTapped="ResultDoubleTapped">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate x:DataType="model:GameTile">
+                                            <Grid ColumnDefinitions="Auto,*,Auto"
+                                                  Margin="7">
+
+                                                <Border Grid.Column="0"
+                                                        Width="48" Height="48"
+                                                        CornerRadius="6"
+                                                        Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                                        ClipToBounds="True">
+                                                    <Image Source="{Binding IconBitmap}"
+                                                           Width="48" Height="48"
+                                                           Stretch="UniformToFill"
+                                                           RenderOptions.BitmapInterpolationMode="HighQuality" />
+                                                </Border>
+
+                                                <StackPanel Grid.Column="1"
+                                                            Margin="12,0,12,0"
+                                                            VerticalAlignment="Center"
+                                                            Spacing="3">
+                                                    <TextBlock Text="{Binding Name}"
+                                                               FontSize="13"
+                                                               FontWeight="SemiBold"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+
+                                                    <StackPanel Orientation="Horizontal"
+                                                                Spacing="4"
+                                                                IsVisible="{Binding HasCreator}">
+                                                        <TextBlock Text="{Binding Creator, StringFormat='By {0}'}"
+                                                                   FontSize="11"
+                                                                   VerticalAlignment="Center"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                                                        <Image Source="avares://Froststrap/Resources/RobloxVerified.png"
+                                                               Width="12"
+                                                               Height="12"
+                                                               VerticalAlignment="Center"
+                                                               RenderOptions.BitmapInterpolationMode="HighQuality"
+                                                               IsVisible="{Binding IsVerified}" />
+                                                    </StackPanel>
+
+                                                    <StackPanel Orientation="Horizontal" Spacing="12">
+                                                        <StackPanel Orientation="Horizontal"
+                                                                    Spacing="4"
+                                                                    IsVisible="{Binding HasPlaying}">
+                                                            <ic:Lucide Icon="Users"
+                                                                       Width="11" Height="11"
+                                                                       VerticalAlignment="Center"
+                                                                       StrokeBrush="{DynamicResource TextFillColorTertiaryBrush}" />
+                                                            <TextBlock Text="{Binding Playing, Converter={StaticResource NumberAbbreviationConverter}}"
+                                                                       FontSize="11"
+                                                                       VerticalAlignment="Center"
+                                                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                                                            <TextBlock Text="{x:Static resources:Strings.Menu_Overlay_SearchBar_Playing}"
+                                                                       FontSize="11"
+                                                                       VerticalAlignment="Center"
+                                                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                                                        </StackPanel>
+
+                                                        <StackPanel Orientation="Horizontal"
+                                                                    Spacing="4"
+                                                                    IsVisible="{Binding HasLikeRatio}">
+                                                            <ic:Lucide Icon="ThumbsUp"
+                                                                       Width="11" Height="11"
+                                                                       VerticalAlignment="Center"
+                                                                       StrokeBrush="{DynamicResource TextFillColorTertiaryBrush}" />
+                                                            <TextBlock Text="{Binding LikeRatioText}"
+                                                                       FontSize="11"
+                                                                       VerticalAlignment="Center"
+                                                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                                                        </StackPanel>
+
+                                                        <StackPanel Orientation="Horizontal"
+                                                                    Spacing="4"
+                                                                    IsVisible="{Binding HasFavorites}">
+                                                            <ic:Lucide Icon="Star"
+                                                                       Width="11" Height="11"
+                                                                       VerticalAlignment="Center"
+                                                                       StrokeBrush="{DynamicResource TextFillColorTertiaryBrush}" />
+                                                            <TextBlock Text="{Binding FavoritesText}"
+                                                                       FontSize="11"
+                                                                       VerticalAlignment="Center"
+                                                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                                                        </StackPanel>
+                                                    </StackPanel>
+                                                </StackPanel>
+
+                                                <StackPanel Grid.Column="2"
+                                                            Orientation="Horizontal"
+                                                            Spacing="4"
+                                                            VerticalAlignment="Center"
+                                                            HorizontalAlignment="Right">
+
+                                                    <controls:IconButton Width="36" Height="36"
+                                                                         Padding="0"
+                                                                         CornerRadius="10"
+                                                                         IconSize="16"
+                                                                         Icon="Lock"
+                                                                         Command="{Binding $parent[ItemsControl].((vm:OverlaySearchBarViewModel)DataContext).OpenPrivateServersCommand}"
+                                                                         CommandParameter="{Binding}"
+                                                                         ToolTip.Tip="{x:Static resources:Strings.Menu_Overlay_PrivateServers_ConfigureTitle}" />
+
+                                                    <controls:IconButton Width="36" Height="36"
+                                                                         Padding="0"
+                                                                         CornerRadius="10"
+                                                                         IconSize="16"
+                                                                         Icon="Earth"
+                                                                         Command="{Binding $parent[ItemsControl].((vm:OverlaySearchBarViewModel)DataContext).JoinRegionCommand}"
+                                                                         CommandParameter="{Binding}"
+                                                                         IsVisible="{Binding IsRegionIdle}" />
+
+                                                    <ui:FAProgressRing Width="32" Height="32"
+                                                                       Margin="8,0"
+                                                                       VerticalAlignment="Center"
+                                                                       IsIndeterminate="True"
+                                                                       IsActive="{Binding IsJoiningRegion}"
+                                                                       IsVisible="{Binding IsJoiningRegion}" />
+
+                                                    <controls:IconButton Width="36" Height="36"
+                                                                         Padding="0"
+                                                                         CornerRadius="10"
+                                                                         IconSize="16"
+                                                                         Icon="Play"
+                                                                         IsFilled="True"
+                                                                         Classes="Success"
+                                                                         Command="{Binding $parent[ItemsControl].((vm:OverlaySearchBarViewModel)DataContext).JoinCommand}"
+                                                                         CommandParameter="{Binding}" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+
+                                <ui:FAProgressRing Grid.Row="1"
+                                                   Width="28" Height="28"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center"
+                                                   IsIndeterminate="True"
+                                                   IsActive="{Binding IsGamesLoading}"
+                                                   IsVisible="{Binding IsGamesLoading}" />
+
+                                <TextBlock Grid.Row="1"
+                                           Text="{Binding EmptyText}"
+                                           FontSize="13"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"
+                                           Margin="24"
+                                           TextAlignment="Center"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                           IsVisible="{Binding ShowEmpty}" />
+                            </Grid>
+                        </TabItem>
+
+                        <TabItem Classes="Square" Header="{x:Static resources:Strings.Menu_Overlay_SearchBar_Tab_People}">
+                            <ui:TabItemHelper.Icon>
+                                <ic:Lucide Icon="Users" />
+                            </ui:TabItemHelper.Icon>
+
+                            <tabs:PeopleBrowser DataContext="{Binding People}" />
+                        </TabItem>
+                    </TabControl>
+                </Border>
+
+                <Border Padding="20,16,20,12"
+                        IsVisible="{Binding ShowPrivateServers}">
+                    <overlay:PrivateServerBrowser
+                        DataContext="{Binding PrivateServers}" />
+                </Border>
+            </Panel>
+        </controls:SearchPanel>
+    </Border>
+</Window>

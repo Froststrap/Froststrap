@@ -2,7 +2,9 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
+using Froststrap.Clients.Contracts;
 using Froststrap.Clients.Model;
+using Froststrap.RobloxInterfaces;
 
 namespace Froststrap.Clients.Providers.Cookies;
 
@@ -10,15 +12,16 @@ internal sealed class BinaryCookieStore(Func<ClientInstall> install) : CookieSto
 {
     public override string? CookiesPath => Path.Combine(Install.CookiesDirectory!, "com.roblox.RobloxPlayer.binarycookies");
 
-    public override Task<string> ReadAuthCookieAsync() => LoadMacCookies(CookiesPath!);
+    public override Task<StoredCookies> ReadAsync() => LoadMacCookies(CookiesPath!);
 
     public override bool WriteAuthCookie(string plainCookie) => WriteMacCookieFile(plainCookie, CookiesPath!);
 
-    private static async Task<string> LoadMacCookies(string cookiesPath)
+    private static async Task<StoredCookies> LoadMacCookies(string cookiesPath)
     {
-        byte[] fileBytes = await File.ReadAllBytesAsync(cookiesPath);
+        byte[] fileBytes = await ReadBytesShared(cookiesPath);
         var cookies = ParseBinaryCookies(fileBytes);
-        return ExtractRoblosecurity(cookies) ?? string.Empty;
+
+        return new StoredCookies(FindCookie(cookies, AuthCookieName) ?? string.Empty, FindCookie(cookies, TrackerCookieName) ?? string.Empty);
     }
 
     private static bool WriteMacCookieFile(string plainCookie, string filePath)
@@ -266,11 +269,11 @@ internal sealed class BinaryCookieStore(Func<ClientInstall> install) : CookieSto
         return epoch.AddSeconds(macTime).ToLocalTime();
     }
 
-    private static string? ExtractRoblosecurity(List<ParsedCookie> cookies)
+    private static string? FindCookie(List<ParsedCookie> cookies, string name)
     {
         var cookie = cookies.FirstOrDefault(c =>
-            c.Name == ".ROBLOSECURITY" &&
-            c.Domain.Contains(".roblox.com", StringComparison.Ordinal));
+            c.Name == name &&
+            c.Domain.Contains("." + Deployment.RobloxDomain, StringComparison.Ordinal));
         return cookie.Value;
     }
 }

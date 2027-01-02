@@ -6,7 +6,7 @@ using Froststrap.Clients.Model;
 
 namespace Froststrap.Clients.Layouts;
 
-internal sealed class WindowsPlayerLayout : ClientLayoutBase
+internal class WindowsPlayerLayout : ClientLayoutBase
 {
     public override string ClientId => "roblox-win";
 
@@ -32,10 +32,12 @@ internal sealed class WindowsPlayerLayout : ClientLayoutBase
 
     public override IReadOnlyList<string> RequiredFiles => ["WebView2Loader.dll", "RobloxPlayerBeta.dll"];
 
+    protected virtual string SupportFolderName => "Roblox";
+
     public override ClientInstall Resolve(ClientResolveContext context)
     {
         ClientInstall install = VersionedInstall(context);
-        string support = Path.Combine(context.LocalAppData, "Roblox");
+        string support = Path.Combine(context.LocalAppData, SupportFolderName);
 
         return install with
         {

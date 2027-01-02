@@ -6,28 +6,14 @@ SPDX-License-Identifier: MPL-2.0
 
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:lucideAvalonia="clr-namespace:LucideAvalonia;assembly=LucideAvalonia"
+             xmlns:onboarding="using:Froststrap.UI.Elements.Onboarding"
              xmlns:vm="using:Froststrap.UI.ViewModels.Onboarding"
              xmlns:l="using:Froststrap.UI.Localisation"
              x:Class="Froststrap.UI.Elements.Onboarding.Pages.Page1"
              x:DataType="vm:Page1ViewModel">
     <ScrollViewer>
         <StackPanel Margin="14">
-            <StackPanel Orientation="Vertical" Spacing="8" HorizontalAlignment="Center" Margin="0,0,0,12">
-                <lucideAvalonia:Lucide x:Name="HeaderIcon" Icon="Languages" Width="70" Height="70"
-                                       HorizontalAlignment="Center"
-                                       StrokeBrush="{DynamicResource TextFillColorPrimaryBrush}"
-                                       StrokeThickness="1.5">
-                    <lucideAvalonia:Lucide.Transitions>
-                        <Transitions>
-                            <DoubleTransition Property="Opacity" Duration="0:0:0.5" Easing="CubicEaseInOut" />
-                        </Transitions>
-                    </lucideAvalonia:Lucide.Transitions>
-                </lucideAvalonia:Lucide>
-                <TextBlock Margin="0,10,0,0" Text="{l:Tr Dialog_LanguageSelector_Header}"
-                           FontSize="20" FontWeight="SemiBold"
-                           HorizontalAlignment="Center" />
-            </StackPanel>
+            <onboarding:PageHeader Title="{l:Tr Dialog_LanguageSelector_Header}" Icon="Languages" AlternateIcon="Globe" />
             <ListBox x:Name="LanguageList"
                      ItemsSource="{Binding Languages}"
                      SelectedItem="{Binding SelectedLanguage, Mode=TwoWay}"

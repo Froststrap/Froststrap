@@ -22,6 +22,7 @@
   xcbutil,
   libxcursor,
   glib,
+  sqlite,
   callPackage,
   dbus,
   openssl,
@@ -46,6 +47,7 @@ mkFragment (finalAttrs: {
     wayland
     libxkbcommon
     dbus
+    sqlite
 
     # X11 libs
     libX11

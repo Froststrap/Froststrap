@@ -111,6 +111,7 @@ SPDX-License-Identifier: MPL-2.0
                                     ItemsSource="{Binding SearchResults}"
                                     SelectedItem="{Binding SelectedSearchResult, Mode=TwoWay}"
                                     IsDropDownOpen="{Binding IsSearchFlyoutOpen, Mode=TwoWay}"
+                                    ui:AutoCompleteDropdownBehaviourAttacher.LoadMoreCommand="{Binding LoadMoreSearchResultsCommand}"
                                     FilterMode="None"
                                     PlaceholderText="{l:Tr Menu_RegionSelector_FindGame}">
                                     <AutoCompleteBox.ItemTemplate>

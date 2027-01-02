@@ -36,7 +36,7 @@ SPDX-License-Identifier: MPL-2.0
 			<Border Grid.Row="0" Background="#33000000" Padding="16" PointerPressed="OnHeaderPointerPressed">
 				<Grid ColumnDefinitions="Auto, *, Auto">
 					<Border CornerRadius="8" ClipToBounds="True" Width="40" Height="40">
-						<Image utility:RemoteImage.SourceUrl="{Binding GameThumbnailUrl}"
+						<Image Source="{Binding GameThumbnailBitmap}"
                                Stretch="UniformToFill"
                                RenderOptions.BitmapInterpolationMode="LowQuality"/>
 					</Border>

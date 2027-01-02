@@ -46,13 +46,16 @@ internal sealed class NativeLauncher(IClientLayout layout) : IClientLauncher
         // v2.2.0 - byfron will trip if we keep a process handle open for over a minute, so we're doing this now
         try
         {
+            // taken before launching, so a Roblox that was already open isn't mistaken for the new one
+            HashSet<int> existingPids = install.IsBundle ? FindProcesses(layout.ProcessNames[0]).Select(x => x.Pid).ToHashSet() : [];
+
             using var process = Process.Start(startInfo)!;
 
             pid = process.Id;
 
             if (install.IsBundle)
             {
-                int bundlePid = await FindNewestProcessAsync(layout.ProcessNames[0], BundlePidTimeout);
+                int bundlePid = await FindLaunchedProcessAsync(layout.ProcessNames[0], existingPids, BundlePidTimeout);
 
                 if (bundlePid == 0)
                 {
@@ -114,37 +117,49 @@ internal sealed class NativeLauncher(IClientLayout layout) : IClientLauncher
         return $"-n -a \"{bundlePath}\" \"{safeUrl}\"";
     }
 
-    private static async Task<int> FindNewestProcessAsync(string processName, TimeSpan timeout)
+    private static async Task<int> FindLaunchedProcessAsync(string processName, HashSet<int> existingPids, TimeSpan timeout)
     {
-        var startTime = DateTime.Now;
+        var stopwatch = Stopwatch.StartNew();
 
-        while (DateTime.Now - startTime < timeout)
+        while (stopwatch.Elapsed < timeout)
         {
-            Process? target = null;
-            DateTime latestStartTime = DateTime.MinValue;
+            var launched = FindProcesses(processName).Where(x => !existingPids.Contains(x.Pid)).ToList();
 
-            foreach (var process in Process.GetProcessesByName(processName))
+            if (launched.Count > 0)
+                return launched.MaxBy(x => x.StartTime).Pid;
+
+            await Task.Delay(100);
+        }
+
+        // the launch may have been handed to a Roblox that was already open
+        var existing = FindProcesses(processName);
+
+        if (existing.Count == 0)
+            return 0;
+
+        App.Logger.Warn("No new Roblox process appeared, using the newest one that was already running");
+        return existing.MaxBy(x => x.StartTime).Pid;
+    }
+
+    private static List<(int Pid, DateTime StartTime)> FindProcesses(string processName)
+    {
+        List<(int Pid, DateTime StartTime)> found = [];
+
+        foreach (var process in Process.GetProcessesByName(processName))
+        {
+            using (process)
             {
                 try
                 {
-                    if (process.StartTime > latestStartTime)
-                    {
-                        latestStartTime = process.StartTime;
-                        target = process;
-                    }
+                    found.Add((process.Id, process.StartTime));
                 }
                 catch (Exception)
                 {
                     // process might have exited between enumeration and accessing StartTime
                 }
             }
-
-            if (target != null)
-                return target.Id;
-
-            await Task.Delay(100);
         }
 
-        return 0;
+        return found;
     }
 }

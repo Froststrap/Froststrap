@@ -6,6 +6,7 @@ SPDX-License-Identifier: MPL-2.0
 
 <base:AvaloniaWindow
     x:Class="Froststrap.UI.Elements.Settings.MainWindow"
+    x:Name="RootWindow"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:base="using:Froststrap.UI.Elements.Base"
@@ -15,6 +16,7 @@ SPDX-License-Identifier: MPL-2.0
     xmlns:local="using:Froststrap.UI.Elements.Settings"
     xmlns:enums="using:Froststrap.Enums"
     xmlns:l="using:Froststrap.UI.Localisation"
+    xmlns:resources="using:Froststrap.Localisation"
     xmlns:ui="using:FluentAvalonia.UI.Controls"
     xmlns:vm="using:Froststrap.UI.ViewModels.Settings"
     Title="{l:Tr Menu_Title}"
@@ -48,7 +50,7 @@ SPDX-License-Identifier: MPL-2.0
             Background="{DynamicResource ControlFillColorDefaultBrush}"
             PointerPressed="TitleBarGrid_PointerPressed"
         >      
-            <Grid ColumnDefinitions="Auto, *, Auto">
+            <Grid ColumnDefinitions="Auto, *">
                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                     <controls:IconButton
                         Icon="PanelLeft"
@@ -147,7 +149,6 @@ SPDX-License-Identifier: MPL-2.0
                             IsVisible="{Binding ShowPageTitle}" />
                     </StackPanel>
                 </StackPanel>
-                <local:AccountSelectorView Grid.Column="2" PhotoPosition="Right" DropdownDirection="Down" />
             </Grid>
         </Border>
 
@@ -157,8 +158,62 @@ SPDX-License-Identifier: MPL-2.0
             Background="{DynamicResource ControlFillColorDefaultBrush}"
             ItemInvoked="NavView_ItemInvoked"
             OpenPaneLength="220">
+            <ui:FANavigationView.Styles>
+                <Style Selector="ui|FANavigationViewItem:compact /template/ Viewbox">
+                    <Setter Property="RenderTransform" Value="translate(1px, 0)" />
+                    <Setter Property="VerticalAlignment" Value="Center" />
+                </Style>
+            </ui:FANavigationView.Styles>
+            <ui:FANavigationView.Tag>
+                <local:AccountSelectorView
+                    SidebarLayout="True"
+                    IsCompact="{Binding !#NavView.IsPaneOpen}" />
+            </ui:FANavigationView.Tag>
+            <ui:FANavigationView.Template>
+                <ControlTemplate>
+                    <SplitView Name="RootSplitView"
+                               Background="{TemplateBinding Background}"
+                               DisplayMode="CompactInline"
+                               IsPaneOpen="{TemplateBinding IsPaneOpen}"
+                               OpenPaneLength="{TemplateBinding OpenPaneLength}"
+                               CompactPaneLength="{TemplateBinding CompactPaneLength}"
+                               PaneBackground="Transparent"
+                               KeyboardNavigation.IsTabStop="False">
+                        <SplitView.Pane>
+                            <Grid RowDefinitions="Auto,*">
+                                <ContentPresenter Grid.Row="0"
+                                                  Content="{TemplateBinding Tag}" />
+                                <ScrollViewer Name="MenuItemsScrollViewer"
+                                              Grid.Row="1"
+                                              Margin="-1,3"
+                                              HorizontalScrollBarVisibility="Disabled"
+                                              VerticalScrollBarVisibility="Auto">
+                                    <StackPanel Name="PART_MenuItemsHost" KeyboardNavigation.TabNavigation="Once" />
+                                </ScrollViewer>
+                            </Grid>
+                        </SplitView.Pane>
+
+                        <Border Name="ContentGridBorder"
+                                ClipToBounds="True"
+                                Background="{DynamicResource LayerFillColorDefaultBrush}"
+                                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                                BorderThickness="1,1,0,0"
+                                CornerRadius="8,0,0,0">
+                            <ContentPresenter Name="PART_ContentPresenter"
+                                              Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}" />
+                        </Border>
+                    </SplitView>
+                </ControlTemplate>
+            </ui:FANavigationView.Template>
             <ui:FANavigationView.MenuItems>
-                <ui:FANavigationViewItem Content="{l:Tr Menu_Integrations_Title}" Tag="integrations">
+                <ui:FANavigationViewItem Content="{x:Static resources:Strings.Menu_Home_Title}" Tag="home">
+                    <ui:FANavigationViewItem.Icon>
+                        <ic:Lucide Icon="House" />
+                    </ui:FANavigationViewItem.Icon>
+                </ui:FANavigationViewItem>
+
+                <ui:FANavigationViewItem Content="{x:Static resources:Strings.Menu_Integrations_Title}" Tag="integrations">
                     <ui:FANavigationViewItem.Icon>
                         <ic:Lucide Icon="Plus" />
                     </ui:FANavigationViewItem.Icon>
@@ -176,9 +231,21 @@ SPDX-License-Identifier: MPL-2.0
                     </ui:FANavigationViewItem.Icon>
                 </ui:FANavigationViewItem>
 
-                <ui:FANavigationViewItem Content="{l:Tr Common_Deployment}" Tag="channels">
+                <ui:FANavigationViewItem Content="{l:Tr Menu_PlayerSettings_Title}" Tag="playersettings">
                     <ui:FANavigationViewItem.Icon>
-                        <ic:Lucide Icon="HardDriveUpload" />
+                        <ic:Lucide Icon="Joystick" />
+                    </ui:FANavigationViewItem.Icon>
+                </ui:FANavigationViewItem>
+
+                <ui:FANavigationViewItem Content="{l:Tr Menu_StudioSettings_Title}" Tag="studiosettings">
+                    <ui:FANavigationViewItem.Icon>
+                        <ic:Lucide Icon="Hammer" />
+                    </ui:FANavigationViewItem.Icon>
+                </ui:FANavigationViewItem>
+
+                <ui:FANavigationViewItem Content="{l:Tr Menu_FroststrapSettings_Title}" Tag="froststrapsettings">
+                    <ui:FANavigationViewItem.Icon>
+                        <ic:Lucide Icon="Settings" />
                     </ui:FANavigationViewItem.Icon>
                 </ui:FANavigationViewItem>
 
@@ -203,12 +270,6 @@ SPDX-License-Identifier: MPL-2.0
                 <ui:FANavigationViewItem Name="gbs" Content="{l:Tr Menu_GlobalSettings_Title}" Tag="globalsettings">
                     <ui:FANavigationViewItem.Icon>
                         <ic:Lucide Icon="PenLine" />
-                    </ui:FANavigationViewItem.Icon>
-                </ui:FANavigationViewItem>
-
-                <ui:FANavigationViewItem Name="linux" IsVisible="{x:Static gv:GlobalViewModel.HasClientSettingsPage}" Content="{l:Tr Menu_LinuxSettings_Title}" Tag="linuxsettings">
-                    <ui:FANavigationViewItem.Icon>
-                        <ic:Lucide Icon="Settings" />
                     </ui:FANavigationViewItem.Icon>
                 </ui:FANavigationViewItem>
 
